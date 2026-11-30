@@ -1,9 +1,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** E2 — Modèle identité (livré et testé, en attente de revue)
+**Lot courant :** E3 — Authentification (login, JWT, refresh rotatif, rate limit, verrouillage, audit)
 **Dernière mise à jour :** 2026-11-30
-**Statut global :** E0 et E1 terminés et validés ; **E2 livré et testé**. E3 non démarré (attente de revue E2).
+**Statut global :** E0, E1 et E2 terminés et validés ; **E3 en cours**.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -30,8 +30,8 @@
 |---|---|---|---|
 | E0 | Cadrage, synthèse croisée, matrice de traçabilité, architecture, modèle de données, plan Flyway, plan d'incréments | `TERMINÉ` | Validé le 2026-11-30. `docs/cadrage/MODULE_0_CADRAGE.md`, `docs/adr/*.md`, ce fichier. |
 | E1 | Socle technique : POM, profils, Flyway, enveloppe/erreurs, `requestId`, OpenAPI, sécurité de base, health, Testcontainers | `TERMINÉ` | Validé le 2026-11-30 ; commit `e34a266`. `mvn verify` vert (24 tests) + démarrage réel vérifié. |
-| E2 | Modèle identité : migrations V2–V14, entités, repositories, seeds, bootstrap admin | `TESTÉ` — en attente de revue | `mvn verify` vert (43 tests) ; V1–V14 appliquées ; `ddl-auto=validate` ; contraintes, seeds et bootstrap testés. |
-| E3 | Login / JWT / refresh rotatif / rate limit / verrouillage / audit auth | `À FAIRE` | Dépend de la revue E2. |
+| E2 | Modèle identité : migrations V2–V14, entités, repositories, seeds, bootstrap admin | `TERMINÉ` | Validé le 2026-11-30 ; commit `836e192`. `mvn verify` vert (43 tests) ; V1–V14 appliquées ; `ddl-auto=validate` ; contraintes, seeds et bootstrap testés. |
+| E3 | Login / JWT / refresh rotatif / rate limit / verrouillage / audit auth | `EN COURS` | Démarré après validation E2. |
 | E4 | Cycle de vie session et mot de passe (`logout`, reset, change, `me`) | `À FAIRE` | Dépend de E3. |
 | E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `À FAIRE` | Dépend de E2/E3. |
 | E6 | Administration utilisateurs / rôles / permissions / affectations | `À FAIRE` | Dépend de E5. |
@@ -81,7 +81,7 @@
 | Tests | `mvnw verify` vert : **43 tests** (24 E1 + 19 E2), dont intégration Testcontainers PostgreSQL 18.4 avec conteneur singleton. | E1/E2 vérifiés. |
 | PostgreSQL | PostgreSQL 18.4 installé, service `postgresql-x64-18` démarré ; version 18.4 utilisée aussi dans Testcontainers. | Version cible : PostgreSQL 18.4. |
 | Docker | Démon Docker 29.7.2 vérifié ; image `postgres:18.4-alpine` utilisée par les tests. | Testcontainers opérationnel. |
-| Git | Dépôt initialisé sur `main` le 2026-11-30 ; commits E0 et E1 ; E2 au commit courant. | Règle « même commit » applicable. |
+| Git | Dépôt initialisé sur `main` le 2026-11-30 ; commits E0, E1 et E2. | Règle « même commit » applicable. |
 | POM | Spring Boot 4.2.0, starters modulaires, Springdoc 3.2.1 ; driver PostgreSQL, Flyway PostgreSQL, Testcontainers 2.0.5, BouncyCastle 1.80, mail, configuration-processor ; GraphQL codegen et Lombok retirés. | E1 propre. |
 | Package | `com.ong.se` ; application `SeBackendApplication`. | B-14 appliquée. |
 | Configuration | `application.yml`, `application-local.yml`, `application-test.yml` ; `.env.example` sans secret. | E1 livré. |
@@ -174,7 +174,7 @@ Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont i
 | B-13 | Codes de rôles | `ADMIN`, `DIR`, `COORD`, `CP`, `SE`, `SUP`, `AGENT`, `FIN`, `BAIL` | Validé le 2026-11-30 |
 | B-14 | Package / nommage | `com.ong.se` | Validé le 2026-11-30 — appliqué en E1 |
 
-**Décisions validées : E1 peut être revu, E2 peut démarrer après revue de E1.**
+**Décisions validées : E1 et E2 sont acceptés ; E3 peut démarrer.**
 
 ---
 
@@ -267,7 +267,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | Risque / point | Impact | Action |
 |---|---|---|
 | Décisions B-01 à B-14 | **Levé** : validées le 2026-11-30 et appliquées pour B-01/B-02/B-03/B-04/B-07/B-13 en E2. | B-06/B-10/B-12 restent à appliquer en E3/E5. |
-| Dépôt Git | **Levé** : E0, E1 commités ; E2 au commit courant. | Maintenir la règle « même commit » code + suivi. |
+| Dépôt Git | **Levé** : E0, E1 et E2 commités et validés. | Maintenir la règle « même commit » code + suivi. |
 | Matrice de permissions non signée | Les seeds V12/V13 sont en place mais les droits ambigus restent non accordés par défaut (`DIR`/`audit:read`, `BAIL`/`project:read_metadata`). | Validation métier/sécurité avant E8 ; toute évolution par migration V15+. |
 | Bootstrap admin | Compte initial sans mot de passe par défaut : dépend de `BOOTSTRAP_*`. | Fournir les variables via secrets d'environnement, exécuter une fois, changer le mot de passe. |
 | Compatibilité Spring Boot 4.2.0 / Springdoc 3.2.1 / Jackson 3 / Security 7 | **Levé en E1/E2** : démarrage réel, mapping JPA et tests verts. | Surveiller les montées de version mineures. |
@@ -282,8 +282,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **Utilisateur :** revoir et accepter E2 (migrations V2–V14, entités, seeds, bootstrap admin).
-2. **Après acceptation E2 — E3 :** `POST /auth/login`, JWT RS256 (B-06), refresh opaque rotatif, rate limiting, verrouillage, audit d'authentification.
+1. **E2 accepté le 2026-11-30.** E3 démarré.
+2. **E3 :** `POST /auth/login`, JWT RS256 (B-06), refresh opaque rotatif, rate limiting, verrouillage, audit d'authentification.
 3. **E4 :** logout, forgot/reset/change password, `me`, révocation de sessions.
 4. **E5/E6 :** RBAC contextualisé (B-01/B-02/B-03/B-09/B-12), invariant dernier administrateur (B-10), administration.
 5. **E7/E8 :** audit consultable, durcissement et recette ; validation métier de la matrice de permissions.
@@ -298,4 +298,5 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-11-30 | E0 | Lecture complète des deux PDF, analyse croisée, création du document de cadrage, des ADR et de ce suivi. Aucun code métier. | Agent |
 | 2026-11-30 | E0 | Validation des décisions B-01 à B-14 ; ADR passés en « Accepté » ; `git init` sur `main` et commit `docs(e0)`. | Agent / Utilisateur |
 | 2026-11-30 | E1 | Socle technique : POM nettoyé (Boot 4.2.0, Java 21, PostgreSQL, Flyway, Testcontainers, Argon2), profils `application*.yml` + `.env.example`, Flyway V1 `organizations`, enveloppe `data`/`meta`, pagination 0-based plafonnée, tri sur liste blanche, erreurs RFC 9457 (`code`, `requestId`, `timestamp`, `fieldErrors`), filtre `X-Request-Id`/`X-Correlation-Id`, sécurité sans état refus par défaut + CSRF off (B-05) + CORS restrictif, OpenAPI/Swagger, `GET /api/v1/health`, 24 tests dont intégration Testcontainers PostgreSQL 18.4. `mvn verify` vert ; smoke test réel (health 200, 401 RFC 9457, OpenAPI 200, V1 `success=t`). | Agent |
-| 2026-11-30 | E2 | Modèle identité : migrations V2–V14 (géographie, projets, users, RBAC, sessions/jetons, reset, tentatives, audit append-only, seeds, index/contraintes) ; entités JPA et repositories par feature ; 23 permissions, 9 rôles système et 70 liens ; bootstrap admin idempotent Argon2id avec mot de passe temporaire et audit sans secret ; conteneur Testcontainers singleton ; 43 tests verts dont migrations base vide, `ddl-auto=validate`, contraintes SQL (email, affectation `NULLS NOT DISTINCT`, zone unique, token unique, audit immuable), seeds, mapping JPA et bootstrap. Aucun endpoint métier. | Agent |
+| 2026-11-30 | E2 | Modèle identité : migrations V2–V14 (géographie, projets, users, RBAC, sessions/jetons, reset, tentatives, audit append-only, seeds, index/contraintes) ; entités JPA et repositories par feature ; 23 permissions, 9 rôles système et 70 liens ; bootstrap admin idempotent Argon2id avec mot de passe temporaire et audit sans secret ; conteneur Testcontainers singleton ; 43 tests verts dont migrations base vide, `ddl-auto=validate`, contraintes SQL (email, affectation `NULLS NOT DISTINCT`, zone unique, token unique, audit immuable), seeds, mapping JPA et bootstrap. Aucun endpoint métier. Commit `836e192`. | Agent |
+| 2026-11-30 | E2 | **Validation utilisateur de E2.** E3 autorisé. | Utilisateur |
