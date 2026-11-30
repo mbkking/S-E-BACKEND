@@ -1,0 +1,16 @@
+# Architecture Decision Records (ADR)
+
+Décisions structurantes du Module 0 — Socle. Format court : contexte, décision, conséquences, alternatives.
+
+**Tous les ADR sont au statut « Accepté »** depuis la validation des décisions bloquantes le 2026-11-30 (voir `docs/cadrage/MODULE_0_CADRAGE.md` §4 et §12). Toute remise en cause ultérieure passe par un nouvel ADR de supersession.
+
+| ADR | Sujet | Statut | Décisions liées |
+|---|---|---|---|
+| [ADR-0001](ADR-0001-monolithe-modulaire.md) | Monolithe modulaire par fonctionnalité | Accepté | — |
+| [ADR-0002](ADR-0002-flyway-migrations.md) | Flyway comme unique mécanisme de migration | Accepté | — |
+| [ADR-0003](ADR-0003-modele-perimetres.md) | Périmètres organisation / projet / zone | Accepté | B-01, B-02, B-03, B-09 |
+| [ADR-0004](ADR-0004-jetons-et-sessions.md) | JWT RS256 + refresh opaque rotatif | Accepté | B-05, B-06, N-02, N-03, N-05 |
+| [ADR-0005](ADR-0005-hachage-mots-de-passe.md) | Argon2id pour les mots de passe | Accepté | A-09 |
+| [ADR-0006](ADR-0006-contrat-api-erreurs.md) | Enveloppe API, pagination, RFC 9457 | Accepté | C-02, C-09, C-11, B-12 |
+| [ADR-0007](ADR-0007-audit-append-only.md) | Journal d'audit append-only | Accepté | D-03, D-05, N-04 |
+| [ADR-0008](ADR-0008-nommage-package-roles.md) | Package `com.ong.se` et codes de rôles | Accepté | B-13, B-14 |
