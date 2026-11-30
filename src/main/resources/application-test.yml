@@ -8,6 +8,10 @@ spring:
     enabled: true
     clean-disabled: true
 
+app:
+  bootstrap:
+    enabled: false
+
 logging:
   level:
     root: WARN

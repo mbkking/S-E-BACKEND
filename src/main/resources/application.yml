@@ -68,6 +68,15 @@ app:
     exposed-headers: X-Request-Id,X-Correlation-Id,ETag
     allow-credentials: false
     max-age: 3600
+  bootstrap:
+    # Execution unique et documentee ; ne jamais committer de secret.
+    enabled: ${BOOTSTRAP_ENABLED:false}
+    organization-code: ${BOOTSTRAP_ORG_CODE:ONG}
+    organization-name: ${BOOTSTRAP_ORG_NAME:Organisation}
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    admin-first-name: ${BOOTSTRAP_ADMIN_FIRST_NAME:Admin}
+    admin-last-name: ${BOOTSTRAP_ADMIN_LAST_NAME:Socle}
 
 logging:
   pattern:
