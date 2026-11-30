@@ -1,0 +1,12 @@
+# Profil de développement local.
+# Renseigner DB_URL, DB_USERNAME et DB_PASSWORD dans l'environnement ou dans un
+# fichier .env non versionne. Aucun secret ne doit etre commite.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/se}
+    username: ${DB_USERNAME:se}
+    password: ${DB_PASSWORD:}
+
+logging:
+  level:
+    com.ong.se: DEBUG
