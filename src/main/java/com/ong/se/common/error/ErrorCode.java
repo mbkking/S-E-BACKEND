@@ -15,6 +15,7 @@ public enum ErrorCode {
 	UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentification requise"),
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Identifiants invalides"),
 	INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Jeton de rafraîchissement invalide"),
+	INVALID_RESET_TOKEN(HttpStatus.UNAUTHORIZED, "Jeton de réinitialisation invalide"),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Accès refusé"),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "Ressource introuvable"),
 	CONFLICT(HttpStatus.CONFLICT, "Conflit"),
@@ -23,6 +24,7 @@ public enum ErrorCode {
 	PAYLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "Charge utile trop volumineuse"),
 	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Type de média non pris en charge"),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Trop de requêtes"),
+	SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service momentanément indisponible"),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne");
 
 	private final HttpStatus status;

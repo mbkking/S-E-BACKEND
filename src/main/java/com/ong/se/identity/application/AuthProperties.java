@@ -15,6 +15,9 @@ public class AuthProperties {
 	/** Durée de vie du refresh token glissant (N-02 : 30 jours). */
 	private Duration refreshTokenTtl = Duration.ofDays(30);
 
+	/** Durée de vie du jeton de réinitialisation (N-02 : 30 minutes). */
+	private Duration resetTokenTtl = Duration.ofMinutes(30);
+
 	/** Nombre d'échecs consécutifs avant verrouillage temporaire (A-11). */
 	private int maxFailedAttempts = 5;
 
@@ -27,12 +30,26 @@ public class AuthProperties {
 	/** Fenêtre glissante des tentatives de refresh par jeton + IP. */
 	private RateLimit refresh = new RateLimit(30, Duration.ofMinutes(5));
 
+	/** Fenêtre glissante des demandes de récupération (A-10) par identifiant + IP. */
+	private RateLimit forgot = new RateLimit(5, Duration.ofMinutes(15));
+
+	/** Fenêtre glissante des tentatives de reset par jeton + IP (A-10). */
+	private RateLimit reset = new RateLimit(5, Duration.ofMinutes(15));
+
 	public Duration getRefreshTokenTtl() {
 		return refreshTokenTtl;
 	}
 
 	public void setRefreshTokenTtl(Duration refreshTokenTtl) {
 		this.refreshTokenTtl = refreshTokenTtl;
+	}
+
+	public Duration getResetTokenTtl() {
+		return resetTokenTtl;
+	}
+
+	public void setResetTokenTtl(Duration resetTokenTtl) {
+		this.resetTokenTtl = resetTokenTtl;
 	}
 
 	public int getMaxFailedAttempts() {
@@ -65,6 +82,22 @@ public class AuthProperties {
 
 	public void setRefresh(RateLimit refresh) {
 		this.refresh = refresh;
+	}
+
+	public RateLimit getForgot() {
+		return forgot;
+	}
+
+	public void setForgot(RateLimit forgot) {
+		this.forgot = forgot;
+	}
+
+	public RateLimit getReset() {
+		return reset;
+	}
+
+	public void setReset(RateLimit reset) {
+		this.reset = reset;
 	}
 
 	public static class RateLimit {

@@ -32,7 +32,7 @@
 | E1 | Socle technique : POM, profils, Flyway, enveloppe/erreurs, `requestId`, OpenAPI, sécurité de base, health, Testcontainers | `TERMINÉ` | Validé le 2026-11-30 ; commit `e34a266`. `mvn verify` vert (24 tests) + démarrage réel vérifié. |
 | E2 | Modèle identité : migrations V2–V14, entités, repositories, seeds, bootstrap admin | `TERMINÉ` | Validé le 2026-11-30 ; commit `836e192`. `mvn verify` vert (43 tests) ; V1–V14 appliquées ; `ddl-auto=validate` ; contraintes, seeds et bootstrap testés. |
 | E3 | Login / JWT / refresh rotatif / rate limit / verrouillage / audit auth | `TESTÉ` | Livré le 2026-12-01 : `mvn verify` vert, **80 tests**, ADR-0009 et `docs/security/JWT_KEYS.md`. En attente de revue pour passage en `TERMINÉ`. |
-| E4 | Cycle de vie session et mot de passe (`logout`, reset, change, `me`) | `À FAIRE` | Dépend de E3. |
+| E4 | Cycle de vie session et mot de passe (`logout`, reset, change, `me`) | `TESTÉ` | Livré le 2026-12-01 : `mvn verify` vert, **108 tests**, ADR-0010 et ADR-0011, OpenAPI N-09 verrouillé par test. En attente de revue pour passage en `TERMINÉ`. |
 | E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `À FAIRE` | Dépend de E2/E3. |
 | E6 | Administration utilisateurs / rôles / permissions / affectations | `À FAIRE` | Dépend de E5. |
 | E7 | Audit : consultation, filtres, immuabilité, minimisation | `À FAIRE` | Dépend de E2/E6. |
@@ -198,6 +198,46 @@ Contrat appliqué d'après `Catalogue_API.pdf` p. 5 (requêtes) et p. 7 (répons
 
 ---
 
+### 3.6 E4 — Sessions et cycle de vie du mot de passe (logout, récupération, changement, profil)
+
+Contrat appliqué d'après `Catalogue_API.pdf` p. 5 (A-03 à A-07) et cadrage §5.4 (N-01, N-02, N-03) : aucun champ ni endpoint inventé.
+
+| Élément | Contenu |
+|---|---|
+| Endpoints | `POST /api/v1/auth/logout`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, `POST /api/v1/auth/change-password`, `GET /api/v1/auth/me` — `permitAll` sur `forgot`/`reset`, authentification requise ailleurs. `PATCH /auth/me` (profil) : **reporté E6**. |
+| Logout (A-03) | Révoque la session portée par l'access token et tous ses refresh tokens ; **idempotent** (second appel = 200, audit `ALREADY_REVOKED`), 200 `data` absent, `Cache-Control: no-store`. |
+| Récupération (A-04) | `forgot-password` : réponse **neutre et identique** pour compte connu/inconnu ; jeton 32 octets aléatoires **haché SHA-256 en base**, usage unique, expiration 30 min (N-02, V8 `CHECK expires_at > created_at`). Nouvelle demande ⇒ jetons non utilisés précédents marqués utilisés (*hypothèse*, cf. ADR-0010). Rate limit `sha256(email) | IP` 5/15 min. |
+| Livraison du jeton | Port `PasswordResetMailer` + `SmtpPasswordResetMailer` (`app.mail.*` env). **Sans canal : 503 `SERVICE_UNAVAILABLE` avant toute lecture de base** (aucun jeton, aucune écriture audit, réponse identique connu/inconnu). Échec d'envoi ⇒ 200 neutre conservé + audit `MAIL_SEND_FAILED` en échec. Jamais de jeton ni de destinataire en log. |
+| Réinitialisation (A-05) | Jeton validé (inconnu/expiré/déjà utilisé ⇒ `401 INVALID_RESET_TOKEN`, audit `TOKEN_*`), politique appliquée **avant** consommation du jeton (400 ne consomme pas le jeton), mot de passe remplacé, **toutes** les sessions + refresh tokens révoqués (N-03), `must_change_password` remis à 0, compteur d'échecs remis à 0. Rate limit `sha256(token) | IP` 5/15 min. |
+| Changement (A-06, N-03) | Ancien mot de passe exigé (échec ⇒ `401 INVALID_CREDENTIALS` audité `INVALID_PASSWORD`, rien n'est modifié). **Toutes les autres sessions révoquées, session courante conservée** (son refresh reste valide). `password_changed_at` mis à jour, `must_change_password` levé (B-04). |
+| Politique N-01 (ADR-0010) | `PasswordPolicy` : **12 caractères min**, 200 max, **aucune règle de composition**, déni-liste embarquée `classpath:security/password-denylist.txt` (comparaison insensible à la casse, troncature 128). Violations ⇒ 400 `VALIDATION_ERROR` (`PASSWORD_TOO_SHORT`/`PASSWORD_TOO_LONG`/`PASSWORD_COMPROMISED`), mot de passe absent du message. |
+| Profil (A-07) | `GET /auth/me` : `id, email, firstName, lastName, phone, active, mustChangePassword, lastLoginAt, passwordChangedAt, roles[{code,name,organizationId,projectId}], permissions` — **aucun secret** (hash, jeton, hash de jeton). Filtrage contextuel des permissions ⇒ E5. |
+| Audit | `AUTH_LOGOUT`, `AUTH_PASSWORD_RESET_REQUESTED` (motif `UNKNOWN_USER` si compte absent), `AUTH_PASSWORD_RESET_SUCCESS/FAILED` (`TOKEN_USED`, `TOKEN_EXPIRED`…), `AUTH_PASSWORD_CHANGED/CHANGE_FAILED` — propagation `MANDATORY`, aucun secret, `PasswordService` **retourne un résultat** (pas d'exception) pour que la transaction d'audit soit committée avant la réponse 401/429/503. |
+| OpenAPI (N-09, ADR-0011) | `@Tag` + `@Operation` (résumé, description) + `@ApiResponses` (codes) sur les 7 endpoints auth ; sécurité posée **opération par opération** par `OpenApiCustomizer` : `bearerAuth` sur les protégés, `"security": []` explicite sur les publics, liste blanche par `operationId` (un nouvel endpoint est sécurisé dans la doc par défaut). |
+| Hors lot E4 | `PATCH /auth/me` ⇒ **E6** ; `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others` (A-12) ⇒ **E9 (P1)** ; vérification en ligne HIBP ⇒ **E8** ; RBAC effectif ⇒ **E5**. |
+
+**Preuves d'exécution (2026-12-01) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **108 tests**, 0 échec, 0 erreur, jar empaqueté. |
+| Tests E4 (28) | `PasswordPolicyTest` (5), `AuthLogoutIntegrationTest` (4), `PasswordChangeIntegrationTest` (4), `PasswordResetIntegrationTest` (6), `ForgotPasswordMailDisabledIntegrationTest` (2), `MeIntegrationTest` (3), `AuthOpenApiDocumentationIntegrationTest` (4). |
+| Logout | 200 + `no-store`, session et refresh révoqués en base, ancien refresh refusé ensuite, idempotence (2ᵉ appel 200, audit `ALREADY_REVOKED`), sans jeton ⇒ 401 `UNAUTHENTICATED`. |
+| Changement | Deux sessions ouvertes ⇒ après changement 1 révoquée / 1 vivante, refresh courant OK, ancien mot de passe refusé, nouveau accepté, `must_change_password` levé ; mauvais ancien mot de passe ⇒ 401 audité sans modification du hash ; mot de passe court ⇒ 400 `PASSWORD_TOO_SHORT` sans consommer la session. |
+| Récupération | Jeton en base = `sha256(jeton livré)`, usage unique, expiration (V8 respectée), toutes les sessions révoquées après reset, weak password avant consommation, 429 au 6ᵉ appel `forgot`. |
+| Sans SMTP | `known`/`inconnu` ⇒ corps strictement identiques 503 `SERVICE_UNAVAILABLE`, **0 jeton créé**, **0 écriture audit**. |
+| Profil | 200 avec rôles `AGENT` + 6 permissions + `organizationId`, `projectId` absent, aucun champ secret (`password*`, `*Token*`), sans jeton ⇒ 401. |
+| OpenAPI N-09 | 7 résumés présents, codes 400/401/429/503 documentés, publics en `"security": []`, protégés en `bearerAuth`, `components.securitySchemes.bearerAuth`. |
+
+**Points à confirmer en revue (À VALIDER) :**
+
+- **Déni-liste locale** (`security/password-denylist.txt`) vs vérification en ligne HIBP : couverture acceptable pour le Module 0 ? Report d'une éventuelle vérification en ligne à **E8** (décision actée).
+- **Invalidation des jetons de reset précédents** à chaque nouvelle demande : hypothèse de sécurité, non prescrite explicitement par le catalogue.
+- **SMTP** : canal absent par défaut (503) ; fournir un SMTP de dev/staging pour la recette (cf. §9).
+- `PATCH /auth/me` et A-12 (liste/révocation des sessions) restent hors lot E4 : **E6** et **E9** respectivement.
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -293,10 +333,11 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **80 tests**, 0 échec, 0 erreur. |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **108 tests**, 0 échec, 0 erreur. |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
+| Tests E4 | 28 tests : `PasswordPolicyTest` (5), `AuthLogoutIntegrationTest` (4), `PasswordChangeIntegrationTest` (4), `PasswordResetIntegrationTest` (6), `ForgotPasswordMailDisabledIntegrationTest` (2), `MeIntegrationTest` (3), `AuthOpenApiDocumentationIntegrationTest` (4). |
 | Intégration | Un unique conteneur PostgreSQL `postgres:18.4-alpine` démarré pour la JVM de test (`PostgresIntegrationTest`, propriétés dynamiques) ; `ddl-auto=validate` vérifie le schéma Flyway à chaque contexte. |
 | Couverture cible | Priorité aux règles de sécurité (auth, RBAC, périmètres, audit) à partir de E3/E5 ; mesure à instrumenter en E8. |
 | Outils en place | JUnit 5, Mockito, Spring Boot Test, MockMvc, Testcontainers PostgreSQL. |
@@ -308,6 +349,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 **Vérifications E3 (2026-12-01) :** 80 tests verts dont 13 tests d'intégration MockMvc sur `POST /auth/login` et `POST /auth/refresh` (jetons, neutralisation des échecs, verrouillage, rotation, réutilisation, expiration, session révoquée, 429) ; aucune écriture ni log contenant un mot de passe ou un jeton (assertions dédiées).
 
+**Vérifications E4 (2026-12-01) :** 108 tests verts dont 23 tests d'intégration MockMvc sur logout, changement, récupération, `GET /auth/me` et documentation (révocation des sessions, neutralité de la réponse, hachage du jeton, usage unique, expiration, 429, 503 sans SMTP, OpenAPI N-09) ; 5 tests unitaires de politique N-01 ; le code principal ne contient aucun secret (revue du diff avant commit).
+
 ---
 
 ## 9. Risques et points ouverts
@@ -315,16 +358,18 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | Risque / point | Impact | Action |
 |---|---|---|
 | Décisions B-01 à B-14 | **Levé** : validées le 2026-11-30 ; B-06 appliquée en E3 (RS256, clés hors dépôt, `kid`, rotation documentée). | B-10/B-12 restent à appliquer en E5/E6. |
-| Dépôt Git | **Levé** : E0, E1, E2 commités et validés ; E3 livré en attente de commit. | Maintenir la règle « même commit » code + suivi. |
+| Dépôt Git | **Levé** : E0, E1, E2 commités et validés ; E3 commité (`3ba7730`) ; E4 livré en attente de commit. | Maintenir la règle « même commit » code + suivi. |
 | Matrice de permissions non signée | Les seeds V12/V13 sont en place mais les droits ambigus restent non accordés par défaut (`DIR`/`audit:read`, `BAIL`/`project:read_metadata`). | Validation métier/sécurité avant E8 ; toute évolution par migration V15+. |
 | Bootstrap admin | Compte initial sans mot de passe par défaut : dépend de `BOOTSTRAP_*`. | Fournir les variables via secrets d'environnement, exécuter une fois, changer le mot de passe. |
 | Compatibilité Spring Boot 4.2.0 / Springdoc 3.2.1 / Jackson 3 / Security 7 | **Levé en E1/E2** : démarrage réel, mapping JPA et tests verts. | Surveiller les montées de version mineures. |
 | Docker/Testcontainers | **Levé** : Docker 29.7.2, conteneur singleton `postgres:18.4-alpine`. | Garder l'image figée en CI. |
-| Absence de fournisseur SMTP | Reset/invitation non testables en réel | Fournir un SMTP de dev en E4 ; ne jamais logger les jetons. |
+| Absence de fournisseur SMTP | Récupération de mot de passe indisponible en réel (503 explicite et testé, comportement voulu) ; invitations P1 également concernées | **Partiellement levé en E4** : port `PasswordResetMailer` + SMTP configurable (`app.mail.*`) livré ; fournir un SMTP de dev/staging pour la recette et ne jamais logger les jetons. |
+| Déni-liste de mots de passe compromis locale | Couverture statique : les fuites récentes ne sont pas couvertes | **Levé partiellement** (ADR-0010) : `classpath:security/password-denylist.txt` embarquée ; vérification en ligne (HIBP) = **point ouvert E8** — à arbitrer (réseau, politique de données, latence). |
+| Invalidation des jetons de reset antérieurs | Une nouvelle demande de récupération marque les jetons non utilisés précédents comme utilisés — hypothèse non prescrite par le catalogue | **À VALIDER** en revue sécurité (ADR-0010 §points) ; comportement testé et auditable. |
 | Version PostgreSQL cible | **Figée** : 18.4 (local et Testcontainers). | Aligner la CI. |
 | MFA reporté | Écart possible avec la recette | Décision B-11 explicite, risque accepté (P1). |
 | Mot de passe local `postgres` inconnu | Tests manuels hors conteneur impossibles | Utiliser Testcontainers ou un conteneur dédié à credentials explicites. |
-| Aucun endpoint d'authentification en E2 | Le socle restait inutilisable fonctionnellement | **Levé en E3** : `POST /auth/login` et `POST /auth/refresh` livrés et testés ; E4 complète (logout, reset, `me`). |
+| Aucun endpoint d'authentification en E2 | Le socle restait inutilisable fonctionnellement | **Levé en E3/E4** : login, refresh, logout, forgot/reset/change-password et `GET /auth/me` livrés et testés. |
 | Clés JWT hors dépôt | Démarrage impossible en prod sans clés ; une clé privée fuite compromet les access tokens émis | Gestion documentée dans `docs/security/JWT_KEYS.md` ; fournir les clés par secrets d'infrastructure ; en cas de fuite : rotation + révocation des sessions. Paire éphémère refusée en profil `prod`. |
 | Rate limiting en mémoire (ADR-0009) | En multi-instances, le budget est divisé par instance ; redémarrage = compteurs à zéro | Uniquement si passage à plusieurs instances : nouvel ADR (Redis) ; le verrouillage de compte reste en base. |
 | 429 non archivé en base | Perte de trace agrégée des pics d'attaque | Seul un journal WARN ; **À VALIDER** en revue sécurité (cf. §3.5). |
@@ -336,11 +381,11 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **E2 accepté le 2026-11-30 ; E3 livré et testé le 2026-12-01** (80 tests verts) — en attente de revue pour passage en `TERMINÉ`.
-2. **Revue E3 :** contre-signature sécurité (SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`) et validation de `docs/security/JWT_KEYS.md`.
-3. **E4 :** logout, forgot/reset/change password, `GET /auth/me`, révocation de sessions.
-4. **E5/E6 :** RBAC contextualisé (B-01/B-02/B-03/B-09/B-12), invariant dernier administrateur (B-10), administration.
-5. **E7/E8 :** audit consultable, durcissement et recette ; validation métier de la matrice de permissions.
+1. **E2 accepté le 2026-11-30 ; E3 et E4 livrés et testés le 2026-12-01** (108 tests verts) — en attente de revue pour passage en `TERMINÉ`.
+2. **Revue E4 :** contre-signature sécurité (déni-liste locale vs HIBP, invalidation des jetons de reset antérieurs, sémantique N-03 « garder la session courante ») et validation du canal SMTP (ADR-0010).
+3. **Revue E3 résiduelle :** SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`, `docs/security/JWT_KEYS.md`.
+4. **E5/E6 :** RBAC contextualisé (B-01/B-02/B-03/B-09/B-12), invariant dernier administrateur (B-10), administration ; `PATCH /auth/me` repris en E6.
+5. **E7/E8 :** audit consultable, durcissement et recette (HIBP, SMTP de recette), validation métier de la matrice de permissions.
 6. **Ne pas démarrer** M1–M10 avant validation du socle (E8).
 
 ---
@@ -355,3 +400,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-11-30 | E2 | Modèle identité : migrations V2–V14 (géographie, projets, users, RBAC, sessions/jetons, reset, tentatives, audit append-only, seeds, index/contraintes) ; entités JPA et repositories par feature ; 23 permissions, 9 rôles système et 70 liens ; bootstrap admin idempotent Argon2id avec mot de passe temporaire et audit sans secret ; conteneur Testcontainers singleton ; 43 tests verts dont migrations base vide, `ddl-auto=validate`, contraintes SQL (email, affectation `NULLS NOT DISTINCT`, zone unique, token unique, audit immuable), seeds, mapping JPA et bootstrap. Aucun endpoint métier. Commit `836e192`. | Agent |
 | 2026-11-30 | E2 | **Validation utilisateur de E2.** E3 autorisé. | Utilisateur |
 | 2026-12-01 | E3 | Authentification : `POST /api/v1/auth/login` et `POST /api/v1/auth/refresh` (contrat Catalogue p. 5/p. 7, enveloppe `data`/`meta`, `Cache-Control: no-store`) ; JWT RS256 avec `kid`, clés en PEM inline ou fichier monté, refus de démarrage sans clé en profil `prod` ; filtre d'authentification posé avant `UsernamePasswordAuthenticationFilter` ; refresh opaque 256 bits haché SHA-256 avec rotation atomique sous verrou pessimiste et `family_id = session id` ; détection de réutilisation révoquant famille + session (`AUTH_REFRESH_REUSE_DETECTED`) ; réponses neutres `INVALID_CREDENTIALS`/`INVALID_REFRESH_TOKEN` (motif précis en audit et `login_attempts` uniquement), temps de réponse constant ; verrouillage temporaire après N échecs avec remise à zéro après expiration du verrou ; rate limiting en mémoire fenêtre glissante (login 10/5 min, refresh 30/5 min) contrôlé avant toute lecture de base → 429 sans écriture ; audit `AUTH_LOGIN_*` / `AUTH_REFRESH_*` en propagation `MANDATORY` (atomique, aucun secret) ; configuration `app.security.jwt.*` / `app.auth.*` + `.env.example` ; ADR-0009 et `docs/security/JWT_KEYS.md` ; **37 tests E3** ajoutés (clés, filtre JWT, rate limiter, hachage, login MockMvc ×7, refresh MockMvc ×6) → `mvn verify` **80 tests verts**. | Agent |
+| 2026-12-01 | E4 | Cycle de vie session et mot de passe : `POST /auth/logout` (A-03, idempotent, révoque session + refresh tokens, audit `AUTH_LOGOUT`) ; `POST /auth/forgot-password` (A-04, réponse neutre identique connu/inconnu, jeton 32 octets haché SHA-256 usage unique 30 min, rate limit email+IP, **503 avant toute lecture sans canal SMTP**, échec d'envoi = 200 neutre + audit `MAIL_SEND_FAILED`) ; `POST /auth/reset-password` (A-05, `401 INVALID_RESET_TOKEN`, politique avant consommation, révoque **toutes** les sessions — N-03) ; `POST /auth/change-password` (A-06, ancien mot de passe exigé, révoque les **autres** sessions en gardant la courante — N-03) ; `GET /auth/me` (A-07, profil + rôles avec périmètre + permissions, aucun secret) ; politique N-01 (`PasswordPolicy` : 12 car. min, 200 max, pas de composition, déni-liste embarquée `security/password-denylist.txt`) ; port mail `PasswordResetMailer`/`SmtpPasswordResetMailer` + `app.mail.*` + `.env.example` ; `ClientInfo` factorisé ; OpenAPI N-09 (`@Tag`/`@Operation`/`@ApiResponses` sur les 7 endpoints auth) avec sécurité **opération par opération** (`OpenApiCustomizer`, `bearerAuth` sur les protégés, `"security": []` sur les publics) ; ADR-0010 et ADR-0011 ; **28 tests E4** ajoutés → `mvnw verify` **108 tests verts**. `PATCH /auth/me` → E6, A-12 → E9, HIBP → E8. | Agent |

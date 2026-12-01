@@ -28,4 +28,10 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 	List<RefreshToken> findByFamilyId(UUID familyId);
 
 	List<RefreshToken> findByUserId(UUID userId);
+
+	/**
+	 * Jetons d'une session : indispensable à la révocation au logout et après un
+	 * changement ou une réinitialisation de mot de passe (N-03).
+	 */
+	List<RefreshToken> findBySessionId(UUID sessionId);
 }

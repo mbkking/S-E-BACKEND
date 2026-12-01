@@ -15,3 +15,5 @@ Décisions structurantes du Module 0 — Socle. Format court : contexte, décisi
 | [ADR-0007](ADR-0007-audit-append-only.md) | Journal d'audit append-only | Accepté | D-03, D-05, N-04 |
 | [ADR-0008](ADR-0008-nommage-package-roles.md) | Package `com.ong.se` et codes de rôles | Accepté | B-13, B-14 |
 | [ADR-0009](ADR-0009-rate-limiting-en-memoire.md) | Rate limiting d'authentification en mémoire | Accepté | A-10, N-02 |
+| [ADR-0010](ADR-0010-politique-mot-de-passe-recuperation.md) | Politique de mot de passe et récupération hors bande | Accepté | N-01, N-02, N-03, A-04, A-05, A-06 |
+| [ADR-0011](ADR-0011-securite-openapi-par-operation.md) | Sécurité OpenAPI déclarée opération par opération | Accepté | N-09 |

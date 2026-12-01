@@ -90,8 +90,10 @@ app:
       private-key: ${JWT_PRIVATE_KEY:}
       public-key: ${JWT_PUBLIC_KEY:}
   auth:
-    # Durees N-02 : refresh glissant 30 jours ; verrouillage apres 5 echecs 15 min.
+    # Durees N-02 : refresh glissant 30 jours ; reset 30 minutes ;
+    # verrouillage apres 5 echecs 15 min.
     refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:P30D}
+    reset-token-ttl: ${AUTH_RESET_TOKEN_TTL:PT30M}
     max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}
     lock-duration: ${AUTH_LOCK_DURATION:PT15M}
     login:
@@ -100,6 +102,24 @@ app:
     refresh:
       max-attempts: ${AUTH_REFRESH_RATE_LIMIT:30}
       window: ${AUTH_REFRESH_RATE_WINDOW:PT5M}
+    forgot:
+      # A-10 : limitation des tentatives de recuperation par identifiant + IP.
+      max-attempts: ${AUTH_FORGOT_RATE_LIMIT:5}
+      window: ${AUTH_FORGOT_RATE_WINDOW:PT15M}
+    reset:
+      max-attempts: ${AUTH_RESET_RATE_LIMIT:5}
+      window: ${AUTH_RESET_RATE_WINDOW:PT15M}
+  mail:
+    # Canal de livraison du jeton de reset (A-04). Desactive par defaut : sans
+    # hote et sans URL de reset, l'endpoint de recuperation repond 503 avant
+    # toute lecture de base. Jamais de secret ni de jeton journalise.
+    enabled: ${MAIL_ENABLED:false}
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:noreply@example.org}
+    reset-base-url: ${MAIL_RESET_BASE_URL:}
 
 logging:
   pattern:

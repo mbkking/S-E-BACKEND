@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ong.se.audit.AuditService;
+import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.security.InMemoryRateLimiter;
 import com.ong.se.common.security.JwtTokenService;
 import com.ong.se.identity.api.dto.LoginRequest;
@@ -47,6 +48,7 @@ public class AuthService {
 	public static final String ACTION_REFRESH_ROTATED = "AUTH_REFRESH_ROTATED";
 	public static final String ACTION_REFRESH_REJECTED = "AUTH_REFRESH_REJECTED";
 	public static final String ACTION_REFRESH_REUSE_DETECTED = "AUTH_REFRESH_REUSE_DETECTED";
+	public static final String ACTION_LOGOUT = "AUTH_LOGOUT";
 
 	private static final String ENTITY_USER = "USER";
 	private static final String ENTITY_SESSION = "AUTH_SESSION";
@@ -60,6 +62,9 @@ public class AuthService {
 	private static final String REASON_TOKEN_REVOKED = "TOKEN_REVOKED";
 	private static final String REASON_SESSION_REVOKED = "SESSION_REVOKED";
 	private static final String REASON_REUSE_DETECTED = "REUSE_DETECTED";
+	private static final String REASON_ALREADY_REVOKED = "ALREADY_REVOKED";
+	private static final String REASON_SESSION_UNKNOWN = "SESSION_UNKNOWN";
+	private static final String REASON_LOGOUT = "LOGOUT";
 
 	private final UserRepository userRepository;
 	private final AuthSessionRepository authSessionRepository;
@@ -207,9 +212,44 @@ public class AuthService {
 		return rotate(current, session, user, ip, userAgent, now);
 	}
 
+	/**
+	 * Déconnexion (A-03) : révoque la session portée par l'access token ainsi que
+	 * tous ses refresh tokens. Idempotent : rejouer un logout renvoie aussi 200.
+	 */
+	@Transactional
+	public void logout(AuthenticatedUser principal, String ip, String userAgent) {
+		UUID sessionId = principal == null ? null : principal.sessionId();
+		AuthSession session = sessionId == null ? null : authSessionRepository.findById(sessionId).orElse(null);
+		if (session == null || (principal.userId() != null && !session.getUser().getId().equals(principal.userId()))) {
+			auditService.record(AuditService.ACTOR_ANONYMOUS, null, ACTION_LOGOUT, AuditService.OUTCOME_FAILURE,
+					REASON_SESSION_UNKNOWN, ENTITY_SESSION, sessionId == null ? null : sessionId.toString(), ip,
+					userAgent);
+			return;
+		}
+
+		Instant now = clock.instant();
+		if (session.getRevokedAt() != null) {
+			auditService.record(AuditService.ACTOR_USER, session.getUser().getId(), ACTION_LOGOUT,
+					AuditService.OUTCOME_SUCCESS, REASON_ALREADY_REVOKED, ENTITY_SESSION,
+					session.getId().toString(), ip, userAgent);
+			return;
+		}
+
+		session.setRevokedAt(now);
+		session.setRevokedReason(REASON_LOGOUT);
+		authSessionRepository.save(session);
+		for (RefreshToken refreshToken : refreshTokenRepository.findBySessionId(session.getId())) {
+			if (refreshToken.getRevokedAt() == null) {
+				refreshToken.setRevokedAt(now);
+				refreshTokenRepository.save(refreshToken);
+			}
+		}
+		auditService.record(AuditService.ACTOR_USER, session.getUser().getId(), ACTION_LOGOUT,
+				AuditService.OUTCOME_SUCCESS, null, ENTITY_SESSION, session.getId().toString(), ip, userAgent);
+	}
+
 	private AuthResult openSession(User user, LoginRequest request, String identifierHash, String ip, String userAgent,
-			Instant now) {
-		Instant expiry = now.plus(properties.getRefreshTokenTtl());
+			Instant now) {		Instant expiry = now.plus(properties.getRefreshTokenTtl());
 		String deviceId = request.deviceInfo() != null ? truncate(request.deviceInfo().deviceId(), 100) : null;
 
 		AuthSession session = authSessionRepository.save(new AuthSession(user, deviceId, ip, userAgent, expiry));
