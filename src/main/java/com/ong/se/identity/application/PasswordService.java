@@ -13,14 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ong.se.audit.AuditService;
 import com.ong.se.common.security.InMemoryRateLimiter;
-import com.ong.se.identity.domain.AuthSession;
 import com.ong.se.identity.domain.PasswordResetToken;
-import com.ong.se.identity.domain.RefreshToken;
 import com.ong.se.identity.domain.User;
 import com.ong.se.identity.infrastructure.mail.PasswordResetMailer;
-import com.ong.se.identity.infrastructure.persistence.AuthSessionRepository;
 import com.ong.se.identity.infrastructure.persistence.PasswordResetTokenRepository;
-import com.ong.se.identity.infrastructure.persistence.RefreshTokenRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 
 /**
@@ -67,8 +63,7 @@ public class PasswordService {
 
 	private final UserRepository userRepository;
 	private final PasswordResetTokenRepository resetTokenRepository;
-	private final AuthSessionRepository authSessionRepository;
-	private final RefreshTokenRepository refreshTokenRepository;
+	private final SessionRevocationService sessionRevocationService;
 	private final PasswordEncoder passwordEncoder;
 	private final PasswordPolicy passwordPolicy;
 	private final PasswordResetMailer mailer;
@@ -79,14 +74,13 @@ public class PasswordService {
 	private final Clock clock;
 
 	public PasswordService(UserRepository userRepository, PasswordResetTokenRepository resetTokenRepository,
-			AuthSessionRepository authSessionRepository, RefreshTokenRepository refreshTokenRepository,
+			SessionRevocationService sessionRevocationService,
 			PasswordEncoder passwordEncoder, PasswordPolicy passwordPolicy, PasswordResetMailer mailer,
 			TokenHasher tokenHasher, AuditService auditService, InMemoryRateLimiter rateLimiter,
 			AuthProperties properties, Clock clock) {
 		this.userRepository = userRepository;
 		this.resetTokenRepository = resetTokenRepository;
-		this.authSessionRepository = authSessionRepository;
-		this.refreshTokenRepository = refreshTokenRepository;
+		this.sessionRevocationService = sessionRevocationService;
 		this.passwordEncoder = passwordEncoder;
 		this.passwordPolicy = passwordPolicy;
 		this.mailer = mailer;
@@ -198,7 +192,7 @@ public class PasswordService {
 
 		applyNewPassword(user, newPassword, now);
 		// N-03 : après un reset, toutes les sessions sont révoquées.
-		int revokedSessions = revokeSessions(user.getId(), null, REVOKE_RESET);
+		int revokedSessions = sessionRevocationService.revokeSessions(user.getId(), null, REVOKE_RESET);
 
 		auditService.record(AuditService.ACTOR_USER, user.getId(), ACTION_RESET_SUCCESS,
 				AuditService.OUTCOME_SUCCESS, null, ENTITY_USER, user.getId().toString(), ip, userAgent);
@@ -226,7 +220,7 @@ public class PasswordService {
 		}
 
 		applyNewPassword(user, newPassword, now);
-		int revokedSessions = revokeSessions(user.getId(), currentSessionId, REVOKE_CHANGE);
+		int revokedSessions = sessionRevocationService.revokeSessions(user.getId(), currentSessionId, REVOKE_CHANGE);
 
 		auditService.record(AuditService.ACTOR_USER, user.getId(), ACTION_CHANGE_SUCCESS,
 				AuditService.OUTCOME_SUCCESS, null, ENTITY_SESSION,
@@ -258,34 +252,6 @@ public class PasswordService {
 				resetTokenRepository.save(other);
 			}
 		}
-	}
-
-	/**
-	 * Révoque les sessions de l'utilisateur. Si {@code keepSessionId} est renseigné,
-	 * la session courante est conservée (changement volontaire, N-03).
-	 *
-	 * @return le nombre de sessions révoquées
-	 */
-	private int revokeSessions(UUID userId, UUID keepSessionId, String reason) {
-		Instant now = clock.instant();
-		int revoked = 0;
-		for (AuthSession session : authSessionRepository.findByUserIdAndRevokedAtIsNull(userId)) {
-			if (keepSessionId != null && session.getId().equals(keepSessionId)) {
-				continue;
-			}
-			session.setRevokedAt(now);
-			session.setRevokedReason(reason);
-			authSessionRepository.save(session);
-			revoked++;
-			// Les jetons de rafraîchissement de la session deviennent inutilisables.
-			for (RefreshToken refreshToken : refreshTokenRepository.findBySessionId(session.getId())) {
-				if (refreshToken.getRevokedAt() == null) {
-					refreshToken.setRevokedAt(now);
-					refreshTokenRepository.save(refreshToken);
-				}
-			}
-		}
-		return revoked;
 	}
 
 	private static String normalizeEmail(String value) {

@@ -81,6 +81,32 @@ final class AuthTestSupport {
 		return user;
 	}
 
+	/** E6 — crée une organisation unique pour les tests d'administration. */
+	Organization newOrganization() {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		return organizationRepository.save(new Organization("ORG-" + suffix, "Organisation " + suffix));
+	}
+
+	/**
+	 * E6 — crée un compte actif dans l'organisation donnée ; {@code roleCode}
+	 * {@code null} crée un compte sans aucune affectation (refus par défaut).
+	 */
+	User newUserInOrganization(Organization organization, String roleCode) {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String email = "user-" + suffix + "@example.test";
+		User user = userRepository.save(new User(organization, email, "Prénom", "Nom",
+				passwordEncoder.encode(PASSWORD)));
+		user.setActive(true);
+		user.setMustChangePassword(false);
+		userRepository.save(user);
+		if (roleCode != null) {
+			Role role = roleRepository.findByCode(roleCode).orElseThrow();
+			assignmentRepository.save(new UserRoleAssignment(user, role, organization,
+					null, null, null, null, null, null));
+		}
+		return user;
+	}
+
 	static String uniqueEmail() {
 		return "user-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
 	}

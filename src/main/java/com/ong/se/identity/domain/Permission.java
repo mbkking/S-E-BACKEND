@@ -41,6 +41,7 @@ public class Permission {
 		this.description = description;
 	}
 
+
 	@PrePersist
 	void prePersist() {
 		if (id == null) {
