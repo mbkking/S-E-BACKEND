@@ -1,6 +1,6 @@
 # E8 — Inventaire de recette (Module 0)
 
-**Statut** : EN_COURS (contrôles locaux avancés, contrôles environnement/CI restants) (E8 démarré)  
+**Statut** : TESTÉ — contrôles locaux livrés ; résidus CI/recette/env acceptés par validation utilisateur 2026-12-01  
 **Date** : 2026-12-01  
 **Sources** : `docs/cadrage/MODULE_0_CADRAGE.md` §8/§9, `SUIVI_AVANCEMENT.md` §8/§9/§10, code `src/main/java/**/api/*Controller.java`.
 
