@@ -36,7 +36,7 @@
 | E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `TERMINÉ` | Validé le 2026-12-01 ; commit `cdef99f`. `mvnw verify` vert (**129 tests**), ADR-0012. |
 | E6 | Administration utilisateurs / rôles / permissions / affectations | `TERMINÉ` | Validé le 2026-12-01 ; commit `d13330b`. `mvnw verify` vert (**176 tests**), ADR-0013, 15 endpoints livrés. |
 | E7 | Audit : consultation, filtres, immuabilité, minimisation | `TERMINÉ` | Validé le 2026-12-01 ; commit `54c2b66`. `mvnw verify` vert (**184 tests**), ADR-0014. |
-| E8 | Durcissement et recette du socle | `EN_COURS` | Inventaire recette, JaCoCo, checklist ASVS/API Top 10 (`docs/recette/`), référentiels géo lecture seule `reference:read` (8 endpoints, `ReferentialIntegrationTest` 5/5). Restent : scan CVE CI, backup/restore prouvé, perf smoke, matrice permissions validée, arbitrages §9, stabilisation verify complet local. |
+| E8 | Durcissement et recette du socle | `EN_COURS` | Recette, JaCoCo, checklist ASVS/API Top 10, matrice permissions (brouillon), runbook backup/restore (brouillon), garde-fou surefire, référentiels géo read-only. Restent : scan CVE CI, preuve backup/restore, perf smoke, validation matrice métier/sécurité, arbitrages §9, stabilisation verify complet local. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 

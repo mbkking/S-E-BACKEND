@@ -8,6 +8,8 @@
 
 - `docs/recette/E8_RECETTE_INVENTAIRE.md` — inventaire et statut recette.
 - `docs/recette/E8_ASVS_API_TOP10_CHECKLIST.md` — checklist ASVS/API Top 10 ciblée, preuves, gaps.
+- `docs/recette/E8_MATRICE_PERMISSIONS.md` — matrice permissions brouillon pour validation métier/sécurité.
+- `docs/recette/E8_BACKUP_RESTORE_RUNBOOK.md` — runbook backup/restore PostgreSQL (preuve à exécuter).
 
 ## 1. Inventaire endpoints × OpenAPI × tests (heuristique)
 
@@ -58,9 +60,9 @@
 - [x] Revue config sécurité (lecture) — CSRF désactivé B-05 (stateless Bearer) ; CORS restrictif ; actuator `health,info` + `show-details=never` ; H2 absent ; `ddl-auto=validate` ; Flyway clean-disabled.
 - [x] OWASP ASVS / API Security Top 10 — checklist ciblée formalisée (`docs/recette/E8_ASVS_API_TOP10_CHECKLIST.md`).
 - [ ] Scan dépendances vulnérables (OWASP dependency-check / CI) — À EXÉCUTER.
-- [ ] Sauvegarde/restauration PostgreSQL (procédure + preuve) — À EXÉCUTER.
+- [ ] Sauvegarde/restauration PostgreSQL — runbook rédigé (`E8_BACKUP_RESTORE_RUNBOOK.md`) ; **preuve d’exécution À EXÉCUTER**.
 - [ ] Performance smoke — À EXÉCUTER.
-- [ ] Matrice de permissions validée métier/sécurité — À VALIDER.
+- [ ] Matrice de permissions validée métier/sécurité — brouillon rédigé (`E8_MATRICE_PERMISSIONS.md`) ; **validation métier/sécurité À VALIDER**.
 - [ ] Arbitrage points À VALIDER SUIVI §9.
 
 ## 4. Écarts / observations

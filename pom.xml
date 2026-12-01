@@ -147,6 +147,8 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<argLine>@{argLine}</argLine>
+					<!-- Garde-fou E8: évite un fork bloqué indéfiniment en environnement instable. -->
+					<forkedProcessExitTimeoutInSeconds>120</forkedProcessExitTimeoutInSeconds>
 				</configuration>
 			</plugin>
 			<plugin>
