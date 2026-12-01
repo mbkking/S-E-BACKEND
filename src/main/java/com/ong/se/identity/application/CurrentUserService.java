@@ -28,9 +28,12 @@ import com.ong.se.reference.domain.Village;
  * empreinte ni secret n'est exposé, et le contenu est limité à l'identité, aux
  * affectations et aux permissions.
  *
- * <p>Le filtrage contextuel des permissions (refus par défaut selon le
- * périmètre organisation/projet/zone) relève de E5 ; ici l'union des
- * permissions des rôles affectés est exposée telle quelle.</p>
+ * <p>E5 : le filtrage par ressource s'effectue à l'accès aux endpoints, via
+ * {@code @PreAuthorize} sur les permissions effectives ({@link
+ * com.ong.se.common.security.PermissionEvaluator}) et {@link
+ * com.ong.se.common.security.ScopeGuard} pour le périmètre. Le profil expose
+ * donc l'<em>union</em> des permissions des rôles affectés : c'est au client
+ * d'afficher en fonction, jamais le serveur qui autorise (N-06).</p>
  */
 @Service
 public class CurrentUserService {

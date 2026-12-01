@@ -17,4 +17,17 @@ public interface UserRoleAssignmentRepository extends JpaRepository<UserRoleAssi
 
 	@Query("select distinct a.role.code from UserRoleAssignment a where a.user.id = :userId order by a.role.code")
 	List<String> findRoleCodesByUserId(@Param("userId") UUID userId);
+
+	/**
+	 * Union des permissions effectives (E5, N-06) : codes des permissions des
+	 * rôles des affectations de l'utilisateur.
+	 */
+	@Query("""
+			select distinct p.code
+			from UserRoleAssignment a
+			join a.role r
+			join r.permissions p
+			where a.user.id = :userId
+			order by p.code""")
+	List<String> findPermissionCodesByUserId(@Param("userId") UUID userId);
 }

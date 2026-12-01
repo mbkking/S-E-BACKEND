@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -37,8 +39,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private final JwtDecoder jwtDecoder;
 
-	public JwtAuthenticationFilter(JwtDecoder jwtDecoder) {
+	private final PermissionEvaluator permissionEvaluator;
+
+	public JwtAuthenticationFilter(JwtDecoder jwtDecoder, PermissionEvaluator permissionEvaluator) {
 		this.jwtDecoder = jwtDecoder;
+		this.permissionEvaluator = permissionEvaluator;
 	}
 
 	@Override
@@ -47,11 +52,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
 		if (authorization != null && authorization.startsWith(BEARER_PREFIX)) {
 			String token = authorization.substring(BEARER_PREFIX.length()).trim();
-			AuthenticatedUser principal = authenticate(token);
-			if (principal != null) {
-				UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken
-						.authenticated(principal, null, List.of());
-				authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+			UsernamePasswordAuthenticationToken authentication = authorize(authenticate(token), request);
+			if (authentication != null) {
 				SecurityContextHolder.getContext().setAuthentication(authentication);
 			}
 			else {
@@ -59,6 +61,48 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			}
 		}
 		filterChain.doFilter(request, response);
+	}
+
+	/**
+	 * Pose les permissions effectives comme autorités (E5, N-06) après avoir
+	 * vérifié que la version d'autorisation du jeton est encore la bonne.
+	 *
+	 * <p>Refus par défaut : compte inconnu ou inactif, permissions
+	 * indisponibles, ou {@code authz_version} périmé (rôles/affectations
+	 * modifiés depuis l'émission du jeton) ⇒ requête non authentifiée (401,
+	 * l'utilisateur se reconnecte ou rafraîchit son jeton).</p>
+	 */
+	private UsernamePasswordAuthenticationToken authorize(AuthenticatedUser principal, HttpServletRequest request) {
+		if (principal == null) {
+			return null;
+		}
+		AuthorizationSnapshot snapshot;
+		try {
+			snapshot = permissionEvaluator.snapshotOf(principal.userId());
+		}
+		catch (RuntimeException ex) {
+			log.warn("Évaluation des permissions indisponible pour l'utilisateur {} : requête refusée",
+					principal.userId());
+			return null;
+		}
+		if (snapshot == null) {
+			log.debug("Compte inconnu ou inactif : jeton refusé");
+			return null;
+		}
+		if (snapshot.authzVersion() != principal.authzVersion()) {
+			// N-06 : les rôles/permissions ont changé depuis l'émission du jeton.
+			log.debug("Version d'autorisation périmée (jeton {} / courant {}) : jeton refusé",
+					principal.authzVersion(), snapshot.authzVersion());
+			return null;
+		}
+		List<GrantedAuthority> authorities = snapshot.permissions().stream()
+				.map(SimpleGrantedAuthority::new)
+				.map(GrantedAuthority.class::cast)
+				.toList();
+		UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken
+				.authenticated(principal, null, authorities);
+		authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+		return authentication;
 	}
 
 	/**

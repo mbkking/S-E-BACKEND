@@ -17,3 +17,4 @@ Décisions structurantes du Module 0 — Socle. Format court : contexte, décisi
 | [ADR-0009](ADR-0009-rate-limiting-en-memoire.md) | Rate limiting d'authentification en mémoire | Accepté | A-10, N-02 |
 | [ADR-0010](ADR-0010-politique-mot-de-passe-recuperation.md) | Politique de mot de passe et récupération hors bande | Accepté | N-01, N-02, N-03, A-04, A-05, A-06 |
 | [ADR-0011](ADR-0011-securite-openapi-par-operation.md) | Sécurité OpenAPI déclarée opération par opération | Accepté | N-09 |
+| [ADR-0012](ADR-0012-autorisation-permissions-perimetres.md) | Autorisation : permissions en autorités, cache versionné, périmètres | Accepté | U-09, U-10, N-06, B-12, ADR-0003 |

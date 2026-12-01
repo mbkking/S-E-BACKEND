@@ -61,6 +61,26 @@ final class AuthTestSupport {
 		return email;
 	}
 
+	/**
+	 * E5 — crée un compte actif avec le rôle système demandé (sans affectation
+	 * de périmètre supplémentaire) et renvoie l'utilisateur géré.
+	 */
+	User newUserWithRole(String roleCode) {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String email = "user-" + suffix + "@example.test";
+		Organization organization = organizationRepository.save(
+				new Organization("ORG-" + suffix, "Organisation " + suffix));
+		User user = userRepository.save(new User(organization, email, "Prénom", "Nom",
+				passwordEncoder.encode(PASSWORD)));
+		user.setActive(true);
+		user.setMustChangePassword(false);
+		userRepository.save(user);
+		Role role = roleRepository.findByCode(roleCode).orElseThrow();
+		assignmentRepository.save(new UserRoleAssignment(user, role, organization,
+				null, null, null, null, null, null));
+		return user;
+	}
+
 	static String uniqueEmail() {
 		return "user-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
 	}

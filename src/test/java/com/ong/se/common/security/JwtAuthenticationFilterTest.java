@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -26,6 +28,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 class JwtAuthenticationFilterTest {
 
 	private JwtTokenService tokenService;
+	private JwtDecoder decoder;
 	private JwtAuthenticationFilter filter;
 
 	@BeforeEach
@@ -36,9 +39,9 @@ class JwtAuthenticationFilterTest {
 		properties.setKeyId("test-key");
 		JwtKeyPair keyPair = JwtKeyLoader.generateEphemeral("test-key");
 		JwtEncoder encoder = new JwtConfig().jwtEncoder(keyPair);
-		JwtDecoder decoder = new JwtConfig().jwtDecoder(keyPair, properties);
+		decoder = new JwtConfig().jwtDecoder(keyPair, properties);
 		tokenService = new JwtTokenService(encoder, keyPair, properties, java.time.Clock.systemUTC());
-		filter = new JwtAuthenticationFilter(decoder);
+		filter = new JwtAuthenticationFilter(decoder, new StubPermissionEvaluator(7L, Set.of("reference:read")));
 		SecurityContextHolder.clearContext();
 	}
 
@@ -109,7 +112,8 @@ class JwtAuthenticationFilterTest {
 								.build()))
 				.getTokenValue();
 
-		assertNull(new JwtAuthenticationFilter(decoder).authenticate("Bearer " + expired));
+		assertNull(new JwtAuthenticationFilter(decoder, new StubPermissionEvaluator(0L, Set.of()))
+				.authenticate("Bearer " + expired));
 	}
 
 	@Test
@@ -136,17 +140,86 @@ class JwtAuthenticationFilterTest {
 								.build()))
 				.getTokenValue();
 
-		assertNull(new JwtAuthenticationFilter(decoder).authenticate("Bearer " + wrongIssuer));
+		assertNull(new JwtAuthenticationFilter(decoder, new StubPermissionEvaluator(0L, Set.of()))
+				.authenticate("Bearer " + wrongIssuer));
 	}
 
 	/** Exécute le filtre et renvoie le principal posé, ou {@code null}. */
 	private AuthenticatedUser authenticate(String authorization) throws Exception {
+		Authentication authentication = authenticationAfter(filter, authorization);
+		return authentication == null ? null : (AuthenticatedUser) authentication.getPrincipal();
+	}
+
+	/** Exécute le filtre donné et renvoie l'authentification posée, ou {@code null}. */
+	private Authentication authenticationAfter(JwtAuthenticationFilter executed, String authorization)
+			throws Exception {
+		SecurityContextHolder.clearContext();
 		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/protégé");
 		if (authorization != null) {
 			request.addHeader("Authorization", authorization);
 		}
-		filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
-		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-		return authentication == null ? null : (AuthenticatedUser) authentication.getPrincipal();
+		executed.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+		return SecurityContextHolder.getContext().getAuthentication();
+	}
+
+	/**
+	 * E5 — les permissions de l'instantané deviennent les autorités portées par
+	 * l'authentification (matériel du contrôle {@code @PreAuthorize}).
+	 */
+	@Test
+	void permissionsOfTheSnapshotBecomeTheAuthorities() throws Exception {
+		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
+
+		Authentication authentication = authenticationAfter(filter, "Bearer " + token);
+
+		assertNotNull(authentication);
+		assertEquals(List.of("reference:read"),
+				authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
+	}
+
+	/**
+	 * E5 (N-06) : un jeton dont la version d'autorisation diffère de la
+	 * version courante (rôles/affectations modifiés) est refusé.
+	 */
+	@Test
+	void staleAuthzVersionIsRejected() throws Exception {
+		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
+		JwtAuthenticationFilter newerVersion = new JwtAuthenticationFilter(decoder,
+				new StubPermissionEvaluator(8L, Set.of("reference:read")));
+
+		assertNull(authenticationAfter(newerVersion, "Bearer " + token));
+	}
+
+	/** E5 : refus par défaut — compte inconnu ou inactif ⇒ jeton refusé. */
+	@Test
+	void unknownAccountIsRejected() throws Exception {
+		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
+		JwtAuthenticationFilter unknownUser = new JwtAuthenticationFilter(decoder,
+				new StubPermissionEvaluator(null, Set.of()));
+
+		assertNull(authenticationAfter(unknownUser, "Bearer " + token));
+	}
+
+	/** Évaluateur de substitution des tests : version figée, permissions connues. */
+	private static final class StubPermissionEvaluator implements PermissionEvaluator {
+
+		private final Long authzVersion;
+
+		private final Set<String> permissions;
+
+		private StubPermissionEvaluator(Long authzVersion, Set<String> permissions) {
+			this.authzVersion = authzVersion;
+			this.permissions = permissions;
+		}
+
+		@Override
+		public AuthorizationSnapshot snapshotOf(UUID userId) {
+			return authzVersion == null ? null : new AuthorizationSnapshot(authzVersion, permissions);
+		}
+
+		@Override
+		public void invalidate(UUID userId) {
+			// Rien à invalider pour un substitut.
+		}
 	}
 }
