@@ -1,8 +1,15 @@
 package com.ong.se.audit;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ong.se.audit.domain.AuditEvent;
 import com.ong.se.audit.infrastructure.AuditEventRepository;
 import com.ong.se.common.web.RequestContext;
+import com.ong.se.identity.api.dto.AuditEventFilter;
+import com.ong.se.identity.api.dto.AuditEventView;
+
+import jakarta.persistence.criteria.Predicate;
 
 /**
  * Enregistre un événement d'audit append-only dans la transaction du appelant
@@ -67,6 +78,52 @@ public class AuditService {
 	public void recordIsolatedFailure(UUID actorId, String action, String reason, String entityType, String entityId,
 			String ip, String userAgent) {
 		insert(ACTOR_USER, actorId, action, OUTCOME_FAILURE, reason, entityType, entityId, null, null, ip, userAgent);
+	}
+
+	/**
+	 * Consultation du journal d'audit (E7, D-04) : filtres optionnels
+	 * (acteur, action, type d'entité, outcome, plage d'horodatage) sur une page
+	 * donnée. Pagination via {@link Pageable} — la page commence à 0.
+	 */
+	@Transactional(readOnly = true)
+	public Page<AuditEventView> search(AuditEventFilter filter, Pageable pageable) {
+		Specification<AuditEvent> specification = (root, query, criteriaBuilder) -> {
+			List<Predicate> predicates = new ArrayList<>();
+			if (filter.actorId() != null) {
+				predicates.add(criteriaBuilder.equal(root.get("actorId"), filter.actorId()));
+			}
+			if (filter.action() != null) {
+				predicates.add(criteriaBuilder.equal(root.get("action"), filter.action()));
+			}
+			if (filter.entityType() != null) {
+				predicates.add(criteriaBuilder.like(root.get("entityType"), "%" + filter.entityType() + "%"));
+			}
+			if (filter.outcome() != null) {
+				predicates.add(criteriaBuilder.equal(root.get("outcome"), filter.outcome()));
+			}
+			if (filter.from() != null) {
+				predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("occurredAt"), filter.from()));
+			}
+			if (filter.to() != null) {
+				predicates.add(criteriaBuilder.lessThanOrEqualTo(root.get("occurredAt"), filter.to()));
+			}
+			return predicates.isEmpty() ? criteriaBuilder.conjunction()
+					: criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+		};
+		return repository.findAll(specification, pageable).map(AuditService::toView);
+	}
+
+	/**
+	 * Consultation d'un événement par identifiant (E7, D-04) : absent → absence
+	 * de résultat ; l'absence est traduite en 404 par le contrôleur.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<AuditEventView> findById(UUID eventId) {
+		return repository.findById(eventId).map(AuditService::toView);
+	}
+
+	private static AuditEventView toView(AuditEvent event) {
+		return AuditEventView.from(event);
 	}
 
 	private void insert(String actorType, UUID actorId, String action, String outcome, String reason,

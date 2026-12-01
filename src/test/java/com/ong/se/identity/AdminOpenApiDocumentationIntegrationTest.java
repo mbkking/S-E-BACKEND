@@ -94,6 +94,10 @@ class AdminOpenApiDocumentationIntegrationTest extends PostgresIntegrationTest {
 		operation(paths, "/api/v1/roles/{roleId}/permissions", "put");
 		// GET /permissions
 		operation(paths, "/api/v1/permissions", "get");
+		// GET /audit
+		operation(paths, "/api/v1/audit", "get");
+		// GET /api/v1/audit/{eventId}
+		operation(paths, "/api/v1/audit/{eventId}", "get");
 	}
 
 	@Test
@@ -111,6 +115,14 @@ class AdminOpenApiDocumentationIntegrationTest extends PostgresIntegrationTest {
 		assertErrorCodes(usersPost, "201", "400", "401", "403", "404", "409");
 		// PUT /roles/{roleId}/permissions : codes 400/401/403/404/409.
 		assertErrorCodes(rolesPermissionsPut, "400", "401", "403", "404", "409");
+		// GET /audit : codes 200/400/401/403.
+		Map<String, Object> auditList = operation(paths, "/api/v1/audit", "get");
+		assertBearerSecurity(auditList);
+		assertErrorCodes(auditList, "200", "400", "401", "403");
+		// GET /audit/{eventId} : codes 200/401/403/404.
+		Map<String, Object> auditDetail = operation(paths, "/api/v1/audit/{eventId}", "get");
+		assertBearerSecurity(auditDetail);
+		assertErrorCodes(auditDetail, "200", "401", "403", "404");
 	}
 
 	@Test
@@ -151,6 +163,28 @@ class AdminOpenApiDocumentationIntegrationTest extends PostgresIntegrationTest {
 		org.junit.jupiter.api.Assertions.assertTrue(bearerSecurityOf(rolesGet), "GET /roles authentifié");
 		org.junit.jupiter.api.Assertions.assertTrue(bearerSecurityOf(permissionsGet),
 				"GET /permissions authentifié");
+		Map<String, Object> auditList = operation(pathsFromDocs(), "/api/v1/audit", "get");
+		org.junit.jupiter.api.Assertions.assertTrue(bearerSecurityOf(auditList), "GET /api/v1/audit authentifié");
+	}
+
+	@Test
+	void getAuditDeclaresItsQueryParameters() throws Exception {
+		Map<String, Object> operation = operation(pathsFromDocs(), "/api/v1/audit", "get");
+		List<?> parameters = parametersOf(operation);
+		List<String> names = new ArrayList<>();
+		for (Object parameter : parameters) {
+			Map<String, Object> item = (Map<String, Object>) parameter;
+			names.add((String) item.get("name"));
+		}
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("actorId"), "paramètre actorId attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("action"), "paramètre action attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("entityType"), "paramètre entityType attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("outcome"), "paramètre outcome attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("from"), "paramètre from attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("to"), "paramètre to attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("page"), "paramètre page attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("size"), "paramètre size attendu");
+		org.junit.jupiter.api.Assertions.assertTrue(names.contains("sort"), "paramètre sort attendu");
 	}
 
 	// ---------------------------------------------------------------------

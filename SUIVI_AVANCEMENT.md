@@ -35,7 +35,7 @@
 | E4 | Cycle de vie session et mot de passe (`logout`, reset, change, `me`) | `TERMINÉ` | Validé le 2026-12-01 ; commit `5ee7036`. `mvnw verify` vert (**108 tests**), ADR-0010 et ADR-0011, OpenAPI N-09 verrouillé par test. |
 | E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `TERMINÉ` | Validé le 2026-12-01 ; commit `cdef99f`. `mvnw verify` vert (**129 tests**), ADR-0012. |
 | E6 | Administration utilisateurs / rôles / permissions / affectations | `TERMINÉ` | Validé le 2026-12-01 ; commit `d13330b`. `mvnw verify` vert (**176 tests**), ADR-0013, 15 endpoints livrés. |
-| E7 | Audit : consultation, filtres, immuabilité, minimisation | `À FAIRE` | Dépend de E2/E6. |
+| E7 | Audit : consultation, filtres, immuabilité, minimisation | `TESTÉ` | Livré le 2026-12-01 : `GET /api/v1/audit`, `GET /api/v1/audit/{eventId}`, filtres/pagination RBAC `audit:read`, ADR-0014. `mvnw verify` vert. En attente de validation utilisateur pour passage en `TERMINÉ`. |
 | E8 | Durcissement et recette du socle | `À FAIRE` | Dépend de E3–E7. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
@@ -57,7 +57,7 @@
 | Plan des migrations Flyway V1–V14 | `docs/cadrage/MODULE_0_CADRAGE.md` §7 | `TERMINÉ` |
 | Plan des incréments E0–E9 | `docs/cadrage/MODULE_0_CADRAGE.md` §8 | `TERMINÉ` |
 | Stratégie de tests | `docs/cadrage/MODULE_0_CADRAGE.md` §9 | `TERMINÉ` |
-| ADR courts (choix structurants) | `docs/adr/ADR-0001` à `ADR-0009` | `TERMINÉ` — statut « Accepté » |
+| ADR courts (choix structurants) | `docs/adr/ADR-0001` à `ADR-0014` | `TERMINÉ` — statut « Accepté » |
 | Génération, stockage et rotation des clés JWT | `docs/security/JWT_KEYS.md` | `TERMINÉ` |
 | Suivi d'avancement | `SUIVI_AVANCEMENT.md` | `TERMINÉ` |
 | POM nettoyé (PostgreSQL, Testcontainers, Argon2, mail ; GraphQL/Lombok retirés) | `pom.xml` | `TESTÉ` |
@@ -76,6 +76,10 @@
 | Rate limiting, hachage de jetons, audit d'authentification | `InMemoryRateLimiter`, `TokenHasher`, `AuditService` | `TESTÉ` |
 | Tests E3 (JWT, clés, rate limiter, hash, login, refresh) | `src/test/java/com/ong/se/{common/security,identity}` | `TESTÉ` — 37 tests E3 |
 | ADR-0009 (rate limiting en mémoire) et guide des clés JWT | `docs/adr`, `docs/security` | `TERMINÉ` |
+
+| Consultation audit `GET /api/v1/audit`, `GET /api/v1/audit/{eventId}` | `com/ong/se/identity/api/AuditController.java`, `audit/*`, `identity/api/dto/AuditEvent*.java` | `TESTÉ` |
+| Tests E7 (audit consultation, filtres, RBAC, OpenAPI) | `src/test/java/com/ong/se/identity/AuditIntegrationTest.java` | `TESTÉ` — 7 tests E7 |
+| ADR-0014 (consultation du journal d'audit) | `docs/adr/ADR-0014-consultation-journal-audit.md` | `TERMINÉ` |
 
 ### 3.2 Constats sur l'environnement et le dépôt existant
 
@@ -284,9 +288,9 @@ Contrat appliqué d'après le cadrage §2.3 (U-01 à U-13), §5.2, §5.4 (N-06) 
 |---|---|
 | Endpoints livrés | `GET/POST /users`, `GET/PATCH /users/{userId}`, `POST /users/{userId}/activate`, `POST /users/{userId}/deactivate`, `POST /users/{userId}/unlock`, `POST /users/{userId}/roles`, `DELETE /users/{userId}/roles/{assignmentId}` ; `GET/POST /roles`, `GET/PATCH /roles/{roleId}`, `PUT /roles/{roleId}/permissions` ; `GET /permissions`. |
 | Création (B-04) | `POST /users` : aucun mot de passe dans la requête — temporaire serveur (20 caractères, alphabet sans ambiguïtés, `SecureRandom`), retourné **une seule fois** en 201 (`temporaryPassword`), `must_change_password=true`, `created_by`=acteur, validation politique N-01 ; aucun secret dans l'audit/log. |
-| Modification (B-08) | `PATCH /users/{userId}` : seuls `firstName`, `lastName`, `phone`, `email` acceptés (absent = inchangé, ≥1 champ requis) ; `active` en corps ⇒ 400 `VALIDATION_ERROR` champ `active` vers commandes dédiées ; inconnu ⇒ 400 ; `If-Match` optionnel ⇒ 409. |
+| Modification (B-08) | `PATCH /users/{userId}` : seuls `firstName`, `lastName`, `phone`, `email` acceptés (absent = inchangé, ≥1 champ requis) ; `active` en corps → 400 `VALIDATION_ERROR` champ `active` vers commandes dédiées ; inconnu → 400 ; `If-Match` optionnel → 409. |
 | Cycle de vie | `activate`/`deactivate`/`unlock` : idempotents (200 toujours), audités, bump `authz_version` uniquement sur transition effective ; `deactivate` révoque sessions + refresh tokens (`ACCOUNT_DEACTIVATED`) puis invalide les droits. |
-| Rôles (B-07) | Rôles système protégés (PATCH/PUT permissions ⇒ 409) ; code normalisé en majuscules, unicité ⇒ 409 ; `PUT /roles/{id}/permissions` remplace atomiquement (liste vide acceptée, inconnu ⇒ 400 `fieldErrors` champ `permissionCodes`). |
+| Rôles (B-07) | Rôles système protégés (PATCH/PUT permissions → 409) ; code normalisé en majuscules, unicité → 409 ; `PUT /roles/{id}/permissions` remplace atomiquement (liste vide acceptée, inconnu → 400 `fieldErrors` champ `permissionCodes`). |
 | Affectations (B-12) | `POST /users/{id}/roles` : périmètre (organisation/projet/zone) validé ; affectation organisation large sans zone acceptée (À VALIDER — voir §9) ; `DELETE /users/{id}/roles/{assignmentId}` : suppression physique de la ligne + audit. |
 | Dernier admin (B-10) | Refus des opérations retirant le dernier droit `role:update_permissions` (désactivation, retrait d'affectation, remplacement de permissions) : 409 + audit FAILURE (`LAST_ROLE_ADMINISTRATOR`) ; autorisé avec un second porteur. |
 | Catalogue (U-08) | `GET /permissions` : lecture seule, groupé par ressource, catalogue seedé, droit `permission:read`, non paginé. |
@@ -304,6 +308,33 @@ Contrat appliqué d'après le cadrage §2.3 (U-01 à U-13), §5.2, §5.4 (N-06) 
 - L'invariant B-10 est compté **au niveau plateforme** (tous comptes actifs détenant le droit) ; préciser avec le métier si la règle est par organisation.
 - Une affectation d'administrateur **organisationnel large ne couvre pas de zone** : limite connue, confirmée en E6 — §9.
 - Jetons d'accès après révocation (logout) : valables ≤ TTL — **À VALIDER** côté client.
+
+### 3.9 E7 — Audit : consultation, filtres, immuabilité, minimisation
+
+Contrat appliqué d'après ADR-0007 (D-01 à D-05, N-04), NFR-AUD-01/RG-30, le cadrage §2.3 (E7) et N-09 : consultation en lecture seule du journal append-only livré en E2, sans ajout d'opération d'écriture.
+
+| Élément | Contenu |
+|---|---|
+| Endpoints livrés | `GET /api/v1/audit` (page), `GET /api/v1/audit/{eventId}` (détail) — lecture seule. |
+| Filtres | `actorId`, `action`, `entityType`, `outcome` (`SUCCESS`/`FAILURE`), plage `from`/`to` (ISO-8601, sur `occurredAt`). |
+| Pagination / tri | `page` à partir de 0, `size` plafonné, `sort` liste blanche `occurredAt, action, entityType, outcome` ; défaut `occurredAt,desc`. Tri inconnu → 400 `VALIDATION_ERROR`. |
+| Autorisation | `audit:read` requis (`@PreAuthorize`) ; 401 sans jeton, 403 sans droit. Aucun endpoint public. |
+| Contrat d'erreurs | Événement inconnu → 404 `NOT_FOUND` (« Ressource introuvable. »). Paramètre invalide → 400 `VALIDATION_ERROR`. |
+| Immuabilité | Aucune API d'écriture/modification/suppression ; append-only garanti par trigger V11 et `AuditService` (`MANDATORY`/`REQUIRES_NEW`). |
+| Minimisation (D-05) | DTO `AuditEventView` expose les champs d'audit utiles ; `beforeData`/`afterData` restent les JSON minimisés écrits par les flux métier — aucun secret ni donnée personnelle superflue. |
+| OpenAPI (N-09) | Opérations documentées (résumé, description, paramètres, codes 200/400/401/403/404, schémas, exemples) ; `bearerAuth` par défaut via `OpenApiCustomizer`. |
+
+**Preuves d'exécution (2026-12-01) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **184 tests**, 0 échec, 0 erreur. |
+| Tests E7 | `AuditIntegrationTest` (7), `AdminOpenApiDocumentationIntegrationTest` étendu (audit list/detail). |
+
+**Points à confirmer en revue (À VALIDER) :**
+
+- La consultation est gouvernée par le droit global `audit:read` (sans filtrage par périmètre organisationnel). Confirmer si un admin d'organisation doit être limité à son périmètre.
+- Politique de rétention/archivage des événements d'audit : hors E7 (opérationnel).
 
 ---
 
@@ -402,13 +433,14 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **176 tests** (E5 + E6), 0 échec, 0 erreur, jar empaqueté. |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **184 tests** (E5 + E6 + E7), 0 échec, 0 erreur, jar empaqueté. |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
 | Tests E4 | 28 tests : `PasswordPolicyTest` (5), `AuthLogoutIntegrationTest` (4), `PasswordChangeIntegrationTest` (4), `PasswordResetIntegrationTest` (6), `ForgotPasswordMailDisabledIntegrationTest` (2), `MeIntegrationTest` (3), `AuthOpenApiDocumentationIntegrationTest` (4). |
 | Tests E5 | 21 tests ajoutés : `JwtAuthenticationFilterTest` (+3 → 10), `AuthorizationEnforcementIntegrationTest` (10), `PerimeterScopeGuardIntegrationTest` (3), `RbacSeedInvariantsTest` (3), `ZoneScopeTest` (2). |
 | Tests E6 | 47 tests ajoutés : `UserAdministrationIntegrationTest` (17), `RoleAssignmentIntegrationTest` (8), `RoleAdministrationIntegrationTest` (9), `LastRoleAdministratorInvariantTest` (6), `PermissionCatalogIntegrationTest` (2), `AdminOpenApiDocumentationIntegrationTest` (5). |
+| Tests E7 | 7 tests ajoutés : `AuditIntegrationTest` (7) ; `AdminOpenApiDocumentationIntegrationTest` étendu (+1, total 6). |
 | Intégration | Un unique conteneur PostgreSQL `postgres:18.4-alpine` démarré pour la JVM de test (`PostgresIntegrationTest`, propriétés dynamiques) ; `ddl-auto=validate` vérifie le schéma Flyway à chaque contexte. |
 | Couverture cible | Priorité aux règles de sécurité (auth, RBAC, périmètres, audit) à partir de E3/E5 ; mesure à instrumenter en E8. |
 | Outils en place | JUnit 5, Mockito, Spring Boot Test, MockMvc, Testcontainers PostgreSQL. |
@@ -425,6 +457,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 **Vérifications E5 (2026-12-01) :** 129 tests verts (+21) dont 13 tests d'intégration d'autorisation de bout en bout (chaîne `@PreAuthorize` 401/403/200, périmètres organisation/projet/zone, 404 anti-énumération corps identique, cache `authz_version` + invalidation + récupération par refresh, comptes inconnus/désactivés) et 3 tests d'invariants RBAC (ADMIN sans nominatif, AGENT au plus petit privilège) ; la sonde de contrôle vit uniquement dans `src/test` ; revue du diff : aucun secret, aucun endpoint de production ajouté.
 
 **Vérifications E6 (2026-12-01) :** 176 tests verts (+47) dont 21 tests d'intégration d'administration de bout en bout (`UserAdministrationIntegrationTest`, `RoleAssignmentIntegrationTest`, `RoleAdministrationIntegrationTest`), 6 tests d'invariants B-10, 2 tests de catalogue de permissions, 5 tests de documentation OpenAPI admin ; ADR-0013 ; revue du diff : aucun secret, aucun endpoint de production au-delà des 15 endpoints d'administration, aucune donnée nominative dans l'audit.
+
+**Vérifications E7 (2026-12-01) :** 184 tests verts (+8) dont 7 tests d'intégration d'audit (`AuditIntegrationTest` : 401/403 RBAC `audit:read`, filtres action/outcome, tri invalide 400, détail 200/404) et extension OpenAPI admin (+1) ; ADR-0014 ; aucune opération d'écriture exposée ; consultation en lecture seule, DTO minimisé (D-05).
 
 ---
 
@@ -465,7 +499,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 1. **E2 accepté le 2026-11-30 ; E4 validé le 2026-12-01** (`5ee7036`, 108 tests) ; **E5 validé le 2026-12-01** (`cdef99f`, 129 tests). **E3** reste `TESTÉ` : revue en attente.
 2. **E5 accepté le 2026-12-01** (`cdef99f`, 129 tests verts) ; les points À VALIDER d'E5 (couverture projet/zone, 401-stale, `invalidate()`) sont arbitrés par cette validation — réouverrir uniquement si le métier conteste. **Revue E3 résiduelle :** SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`, `docs/security/JWT_KEYS.md`.
 3. **E6 validé le 2026-12-01** (`feat(e6): administration utilisateurs roles permissions affectations`, commit `d13330b`, 176 tests, ADR-0013) : administration utilisateurs/rôles/permissions/affectations (15 endpoints), dernier admin B-10, appel de `invalidate()` à toute écriture d'`authz_version`, application de `@PreAuthorize` + `ScopeGuard` (aucune sonde en production), arbitrage lecture des référentiels géographiques non tranché (E6/E7). `PATCH /auth/me` reste reporté (E7/E9).
-4. **E7 :** audit consultable — **autorisé à démarrer** (validation E6 du 2026-12-01) ; **E9 :** A-12 (sessions).
+4. **E7 livré le 2026-12-01** (`GET /api/v1/audit`, `GET /api/v1/audit/{eventId}`, filtres/pagination, RBAC `audit:read`, ADR-0014) — `mvnw verify` vert (**184 tests**). En attente de validation utilisateur pour passage en `TERMINÉ` puis ouverture E8. **E9 :** A-12 (sessions) reste hors lot.
 5. **E8 :** durcissement et recette (HIBP éventuel, SMTP de recette), validation métier de la matrice de permissions.
 6. **Ne pas démarrer** M1–M10 avant validation du socle (E8).
 
@@ -487,3 +521,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-01 | E5 | **Validation utilisateur de E5.** E6 ouvert (administration utilisateurs/roles/permissions/affectations). | Utilisateur |
 | 2026-12-01 | E6 | Livraison lot E6 : 15 endpoints d'administration (utilisateurs, rôles, permissions, affectations) — création temporaire mot de passe serveur (B-04), PATCH profil strict (B-08), cycle de vie idempotent (B-10), rôles système protégés, replace atomique permissions (B-07), dernier admin B-10 avec audit FAILURE (REQUIRES_NEW), catalogue permissions (U-08), suppression affectation (N-08), OpenAPI N-09 (15 opérations, bearerAuth, exemples), ADR-0013 ; `mvnw verify` **176 tests** verts. | Agent |
 | 2026-12-01 | E6 | **Validation utilisateur de E6.** E7 autorisé. | Utilisateur |
+| 2026-12-01 | E7 | Consultation du journal d'audit : `GET /api/v1/audit` (filtres `actorId/action/entityType/outcome/from/to`, pagination, tri liste blanche `occurredAt,action,entityType,outcome`, défaut `occurredAt,desc`) et `GET /api/v1/audit/{eventId}` (404 si inconnu) ; RBAC `audit:read` ; DTO `AuditEventView` (minimisation D-05, aucun secret/PII ajouté) ; aucune écriture exposée (append-only V11 + `AuditService` MANDATORY) ; OpenAPI N-09 (résumé/params/codes/exemples, bearerAuth par défaut) ; ADR-0014. `mvnw verify` **184 tests** verts. | Agent |
