@@ -2,8 +2,8 @@
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
 **Lot courant :** E3 — Authentification (login, JWT, refresh rotatif, rate limit, verrouillage, audit)
-**Dernière mise à jour :** 2026-11-30
-**Statut global :** E0, E1 et E2 terminés et validés ; **E3 en cours**.
+**Dernière mise à jour :** 2026-12-01
+**Statut global :** E0, E1 et E2 terminés et validés ; **E3 livré et testé, en attente de revue**.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -31,7 +31,7 @@
 | E0 | Cadrage, synthèse croisée, matrice de traçabilité, architecture, modèle de données, plan Flyway, plan d'incréments | `TERMINÉ` | Validé le 2026-11-30. `docs/cadrage/MODULE_0_CADRAGE.md`, `docs/adr/*.md`, ce fichier. |
 | E1 | Socle technique : POM, profils, Flyway, enveloppe/erreurs, `requestId`, OpenAPI, sécurité de base, health, Testcontainers | `TERMINÉ` | Validé le 2026-11-30 ; commit `e34a266`. `mvn verify` vert (24 tests) + démarrage réel vérifié. |
 | E2 | Modèle identité : migrations V2–V14, entités, repositories, seeds, bootstrap admin | `TERMINÉ` | Validé le 2026-11-30 ; commit `836e192`. `mvn verify` vert (43 tests) ; V1–V14 appliquées ; `ddl-auto=validate` ; contraintes, seeds et bootstrap testés. |
-| E3 | Login / JWT / refresh rotatif / rate limit / verrouillage / audit auth | `EN COURS` | Démarré après validation E2. |
+| E3 | Login / JWT / refresh rotatif / rate limit / verrouillage / audit auth | `TESTÉ` | Livré le 2026-12-01 : `mvn verify` vert, **80 tests**, ADR-0009 et `docs/security/JWT_KEYS.md`. En attente de revue pour passage en `TERMINÉ`. |
 | E4 | Cycle de vie session et mot de passe (`logout`, reset, change, `me`) | `À FAIRE` | Dépend de E3. |
 | E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `À FAIRE` | Dépend de E2/E3. |
 | E6 | Administration utilisateurs / rôles / permissions / affectations | `À FAIRE` | Dépend de E5. |
@@ -57,19 +57,25 @@
 | Plan des migrations Flyway V1–V14 | `docs/cadrage/MODULE_0_CADRAGE.md` §7 | `TERMINÉ` |
 | Plan des incréments E0–E9 | `docs/cadrage/MODULE_0_CADRAGE.md` §8 | `TERMINÉ` |
 | Stratégie de tests | `docs/cadrage/MODULE_0_CADRAGE.md` §9 | `TERMINÉ` |
-| ADR courts (choix structurants) | `docs/adr/ADR-0001` à `ADR-0008` | `TERMINÉ` — statut « Accepté » |
+| ADR courts (choix structurants) | `docs/adr/ADR-0001` à `ADR-0009` | `TERMINÉ` — statut « Accepté » |
+| Génération, stockage et rotation des clés JWT | `docs/security/JWT_KEYS.md` | `TERMINÉ` |
 | Suivi d'avancement | `SUIVI_AVANCEMENT.md` | `TERMINÉ` |
 | POM nettoyé (PostgreSQL, Testcontainers, Argon2, mail ; GraphQL/Lombok retirés) | `pom.xml` | `TESTÉ` |
 | Configuration par profils + `.env.example` | `src/main/resources/application*.yml`, `.env.example` | `TESTÉ` |
 | Migration V1 et validation du schéma | `src/main/resources/db/migration/V1__create_organizations.sql` | `TESTÉ` |
 | Enveloppe, pagination/tri, erreurs RFC 9457 | `com/ong/se/common/api`, `common/error`, `common/web` | `TESTÉ` |
 | Sécurité de base, CORS, OpenAPI, health | `com/ong/se/common/security`, `common/config`, `com/ong/se/health` | `TESTÉ` |
-| Tests unitaires et d'intégration Testcontainers | `src/test/java` | `TESTÉ` — 43 tests verts (E1+E2) |
+| Tests unitaires et d'intégration Testcontainers | `src/test/java` | `TESTÉ` — 80 tests verts (E1+E2+E3) |
 | Migrations V2–V14 (géographie, projets, identité, RBAC, sessions, audit, seeds, index) | `src/main/resources/db/migration` | `TESTÉ` — 14 migrations appliquées |
 | Entités JPA et repositories par feature | `com/ong/se/{organization,reference,project,identity,audit}` | `TESTÉ` — mapping validé par Hibernate |
 | Seeds permissions/rôles système | `V12__seed_permissions.sql`, `V13__seed_system_roles.sql` | `TESTÉ` — 23 permissions, 9 rôles, 70 liens |
 | Bootstrap admin idempotent (Argon2id, mot de passe temporaire, audit) | `com/ong/se/identity/infrastructure/bootstrap` | `TESTÉ` — création, idempotence, refus mot de passe court |
 | Tests E2 (migrations, contraintes, seeds, mapping, bootstrap) | `src/test/java/com/ong/se/persistence`, `identity` | `TESTÉ` — 19 tests E2 |
+| Chaîne JWT RS256 (clés, encodeur/décodeur, `kid`, filtre) | `com/ong/se/common/security` | `TESTÉ` |
+| Endpoints `POST /auth/login` et `POST /auth/refresh` | `com/ong/se/identity/api`, `identity/application` | `TESTÉ` |
+| Rate limiting, hachage de jetons, audit d'authentification | `InMemoryRateLimiter`, `TokenHasher`, `AuditService` | `TESTÉ` |
+| Tests E3 (JWT, clés, rate limiter, hash, login, refresh) | `src/test/java/com/ong/se/{common/security,identity}` | `TESTÉ` — 37 tests E3 |
+| ADR-0009 (rate limiting en mémoire) et guide des clés JWT | `docs/adr`, `docs/security` | `TERMINÉ` |
 
 ### 3.2 Constats sur l'environnement et le dépôt existant
 
@@ -78,7 +84,7 @@
 | Java | OpenJDK/Microsoft JDK 21.0.12 présent ; `JAVA_HOME` requis pour le wrapper. | Conforme à l'exigence Java 21. |
 | Maven | Wrapper Maven 3.10.2. | Conforme. |
 | Compilation | `mvnw compile` réussit. | Base saine. |
-| Tests | `mvnw verify` vert : **43 tests** (24 E1 + 19 E2), dont intégration Testcontainers PostgreSQL 18.4 avec conteneur singleton. | E1/E2 vérifiés. |
+| Tests | `mvnw verify` vert : **80 tests** (24 E1 + 19 E2 + 37 E3), dont intégration Testcontainers PostgreSQL 18.4 avec conteneur singleton. | E1/E2/E3 vérifiés. |
 | PostgreSQL | PostgreSQL 18.4 installé, service `postgresql-x64-18` démarré ; version 18.4 utilisée aussi dans Testcontainers. | Version cible : PostgreSQL 18.4. |
 | Docker | Démon Docker 29.7.2 vérifié ; image `postgres:18.4-alpine` utilisée par les tests. | Testcontainers opérationnel. |
 | Git | Dépôt initialisé sur `main` le 2026-11-30 ; commits E0, E1 et E2. | Règle « même commit » applicable. |
@@ -150,6 +156,45 @@
 - CRUD d'administration et invariants (dernier administrateur) : E6.
 - Consultation et filtres d'audit : E7.
 - Validation métier de la matrice de permissions et des droits ambigus : avant signature de la recette (E8).
+
+### 3.5 E3 — Authentification (login, JWT, refresh, rate limit, verrouillage, audit)
+
+Contrat appliqué d'après `Catalogue_API.pdf` p. 5 (requêtes) et p. 7 (réponse) : aucun champ n'a été inventé.
+
+| Élément | Contenu |
+|---|---|
+| Endpoints | `POST /api/v1/auth/login` (`{email, password, deviceInfo{deviceId,label}}`) et `POST /api/v1/auth/refresh` (`{refreshToken}`), tous deux `permitAll`. Réponse 200 `{accessToken, refreshToken, tokenType, expiresIn, user{id, fullName, roles}}` dans l'enveloppe `data`/`meta`, avec `Cache-Control: no-store` + `Pragma: no-cache`. |
+| JWT (B-06) | RS256, `kid`, claims `sub`, `sid`, `authz_version`, `iss`, `aud`, `iat`, `exp`, `jti` ; validateurs d'issuer/audience/horloge (`clock-skew` 30 s). Clés lues en PEM inline ou fichier monté (`JWT_PRIVATE_KEY`/`JWT_PUBLIC_KEY`), paire éphémère en dev/test, **refus de démarrage en profil `prod` sans clés**. |
+| Filtre d'authentification | `JwtAuthenticationFilter` avant `UsernamePasswordAuthenticationFilter` : décode, valide et pose un `AuthenticatedUser` (userId, sessionId, authzVersion) ; jeton absent ou invalide ⇒ requête non authentifiée, sans exception propagée. |
+| Refresh opaque rotatif (N-05) | Jeton de 256 bits base64url, stocké en empreinte **SHA-256 hexadécimale** (V7, `token_hash` unique) ; rotation atomique avec verrou pessimiste (`SELECT … FOR UPDATE`) ; `family_id = session.getId()`. |
+| Détection de réutilisation | Un refresh déjà consommé ⇒ révocation de **toute la famille + la session**, audit `AUTH_REFRESH_REUSE_DETECTED`, réponse 401 neutre. |
+| Réponses neutres | Tous les échecs de login ⇒ `401 INVALID_CREDENTIALS` « Identifiants invalides. » ; tout échec de refresh ⇒ `401 INVALID_REFRESH_TOKEN`. Le motif précis (`UNKNOWN_USER`, `INVALID_PASSWORD`, `ACCOUNT_DISABLED`, `ACCOUNT_LOCKED`, `TOKEN_EXPIRED`…) n'existe que dans `audit_events` et `login_attempts`. Comparaison de temps constante sur email inconnu (hash factice exécuté). |
+| Verrouillage (A-11) | `failed_login_attempts` incrémenté, verrouillage `locked_until` à 5 échecs (configurable) pour 15 min ; expiration du verrou = fenêtre d'essais remise à zéro ; login réussi remet le compteur à 0 et met à jour `last_login_at`. |
+| Rate limiting (A-10, ADR-0009) | Fenêtre glissante en mémoire, clé `sha256(identifiant) | IP` : login 10/5 min, refresh 30/5 min. Contrôle **avant** toute lecture/écriture de base ⇒ `429 TOO_MANY_REQUESTS` sans écriture audit (journal WARN à la place). |
+| Audit | `AUTH_LOGIN_SUCCESS`, `AUTH_LOGIN_FAILED`, `AUTH_REFRESH_ROTATED`, `AUTH_REFRESH_REJECTED`, `AUTH_REFRESH_REUSE_DETECTED` ; `AuditService.record` en propagation `MANDATORY` : l'écriture d'audit est **atomique** avec l'état. Les échecs sont retournés comme résultat (et non levés) afin que la transaction engagée soit bien committée avant la réponse 401/429. Aucun secret (mot de passe, jeton, empreinte) dans l'audit ni dans les logs. |
+| Sessions / jetons | `auth_sessions` ouverte au login (`device_id`, IP, user-agent, `expires_at` glissant 30 j) ; `refresh_tokens` enchaînés par `replaced_by_id`. `deviceInfo.label` accepté mais **non persisté** (réservé à E9 — *à confirmer*). |
+| Configuration | `app.security.jwt.*` et `app.auth.*` dans `application.yml`, tous surchargables par variables d'environnement ; `.env.example` enrichi sans secret. |
+| Hors lot E3 | `logout`, `forgot/reset/change-password`, `GET /auth/me`, révocation manuelle de session ⇒ **E4**. RBAC effectif sur endpoints protégés ⇒ **E5** (les tests E3 interrogent `JwtAuthenticationFilter.authenticate` faute d'endpoint protégé). |
+
+**Preuves d'exécution (2026-12-01) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **80 tests**, 0 échec, 0 erreur. |
+| Tests E3 (37) | `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
+| Login réussi | 200, `accessToken`/`refreshToken` non vides, `tokenType=Bearer`, `expiresIn=900`, `user.roles[0]=AGENT`, `Cache-Control: no-store`, `meta.requestId` ; session et jeton persistés, `failed_login_attempts=0`, `last_login_at` renseigné, audit `AUTH_LOGIN_SUCCESS`. |
+| Échecs neutralisés | Mauvais mot de passe, email inconnu et compte désactivé ⇒ même `401 INVALID_CREDENTIALS` ; motif distinct uniquement en audit/`login_attempts` ; aucune fuite du mot de passe tenté dans l'audit. |
+| Verrouillage | 3 échecs (`app.auth.max-failed-attempts=3`) ⇒ `locked_until` positionné ; le bon mot de passe reste refusé pendant le verrou. |
+| Rotation | 1 jeton consommé → `replaced_by_id` renseigné, ancien jeton refusé ensuite ; réutilisation ⇒ famille entière révoquée + session révoquée + audit `AUTH_REFRESH_REUSE_DETECTED`. |
+| Rejets refresh | Jeton inconnu, expiré (contrainte V7 `expires_at > created_at` respectée dans le test), session révoquée ⇒ `401 INVALID_REFRESH_TOKEN` avec détail neutre. |
+| Rate limit | Login : 10 × 401 puis `429 TOO_MANY_REQUESTS` ; refresh : 1 × 200, 29 × 401 puis `429`. |
+| Clés JWT | PEM inline, fichiers montés, refus en l'absence de clé, refus d'une paire incomplète, message d'erreur sans contenu de clé. |
+
+**Points à confirmer en revue (À VALIDER) :**
+
+- `deviceInfo.label` accepté par le contrat mais non stocké : confirmer le report en E9 (gestion des appareils).
+- Les 429 ne sont journalisés que en WARN (pas d'écriture base) : confirmer si un archivage des 429 est requis.
+- Empreinte SHA-256 (et non Argon2) pour le refresh token : justification dans `TokenHasher` et ADR-0004, à contre-signature sécurité.
 
 ---
 
@@ -248,9 +293,10 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **43 tests**, 0 échec, 0 erreur. |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **80 tests**, 0 échec, 0 erreur. |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
+| Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
 | Intégration | Un unique conteneur PostgreSQL `postgres:18.4-alpine` démarré pour la JVM de test (`PostgresIntegrationTest`, propriétés dynamiques) ; `ddl-auto=validate` vérifie le schéma Flyway à chaque contexte. |
 | Couverture cible | Priorité aux règles de sécurité (auth, RBAC, périmètres, audit) à partir de E3/E5 ; mesure à instrumenter en E8. |
 | Outils en place | JUnit 5, Mockito, Spring Boot Test, MockMvc, Testcontainers PostgreSQL. |
@@ -260,14 +306,16 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 **Vérifications E2 (2026-11-30) :** 14 migrations appliquées en base vide ; schéma validé par Hibernate ; contraintes d'unicité, de zone, de token et d'immuabilité d'audit refusées correctement ; 23 permissions / 9 rôles / 70 liens ; bootstrap idempotent et audit sans secret.
 
+**Vérifications E3 (2026-12-01) :** 80 tests verts dont 13 tests d'intégration MockMvc sur `POST /auth/login` et `POST /auth/refresh` (jetons, neutralisation des échecs, verrouillage, rotation, réutilisation, expiration, session révoquée, 429) ; aucune écriture ni log contenant un mot de passe ou un jeton (assertions dédiées).
+
 ---
 
 ## 9. Risques et points ouverts
 
 | Risque / point | Impact | Action |
 |---|---|---|
-| Décisions B-01 à B-14 | **Levé** : validées le 2026-11-30 et appliquées pour B-01/B-02/B-03/B-04/B-07/B-13 en E2. | B-06/B-10/B-12 restent à appliquer en E3/E5. |
-| Dépôt Git | **Levé** : E0, E1 et E2 commités et validés. | Maintenir la règle « même commit » code + suivi. |
+| Décisions B-01 à B-14 | **Levé** : validées le 2026-11-30 ; B-06 appliquée en E3 (RS256, clés hors dépôt, `kid`, rotation documentée). | B-10/B-12 restent à appliquer en E5/E6. |
+| Dépôt Git | **Levé** : E0, E1, E2 commités et validés ; E3 livré en attente de commit. | Maintenir la règle « même commit » code + suivi. |
 | Matrice de permissions non signée | Les seeds V12/V13 sont en place mais les droits ambigus restent non accordés par défaut (`DIR`/`audit:read`, `BAIL`/`project:read_metadata`). | Validation métier/sécurité avant E8 ; toute évolution par migration V15+. |
 | Bootstrap admin | Compte initial sans mot de passe par défaut : dépend de `BOOTSTRAP_*`. | Fournir les variables via secrets d'environnement, exécuter une fois, changer le mot de passe. |
 | Compatibilité Spring Boot 4.2.0 / Springdoc 3.2.1 / Jackson 3 / Security 7 | **Levé en E1/E2** : démarrage réel, mapping JPA et tests verts. | Surveiller les montées de version mineures. |
@@ -276,15 +324,21 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | Version PostgreSQL cible | **Figée** : 18.4 (local et Testcontainers). | Aligner la CI. |
 | MFA reporté | Écart possible avec la recette | Décision B-11 explicite, risque accepté (P1). |
 | Mot de passe local `postgres` inconnu | Tests manuels hors conteneur impossibles | Utiliser Testcontainers ou un conteneur dédié à credentials explicites. |
-| Aucun endpoint d'authentification en E2 | Le socle reste inutilisable fonctionnellement | E3/E4 avant toute démonstration de bout en bout. |
+| Aucun endpoint d'authentification en E2 | Le socle restait inutilisable fonctionnellement | **Levé en E3** : `POST /auth/login` et `POST /auth/refresh` livrés et testés ; E4 complète (logout, reset, `me`). |
+| Clés JWT hors dépôt | Démarrage impossible en prod sans clés ; une clé privée fuite compromet les access tokens émis | Gestion documentée dans `docs/security/JWT_KEYS.md` ; fournir les clés par secrets d'infrastructure ; en cas de fuite : rotation + révocation des sessions. Paire éphémère refusée en profil `prod`. |
+| Rate limiting en mémoire (ADR-0009) | En multi-instances, le budget est divisé par instance ; redémarrage = compteurs à zéro | Uniquement si passage à plusieurs instances : nouvel ADR (Redis) ; le verrouillage de compte reste en base. |
+| 429 non archivé en base | Perte de trace agrégée des pics d'attaque | Seul un journal WARN ; **À VALIDER** en revue sécurité (cf. §3.5). |
+| `deviceInfo.label` non persisté | Champ accepté par le contrat mais sans effet | Report E9 (gestion des appareils) — **À CONFIRMER**. |
+| Empreinte SHA-256 sur le refresh token | Choix moins « prudent » qu'Argon2 aux yeux d'un lecteur | Justification dans `TokenHasher` + ADR-0004 ; **À VALIDER** en revue sécurité. |
+| RBAC non encore actif sur endpoints protégés | Les jetons sont émis mais aucune règle de droit n'est encore appliquée aux ressources | Attendu : E5 (permissions effectives, périmètres, 403/404 B-12). |
 
 ---
 
 ## 10. Prochaines actions
 
-1. **E2 accepté le 2026-11-30.** E3 démarré.
-2. **E3 :** `POST /auth/login`, JWT RS256 (B-06), refresh opaque rotatif, rate limiting, verrouillage, audit d'authentification.
-3. **E4 :** logout, forgot/reset/change password, `me`, révocation de sessions.
+1. **E2 accepté le 2026-11-30 ; E3 livré et testé le 2026-12-01** (80 tests verts) — en attente de revue pour passage en `TERMINÉ`.
+2. **Revue E3 :** contre-signature sécurité (SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`) et validation de `docs/security/JWT_KEYS.md`.
+3. **E4 :** logout, forgot/reset/change password, `GET /auth/me`, révocation de sessions.
 4. **E5/E6 :** RBAC contextualisé (B-01/B-02/B-03/B-09/B-12), invariant dernier administrateur (B-10), administration.
 5. **E7/E8 :** audit consultable, durcissement et recette ; validation métier de la matrice de permissions.
 6. **Ne pas démarrer** M1–M10 avant validation du socle (E8).
@@ -300,3 +354,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-11-30 | E1 | Socle technique : POM nettoyé (Boot 4.2.0, Java 21, PostgreSQL, Flyway, Testcontainers, Argon2), profils `application*.yml` + `.env.example`, Flyway V1 `organizations`, enveloppe `data`/`meta`, pagination 0-based plafonnée, tri sur liste blanche, erreurs RFC 9457 (`code`, `requestId`, `timestamp`, `fieldErrors`), filtre `X-Request-Id`/`X-Correlation-Id`, sécurité sans état refus par défaut + CSRF off (B-05) + CORS restrictif, OpenAPI/Swagger, `GET /api/v1/health`, 24 tests dont intégration Testcontainers PostgreSQL 18.4. `mvn verify` vert ; smoke test réel (health 200, 401 RFC 9457, OpenAPI 200, V1 `success=t`). | Agent |
 | 2026-11-30 | E2 | Modèle identité : migrations V2–V14 (géographie, projets, users, RBAC, sessions/jetons, reset, tentatives, audit append-only, seeds, index/contraintes) ; entités JPA et repositories par feature ; 23 permissions, 9 rôles système et 70 liens ; bootstrap admin idempotent Argon2id avec mot de passe temporaire et audit sans secret ; conteneur Testcontainers singleton ; 43 tests verts dont migrations base vide, `ddl-auto=validate`, contraintes SQL (email, affectation `NULLS NOT DISTINCT`, zone unique, token unique, audit immuable), seeds, mapping JPA et bootstrap. Aucun endpoint métier. Commit `836e192`. | Agent |
 | 2026-11-30 | E2 | **Validation utilisateur de E2.** E3 autorisé. | Utilisateur |
+| 2026-12-01 | E3 | Authentification : `POST /api/v1/auth/login` et `POST /api/v1/auth/refresh` (contrat Catalogue p. 5/p. 7, enveloppe `data`/`meta`, `Cache-Control: no-store`) ; JWT RS256 avec `kid`, clés en PEM inline ou fichier monté, refus de démarrage sans clé en profil `prod` ; filtre d'authentification posé avant `UsernamePasswordAuthenticationFilter` ; refresh opaque 256 bits haché SHA-256 avec rotation atomique sous verrou pessimiste et `family_id = session id` ; détection de réutilisation révoquant famille + session (`AUTH_REFRESH_REUSE_DETECTED`) ; réponses neutres `INVALID_CREDENTIALS`/`INVALID_REFRESH_TOKEN` (motif précis en audit et `login_attempts` uniquement), temps de réponse constant ; verrouillage temporaire après N échecs avec remise à zéro après expiration du verrou ; rate limiting en mémoire fenêtre glissante (login 10/5 min, refresh 30/5 min) contrôlé avant toute lecture de base → 429 sans écriture ; audit `AUTH_LOGIN_*` / `AUTH_REFRESH_*` en propagation `MANDATORY` (atomique, aucun secret) ; configuration `app.security.jwt.*` / `app.auth.*` + `.env.example` ; ADR-0009 et `docs/security/JWT_KEYS.md` ; **37 tests E3** ajoutés (clés, filtre JWT, rate limiter, hachage, login MockMvc ×7, refresh MockMvc ×6) → `mvn verify` **80 tests verts**. | Agent |

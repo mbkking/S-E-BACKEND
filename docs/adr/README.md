@@ -14,3 +14,4 @@ Décisions structurantes du Module 0 — Socle. Format court : contexte, décisi
 | [ADR-0006](ADR-0006-contrat-api-erreurs.md) | Enveloppe API, pagination, RFC 9457 | Accepté | C-02, C-09, C-11, B-12 |
 | [ADR-0007](ADR-0007-audit-append-only.md) | Journal d'audit append-only | Accepté | D-03, D-05, N-04 |
 | [ADR-0008](ADR-0008-nommage-package-roles.md) | Package `com.ong.se` et codes de rôles | Accepté | B-13, B-14 |
+| [ADR-0009](ADR-0009-rate-limiting-en-memoire.md) | Rate limiting d'authentification en mémoire | Accepté | A-10, N-02 |

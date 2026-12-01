@@ -77,6 +77,29 @@ app:
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
     admin-first-name: ${BOOTSTRAP_ADMIN_FIRST_NAME:Admin}
     admin-last-name: ${BOOTSTRAP_ADMIN_LAST_NAME:Socle}
+  security:
+    jwt:
+      # RS256 (B-06). Les cles vivent HORS depot : chemin de fichier monte ou
+      # PEM inline via variable d'environnement. Sans cles, une paire ephemere
+      # est generee (developpement/test uniquement, interdit en production).
+      issuer: ${JWT_ISSUER:https://api.se.ong}
+      audience: ${JWT_AUDIENCE:se-backend}
+      key-id: ${JWT_KEY_ID:se-1}
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:PT15M}
+      clock-skew: ${JWT_CLOCK_SKEW:PT30S}
+      private-key: ${JWT_PRIVATE_KEY:}
+      public-key: ${JWT_PUBLIC_KEY:}
+  auth:
+    # Durees N-02 : refresh glissant 30 jours ; verrouillage apres 5 echecs 15 min.
+    refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:P30D}
+    max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}
+    lock-duration: ${AUTH_LOCK_DURATION:PT15M}
+    login:
+      max-attempts: ${AUTH_LOGIN_RATE_LIMIT:10}
+      window: ${AUTH_LOGIN_RATE_WINDOW:PT5M}
+    refresh:
+      max-attempts: ${AUTH_REFRESH_RATE_LIMIT:30}
+      window: ${AUTH_REFRESH_RATE_WINDOW:PT5M}
 
 logging:
   pattern:

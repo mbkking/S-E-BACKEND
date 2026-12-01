@@ -13,6 +13,8 @@ public enum ErrorCode {
 	VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "Requête invalide"),
 	BAD_REQUEST(HttpStatus.BAD_REQUEST, "Requête invalide"),
 	UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentification requise"),
+	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Identifiants invalides"),
+	INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Jeton de rafraîchissement invalide"),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Accès refusé"),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "Ressource introuvable"),
 	CONFLICT(HttpStatus.CONFLICT, "Conflit"),

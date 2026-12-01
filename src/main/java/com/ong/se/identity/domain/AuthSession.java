@@ -113,6 +113,10 @@ public class AuthSession {
 		return expiresAt;
 	}
 
+	public void setExpiresAt(Instant expiresAt) {
+		this.expiresAt = expiresAt;
+	}
+
 	public Instant getRevokedAt() {
 		return revokedAt;
 	}
