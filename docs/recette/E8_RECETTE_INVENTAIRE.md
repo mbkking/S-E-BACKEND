@@ -44,16 +44,20 @@
 - Rapport attendu : `target/site/jacoco/index.html` après `mvnw verify`.
 - Seuils/porte qualité : À DÉFINIR (E8).
 
-## 3. Contrôles recette restants (à exécuter)
+## 3. Contrôles recette (état)
 
-- [ ] OWASP ASVS / API Security Top 10 — revue ciblée socle (SOURCE cadrage §8).
-- [ ] CORS/CSRF/headers — vérification cohérence config.
-- [ ] Scan secrets / dépendances vulnérables.
+- [x] Inventaire endpoints/OpenAPI/tests (heuristique) — 25 endpoints, tous annotés `@Operation`, tous référencés en tests (heuristique).
+- [x] Couverture instrumentée — JaCoCo 0.8.14, rapport `target/site/jacoco/index.html`, `mvnw verify` vert (184 tests).
+- [x] Scan secrets (basique, git grep) — aucun secret réel trouvé ; résultats : doc JWT_KEYS.md (exemple format), test JwtKeyLoaderTest (clé invalide volontaire pour test négatif). Aucun `.env`/`.pem`/`.key` commité.
+- [x] Revue config sécurité (lecture) — CSRF désactivé par design B-05 (API stateless Bearer) ; CORS restrictif (`allow-credentials=false`, origines/env) ; actuator exposé `health,info` uniquement, `show-details=never` ; erreurs sans stacktrace/message ; H2 absent ; `ddl-auto=validate` ; Flyway clean-disabled.
+- [ ] OWASP ASVS / API Security Top 10 — revue ciblée approfondie (reste à formaliser).
+- [ ] Scan dépendances vulnérables (NVD/OWASP dependency-check ou équivalent CI) — à exécuter (téléchargement DB requis).
 - [ ] Sauvegarde/restauration PostgreSQL (procédure + preuve).
 - [ ] Performance smoke.
 - [ ] Matrice de permissions validée métier/sécurité.
 - [ ] Arbitrage points À VALIDER SUIVI §9 (HIBP, SMTP recette, 429 archivage, deviceInfo.label, SHA-256 refresh, TTL access post-révocation, rétention audit, périmètre lecture audit).
 
-## 4. Écarts constatés
+## 4. Écarts / observations
 
-_Aucun écart bloquant constaté à ce stade par l’inventaire heuristique. Les contrôles de §3 restent à exécuter._
+- **Aucun écart bloquant** constaté lors des contrôles automatisés/basiques.
+- Observations à confirmer en revue sécurité : empreinte SHA-256 refresh (ADR-0004, À VALIDER) ; 429 non persistés ; TTL access token post-révocation (risque documenté).
