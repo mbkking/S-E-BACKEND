@@ -18,9 +18,9 @@ import com.ong.se.organization.infrastructure.OrganizationRepository;
  * organisation, un compte et, si demandé, une affectation de rôle. Les emails
  * sont uniques par appel afin d'éviter toute interference entre tests.
  */
-final class AuthTestSupport {
+public final class AuthTestSupport {
 
-	static final String PASSWORD = "MotDePasse-Securise-123";
+	public static final String PASSWORD = "MotDePasse-Securise-123";
 
 	private final OrganizationRepository organizationRepository;
 	private final UserRepository userRepository;
@@ -28,7 +28,7 @@ final class AuthTestSupport {
 	private final UserRoleAssignmentRepository assignmentRepository;
 	private final PasswordEncoder passwordEncoder;
 
-	AuthTestSupport(OrganizationRepository organizationRepository, UserRepository userRepository,
+	public AuthTestSupport(OrganizationRepository organizationRepository, UserRepository userRepository,
 			RoleRepository roleRepository, UserRoleAssignmentRepository assignmentRepository,
 			PasswordEncoder passwordEncoder) {
 		this.organizationRepository = organizationRepository;
@@ -65,7 +65,7 @@ final class AuthTestSupport {
 	 * E5 — crée un compte actif avec le rôle système demandé (sans affectation
 	 * de périmètre supplémentaire) et renvoie l'utilisateur géré.
 	 */
-	User newUserWithRole(String roleCode) {
+	public User newUserWithRole(String roleCode) {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		String email = "user-" + suffix + "@example.test";
 		Organization organization = organizationRepository.save(
@@ -82,7 +82,7 @@ final class AuthTestSupport {
 	}
 
 	/** E6 — crée une organisation unique pour les tests d'administration. */
-	Organization newOrganization() {
+	public Organization newOrganization() {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		return organizationRepository.save(new Organization("ORG-" + suffix, "Organisation " + suffix));
 	}
@@ -91,7 +91,7 @@ final class AuthTestSupport {
 	 * E6 — crée un compte actif dans l'organisation donnée ; {@code roleCode}
 	 * {@code null} crée un compte sans aucune affectation (refus par défaut).
 	 */
-	User newUserInOrganization(Organization organization, String roleCode) {
+	public User newUserInOrganization(Organization organization, String roleCode) {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		String email = "user-" + suffix + "@example.test";
 		User user = userRepository.save(new User(organization, email, "Prénom", "Nom",
