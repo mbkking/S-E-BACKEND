@@ -1,9 +1,10 @@
+<!-- Document E8_ASVS_API_TOP10_CHECKLIST.md du projet S&E. -->
 # E8 — Checklist ciblée ASVS / API Security Top 10 (Module 0)
 
-> **Statut** : EN_COURS — livrable de durcissement E8.  
-> **Date** : 2026-12-01  
-> **Périmètre** : Module 0 — Socle (chap. 0 conventions + chap. 1 auth/RBAC/admin/audit), endpoints exposés en E0–E7 + lecture référentiels géographiques.  
-> **Méthode** : revue statique ciblée du code/config/tests + résultats `mvnw verify` (dernier passage complet connu : 184 tests, 0 échec au commit `2ea9b60`; 5 tests référentiels ajoutés ensuite, compilation OK). Les contrôles marqués **À EXÉCUTER** nécessitent un environnement/outil externe ou une décision.  
+> **Statut** : EN_COURS — livrable de durcissement E8.
+> **Date** : 2026-12-01
+> **Périmètre** : Module 0 — Socle (chap. 0 conventions + chap. 1 auth/RBAC/admin/audit), endpoints exposés en E0–E7 + lecture référentiels géographiques.
+> **Méthode** : revue statique ciblée du code/config/tests + résultats `mvnw verify` (dernier passage complet connu : 184 tests, 0 échec au commit `2ea9b60`; 5 tests référentiels ajoutés ensuite, compilation OK). Les contrôles marqués **À EXÉCUTER** nécessitent un environnement/outil externe ou une décision.
 > **Références** : `docs/cadrage/MODULE_0_CADRAGE.md` §8–§10, ADR-0001…0014, N-01…N-09, `SUIVI_AVANCEMENT.md` §9.
 
 ## Légende

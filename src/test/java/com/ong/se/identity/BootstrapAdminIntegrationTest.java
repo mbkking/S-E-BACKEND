@@ -1,3 +1,4 @@
+// Classe Java BootstrapAdminIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

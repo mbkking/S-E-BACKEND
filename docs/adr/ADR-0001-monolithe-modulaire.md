@@ -1,3 +1,4 @@
+<!-- Document ADR-0001-monolithe-modulaire.md du projet S&E. -->
 # ADR-0001 — Monolithe modulaire organisé par fonctionnalité
 
 **Statut :** Accepté (validé le 2026-11-30)

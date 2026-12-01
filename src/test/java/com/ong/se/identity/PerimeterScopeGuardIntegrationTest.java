@@ -1,3 +1,4 @@
+// Classe Java PerimeterScopeGuardIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -37,11 +38,6 @@ import com.ong.se.reference.infrastructure.persistence.RegionRepository;
 import com.ong.se.reference.infrastructure.persistence.VillageRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
-/**
- * E5 — périmètres organisation / projet / zone (ADR-0003, U-09, B-12) :
- * couverture par les affectations de rôle, refus par défaut hors périmètre,
- * et 404 « ressource introuvable » identique pour une ressource inexistante.
- */
 @SpringBootTest
 @Transactional
 class PerimeterScopeGuardIntegrationTest extends PostgresIntegrationTest {
@@ -100,13 +96,11 @@ class PerimeterScopeGuardIntegrationTest extends PostgresIntegrationTest {
 				() -> scopeGuard.requireOrganization(user.getId(), otherOrganization.getId()));
 		assertEquals(ErrorCode.NOT_FOUND, outOfPerimeter.errorCode());
 
-		// Refus par défaut : un compte sans affectation n'a aucun périmètre.
 		User withoutAssignment = userWithoutAssignment();
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireOrganization(withoutAssignment.getId(), withoutAssignment.getOrganization()
 						.getId()));
 
-		// Inconnu et hors périmètre : même détail (anti-énumération).
 		NotFoundException unknown = assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireOrganization(user.getId(), UUID.randomUUID()));
 		assertEquals(outOfPerimeter.getMessage(), unknown.getMessage());
@@ -120,23 +114,19 @@ class PerimeterScopeGuardIntegrationTest extends PostgresIntegrationTest {
 		ProjectRef second = projectRepository.save(new ProjectRef(organization, "P2-" + suffix(), "Projet 2"));
 		assign(scopedUser, organization, first, null, null, null, null);
 
-		// Affectation bornée à un projet : uniquement ce projet.
 		assertDoesNotThrow(() -> scopeGuard.requireProject(scopedUser.getId(), first.getId()));
 		assertThrows(NotFoundException.class, () -> scopeGuard.requireProject(scopedUser.getId(), second.getId()));
 
-		// Affectation organisation large : les projets de l'organisation.
 		User orgWideUser = userWithoutAssignment();
 		assign(orgWideUser, organization, null, null, null, null, null);
 		assertDoesNotThrow(() -> scopeGuard.requireProject(orgWideUser.getId(), first.getId()));
 		assertDoesNotThrow(() -> scopeGuard.requireProject(orgWideUser.getId(), second.getId()));
 
-		// Projet d'une autre organisation : hors périmètre.
 		Organization otherOrganization = organizationRepository
 				.save(new Organization("ORG-P3-" + suffix(), "Organisation tierce"));
 		ProjectRef foreign = projectRepository.save(new ProjectRef(otherOrganization, "P3-" + suffix(), "Projet 3"));
 		assertThrows(NotFoundException.class, () -> scopeGuard.requireProject(orgWideUser.getId(), foreign.getId()));
 
-		// Projet inconnu : même 404.
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireProject(orgWideUser.getId(), UUID.randomUUID()));
 	}
@@ -155,7 +145,6 @@ class PerimeterScopeGuardIntegrationTest extends PostgresIntegrationTest {
 		Commune otherCommune = communeRepository.save(new Commune(otherDepartment, "C2" + suffix(), "Commune 2"));
 		Village otherVillage = villageRepository.save(new Village(otherCommune, "V2" + suffix(), "Village 2"));
 
-		// Affectation au niveau région : couvre tout le dessous, rien d'ailleurs.
 		User regionUser = userWithoutAssignment();
 		assign(regionUser, regionUser.getOrganization(), null, firstRegion, null, null, null);
 		assertDoesNotThrow(() -> scopeGuard.requireZone(regionUser.getId(), ZoneScope.region(firstRegion.getId())));
@@ -168,7 +157,6 @@ class PerimeterScopeGuardIntegrationTest extends PostgresIntegrationTest {
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireZone(regionUser.getId(), ZoneScope.region(otherRegion.getId())));
 
-		// Affectation commune : ses villages et elle-même, pas au-dessus ni ailleurs.
 		User communeUser = userWithoutAssignment();
 		assign(communeUser, communeUser.getOrganization(), null, null, null, firstCommune, null);
 		assertDoesNotThrow(() -> scopeGuard.requireZone(communeUser.getId(), ZoneScope.commune(firstCommune.getId())));
@@ -178,14 +166,12 @@ class PerimeterScopeGuardIntegrationTest extends PostgresIntegrationTest {
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireZone(communeUser.getId(), ZoneScope.commune(otherCommune.getId())));
 
-		// Affectation village : ce village seulement.
 		User villageUser = userWithoutAssignment();
 		assign(villageUser, villageUser.getOrganization(), null, null, null, null, firstVillage);
 		assertDoesNotThrow(() -> scopeGuard.requireZone(villageUser.getId(), ZoneScope.village(firstVillage.getId())));
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireZone(villageUser.getId(), ZoneScope.commune(firstCommune.getId())));
 
-		// Zone inconnue : même 404.
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireZone(regionUser.getId(), ZoneScope.village(UUID.randomUUID())));
 	}

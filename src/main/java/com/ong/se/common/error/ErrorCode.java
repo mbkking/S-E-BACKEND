@@ -1,13 +1,10 @@
+// Classe Java ErrorCode du backend S&E.
 package com.ong.se.common.error;
 
 import java.net.URI;
 
 import org.springframework.http.HttpStatus;
 
-/**
- * Catalogue des codes d'erreur applicatifs du socle.
- * Le code est stable et destiné au client ; le libellé peut évoluer.
- */
 public enum ErrorCode {
 
 	VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "Requête invalide"),

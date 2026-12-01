@@ -1,3 +1,4 @@
+// Classe Java Organization du backend S&E.
 package com.ong.se.organization.domain;
 
 import java.time.Instant;

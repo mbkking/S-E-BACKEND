@@ -1,8 +1,9 @@
+<!-- Document E8_BACKUP_RESTORE_RUNBOOK.md du projet S&E. -->
 # E8 — Runbook sauvegarde/restauration PostgreSQL (Module 0)
 
-> **Statut** : BROUILLON — procédure à exécuter et prouver en environnement cible.  
-> **Date** : 2026-12-01  
-> **Portée** : base PostgreSQL du socle (`se`), schéma/fonctions/triggers Flyway, données auth/RBAC/audit/référentiels.  
+> **Statut** : BROUILLON — procédure à exécuter et prouver en environnement cible.
+> **Date** : 2026-12-01
+> **Portée** : base PostgreSQL du socle (`se`), schéma/fonctions/triggers Flyway, données auth/RBAC/audit/référentiels.
 > **Contrainte** : N-03/N-04 — pas de suppression physique des données métier critiques ; audit append-only.
 
 ## 1. Prérequis

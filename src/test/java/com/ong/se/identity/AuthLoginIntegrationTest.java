@@ -1,3 +1,4 @@
+// Classe Java AuthLoginIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,11 +38,6 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
-/**
- * E3 — {@code POST /api/v1/auth/login} : émission de jetons, réponses neutres
- * (aucune fuite d'existence de compte), verrouillage temporaire après échecs
- * répétés, rate limiting et audit d'authentification.
- */
 @SpringBootTest(properties = "app.auth.max-failed-attempts=3")
 @AutoConfigureMockMvc
 @Transactional
@@ -78,11 +74,6 @@ class AuthLoginIntegrationTest extends PostgresIntegrationTest {
 
 	private AuthTestSupport support;
 
-	/**
-	 * Force le flush Hibernate. Les requêtes JDBC brutes ({@code jdbcTemplate})
-	 * ne déclenchent pas le flush : sans cela, les INSERT de la requête MockMvc
-	 * restent invisibles pour les assertions SQL.
-	 */
 	private void flush() {
 		entityManager.flush();
 	}
@@ -207,7 +198,6 @@ class AuthLoginIntegrationTest extends PostgresIntegrationTest {
 		assertNotNull(user.getLockedUntil());
 		assertTrue(user.getLockedUntil().isAfter(Instant.now()));
 
-		// Même le bon mot de passe est refusé tant que le verrou est actif.
 		mockMvc.perform(post(LOGIN_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(loginJson(email, AuthTestSupport.PASSWORD, null)))
@@ -229,7 +219,6 @@ class AuthLoginIntegrationTest extends PostgresIntegrationTest {
 	void rateLimitReturns429AfterTheConfiguredWindow() throws Exception {
 		String email = support.newUser();
 
-		// 10 tentatives autorisées par défaut dans la fenêtre de 5 minutes.
 		for (int i = 0; i < 10; i++) {
 			mockMvc.perform(post(LOGIN_URL)
 							.contentType(MediaType.APPLICATION_JSON)

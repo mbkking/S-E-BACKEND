@@ -1,3 +1,4 @@
+// Classe Java LastRoleAdministratorInvariantTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -40,12 +41,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E6 — invariant B-10 : impossible de retirer le dernier droit
- * {@code role:update_permissions} (administration des rôles) via les trois
- * opérations concernées (désactivation, retrait d'affectation, remplacement
- * des permissions).
- */
 @AutoConfigureMockMvc
 @Transactional
 class LastRoleAdministratorInvariantTest extends PostgresIntegrationTest {
@@ -99,11 +94,6 @@ class LastRoleAdministratorInvariantTest extends PostgresIntegrationTest {
 		removeBootstrapAdmin();
 	}
 
-	/**
-	 * Le bootstrap admin ({@code ApplicationRunner}, hors transaction de test)
-	 * peut avoir persisté dans la base partagee : il detient le droit
-	 * {@code role:update_permissions} et fausserait les invariants B-10.
-	 */
 	private void removeBootstrapAdmin() {
 		String email = "bootstrap@example.test";
 		jdbcTemplate.execute(
@@ -132,11 +122,9 @@ class LastRoleAdministratorInvariantTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.detail").value("Opération refusée : elle retirerait le dernier droit "
 						+ "d'administration des rôles."));
 
-		// Refus : aucune modification d'état, l'utilisateur reste actif.
 		flush();
 		assertTrue(userRepository.findById(lastAdmin.getId()).orElseThrow().isActive());
 
-		// Échec isolé : l'événement survit au rollback de la transaction appelante.
 		flush();
 		List<AuditEvent> failures = auditEventRepository.findByAction("USER_DEACTIVATED").stream()
 				.filter(event -> lastAdmin.getId().toString().equals(event.getEntityId()))
@@ -178,7 +166,6 @@ class LastRoleAdministratorInvariantTest extends PostgresIntegrationTest {
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("CONFLICT"));
 
-		// Remplacement atomique : le refus ne modifie rien.
 		flush();
 		Role reloaded = roleRepository.findById(managerRole.getId()).orElseThrow();
 		assertEquals(2, reloaded.getPermissions().size());
@@ -222,7 +209,6 @@ class LastRoleAdministratorInvariantTest extends PostgresIntegrationTest {
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("CONFLICT"));
 
-		// Le retrait est annulé : l'affectation persiste.
 		assertTrue(assignmentRepository.findById(assignmentId).isPresent());
 	}
 
@@ -241,10 +227,6 @@ class LastRoleAdministratorInvariantTest extends PostgresIntegrationTest {
 		assertFalse(assignmentRepository.findById(otherAssignmentId).isPresent());
 	}
 
-	// ---------------------------------------------------------------------
-	// Helpers
-	// ---------------------------------------------------------------------
-
 	private String login(String email) throws Exception {
 		String body = mockMvc.perform(post(LOGIN_URL).contentType(JSON)
 				.content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
@@ -258,7 +240,6 @@ class LastRoleAdministratorInvariantTest extends PostgresIntegrationTest {
 		return permissionRepository.findByCode(code).orElseThrow();
 	}
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}

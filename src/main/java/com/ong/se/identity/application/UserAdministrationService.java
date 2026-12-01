@@ -1,3 +1,4 @@
+// Classe Java UserAdministrationService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.security.SecureRandom;
@@ -38,17 +39,6 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.domain.Organization;
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 
-/**
- * Administration des comptes (E6, U-01 à U-03) : liste filtrée au périmètre de
- * l'appelant, création avec mot de passe temporaire (B-04), fiche, modification
- * de profil restreinte (B-08) et commandes de cycle de vie (U-03).
- *
- * <p><strong>Refus par défaut</strong> : toute ressource utilisateur hors du
- * périmètre de l'acteur est un 404 identique à une ressource inexistante
- * (B-12). Les changements de droits (activation, désactivation) incrémentent
- * {@code authz_version} via {@link AuthorizationVersionService} (N-06) et la
- * désactivation révoque les sessions (U-03).</p>
- */
 @Service
 public class UserAdministrationService {
 
@@ -66,7 +56,6 @@ public class UserAdministrationService {
 
 	static final String REASON_ACCOUNT_DEACTIVATED = "ACCOUNT_DEACTIVATED";
 
-	/** Détail identique pour « hors périmètre » et « inexistant » (B-12). */
 	private static final String NOT_FOUND_DETAIL = "Ressource introuvable.";
 
 	private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -78,7 +67,6 @@ public class UserAdministrationService {
 
 	private static final SecureRandom RANDOM = new SecureRandom();
 
-	/** Champs de tri autorisés sur la liste des comptes (défaut : email croissant). */
 	public static final SortWhitelist SORT_WHITELIST =
 			SortWhitelist.of("email", "firstName", "lastName", "createdAt").withDefault("email",
 					org.springframework.data.domain.Sort.Direction.ASC);
@@ -120,11 +108,6 @@ public class UserAdministrationService {
 		this.passwordPolicy = passwordPolicy;
 	}
 
-	/**
-	 * Liste des comptes (U-01) : recherche libre, filtre d'état, filtre par rôle
-	 * et pagination. Restreinte aux organisations couvertes par les
-	 * affectations de l'appelant ; sans couverture, la page est vide.
-	 */
 	@Transactional(readOnly = true)
 	public Page<UserListItem> list(AuthenticatedUser actor, String query, String status, UUID roleId,
 			Pageable pageable) {
@@ -143,11 +126,6 @@ public class UserAdministrationService {
 		return userRepository.findAll(specification, pageable).map(this::toListItem);
 	}
 
-	/**
-	 * Création de compte (U-01, B-04) : aucun mot de passe dans la requête, le
-	 * serveur en génère un temporaire renvoyé une seule fois, avec
-	 * {@code must_change_password=true}. Le compte créé est actif.
-	 */
 	@Transactional
 	public CreatedUserResponse create(AuthenticatedUser actor, CreateUserRequest request, String ip,
 			String userAgent) {
@@ -180,18 +158,11 @@ public class UserAdministrationService {
 		return new CreatedUserResponse(user.getId(), user.getEmail(), temporaryPassword, true);
 	}
 
-	/** Fiche utilisateur (U-02) : profil, affectations et permissions effectives. */
 	@Transactional(readOnly = true)
 	public UserDetail detail(AuthenticatedUser actor, UUID userId) {
 		return toDetail(requireTarget(actor, userId));
 	}
 
-	/**
-	 * Modification de profil (U-02, B-08) : seuls les champs de profil sont
-	 * recevables — le statut est refusé (400) au profit des commandes
-	 * {@code activate}/{@code deactivate}. {@code If-Match} optionnel : version
-	 * obsolète → 409.
-	 */
 	@Transactional
 	public UserDetail update(AuthenticatedUser actor, UUID userId, UpdateUserRequest request, String ifMatch,
 			String ip, String userAgent) {
@@ -235,10 +206,6 @@ public class UserAdministrationService {
 		return toDetail(user);
 	}
 
-	/**
-	 * Activation (U-03) : idempotent — un compte déjà actif renvoie aussi 200 et
-	 * reste journalisé. Un changement effectif incrémente {@code authz_version}.
-	 */
 	@Transactional
 	public UserDetail activate(AuthenticatedUser actor, UUID userId, String ip, String userAgent) {
 		User user = requireTarget(actor, userId);
@@ -253,11 +220,6 @@ public class UserAdministrationService {
 		return toDetail(user);
 	}
 
-	/**
-	 * Désactivation (U-03) : refuse le retrait du dernier droit d'administration
-	 * des rôles (B-10), révoque toutes les sessions et tous les refresh tokens
-	 * de la cible (U-03) puis invalide ses droits (N-06). Idempotent.
-	 */
 	@Transactional
 	public UserDetail deactivate(AuthenticatedUser actor, UUID userId, String ip, String userAgent) {
 		User user = requireTarget(actor, userId);
@@ -275,10 +237,6 @@ public class UserAdministrationService {
 		return toDetail(user);
 	}
 
-	/**
-	 * Déverrouillage (Cat. A2.7) : efface le verrou temporaire et le compteur
-	 * d'échecs. Idempotent — un compte non verrouillé renvoie aussi 200.
-	 */
 	@Transactional
 	public UserDetail unlock(AuthenticatedUser actor, UUID userId, String ip, String userAgent) {
 		User user = requireTarget(actor, userId);
@@ -293,10 +251,6 @@ public class UserAdministrationService {
 		return toDetail(user);
 	}
 
-	// ---------------------------------------------------------------------
-	// Périmètre et chargement
-	// ---------------------------------------------------------------------
-
 	private User requireActor(AuthenticatedUser actor) {
 		if (actor == null || actor.userId() == null) {
 			throw new ApiException(ErrorCode.UNAUTHENTICATED, "Authentification requise.");
@@ -305,7 +259,6 @@ public class UserAdministrationService {
 				() -> new ApiException(ErrorCode.UNAUTHENTICATED, "Authentification requise."));
 	}
 
-	/** Charge la cible et applique le contrôle d'organisation (404 hors périmètre, B-12). */
 	private User requireTarget(AuthenticatedUser actor, UUID userId) {
 		User user = userId == null ? null : userRepository.findById(userId).orElse(null);
 		if (user == null) {
@@ -326,10 +279,6 @@ public class UserAdministrationService {
 	private static NotFoundException notFound() {
 		return new NotFoundException(NOT_FOUND_DETAIL);
 	}
-
-	// ---------------------------------------------------------------------
-	// Spécifications de liste
-	// ---------------------------------------------------------------------
 
 	private static Specification<User> statusFilter(String status) {
 		if (status == null || status.isBlank()) {
@@ -367,10 +316,6 @@ public class UserAdministrationService {
 		};
 	}
 
-	// ---------------------------------------------------------------------
-	// Projection, audit et utilitaires
-	// ---------------------------------------------------------------------
-
 	private UserListItem toListItem(User user) {
 		return new UserListItem(user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
 				user.isActive(), user.isMustChangePassword(), user.getLastLoginAt());
@@ -395,7 +340,6 @@ public class UserAdministrationService {
 				entityId, beforeData, afterData, ip, userAgent);
 	}
 
-	/** Vérification {@code If-Match} optionnelle : version obsolète → 409 (U-02). */
 	private static void requireMatchingVersion(long currentVersion, String ifMatch) {
 		if (ifMatch == null || ifMatch.isBlank()) {
 			return;

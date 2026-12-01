@@ -1,3 +1,4 @@
+// Classe Java SeBackendApplicationTests du backend S&E.
 package com.ong.se;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

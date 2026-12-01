@@ -1,3 +1,4 @@
+<!-- Document ADR-0008-nommage-package-roles.md du projet S&E. -->
 # ADR-0008 — Nommage du package racine et des rôles
 
 **Statut :** Accepté (validé le 2026-11-30 — décisions B-13, B-14)

@@ -1,3 +1,4 @@
+// Classe Java UserRepository du backend S&E.
 package com.ong.se.identity.infrastructure.persistence;
 
 import java.util.List;
@@ -22,11 +23,6 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
 	List<User> findByOrganizationId(UUID organizationId);
 
-	/**
-	 * Verrouille la ligne utilisateur pendant la connexion afin que le compteur
-	 * d'échecs et le verrouillage restent cohérents en cas de tentatives
-	 * concurrentes.
-	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select u from User u where u.email = :email")
 	Optional<User> findByEmailForUpdate(@Param("email") String email);

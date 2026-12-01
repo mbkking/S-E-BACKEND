@@ -1,3 +1,4 @@
+<!-- Document SUIVI_AVANCEMENT.md du projet S&E. -->
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`

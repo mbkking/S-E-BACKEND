@@ -1,3 +1,4 @@
+// Classe Java HealthControllerIntegrationTest du backend S&E.
 package com.ong.se.health;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

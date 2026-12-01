@@ -1,5 +1,4 @@
-# Profil de test : la datasource est fournie par Testcontainers
-# (@ServiceConnection). Ce fichier ne contient aucun identifiant reel.
+# Configuration Spring Boot dediee aux tests automatises.
 spring:
   jpa:
     hibernate:

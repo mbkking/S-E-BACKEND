@@ -1,3 +1,4 @@
+<!-- Document ADR-0005-hachage-mots-de-passe.md du projet S&E. -->
 # ADR-0005 — Hachage des mots de passe avec Argon2id
 
 **Statut :** Accepté (validé le 2026-11-30 — décision A-09)

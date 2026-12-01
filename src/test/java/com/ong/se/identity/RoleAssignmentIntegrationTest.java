@@ -1,3 +1,4 @@
+// Classe Java RoleAssignmentIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -43,11 +44,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E6 — affectation et retrait de rôles (U-04, U-05, B-02, B-03, B-12, N-06) :
- * périmètre de l'affectation exigé dans celui de l'appelant, doublons refusés,
- * projets étrangers refusés et réévaluation immédiate des droits.
- */
 @AutoConfigureMockMvc
 @Transactional
 class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
@@ -185,7 +181,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 		Role agent = roleRepository.findByCode("AGENT").orElseThrow();
 		String token = login(admin.getEmail());
 
-		// B-02 : au plus un niveau géographique.
 		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/roles")
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -195,7 +190,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
 				.andExpect(jsonPath("$.fieldErrors[0].field").value("zone"));
 
-		// Projet inconnu : 400.
 		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/roles")
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -203,7 +197,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.fieldErrors[0].field").value("projectId"));
 
-		// Projet d'une autre organisation : 400 (B-03 : ancre de périmètre).
 		Organization foreign = support.newOrganization();
 		ProjectRef foreignProject = projectRepository
 				.save(new ProjectRef(foreign, "P-ETR-" + suffix(), "Projet étranger"));
@@ -223,8 +216,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 		User target = support.newUserInOrganization(own, null);
 		Role agent = roleRepository.findByCode("AGENT").orElseThrow();
 
-		// Un administrateur organisation large ne couvre aucune zone (B-12 :
-		// refus par défaut, ADR-0012).
 		User wideAdmin = support.newUserInOrganization(own, "ADMIN");
 		String wideToken = login(wideAdmin.getEmail());
 		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/roles")
@@ -234,8 +225,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 
-		// Un administrateur dont la couverture inclut la région peut affecter
-		// un rôle borné à cette région.
 		User scopedAdmin = support.newUserInOrganization(own, null);
 		assignmentRepository.save(new UserRoleAssignment(scopedAdmin,
 				roleRepository.findByCode("ADMIN").orElseThrow(), own, null, region, null, null, null, null));
@@ -283,7 +272,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 		assertEquals("SUCCESS", events.get(0).getOutcome());
 		assertTrue(events.get(0).getBeforeData().contains("AGENT"));
 
-		// Retrait idempotent : la seconde tentative est un 404.
 		mockMvc.perform(delete(USERS_URL + "/" + target.getId() + "/roles/" + assignmentId)
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isNotFound());
@@ -304,13 +292,11 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 				.andReturn().getResponse().getContentAsString();
 		String assignmentId = parse(body).read("$.data.assignmentId", String.class);
 
-		// Affectation inconnue.
 		mockMvc.perform(delete(USERS_URL + "/" + target.getId() + "/roles/" + UUID.randomUUID())
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 
-		// L'affectation existe mais n'appartient pas au compte du chemin.
 		User other = support.newUserInOrganization(own, null);
 		mockMvc.perform(delete(USERS_URL + "/" + other.getId() + "/roles/" + assignmentId)
 						.header("Authorization", "Bearer " + token))
@@ -338,10 +324,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 	}
 
-	// ---------------------------------------------------------------------
-	// Helpers
-	// ---------------------------------------------------------------------
-
 	private String login(String email) throws Exception {
 		String body = mockMvc.perform(post(LOGIN_URL)
 						.contentType(JSON)
@@ -364,7 +346,6 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 		return UUID.randomUUID().toString().substring(0, 8);
 	}
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}

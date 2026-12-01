@@ -1,3 +1,4 @@
+// Classe Java Permission du backend S&E.
 package com.ong.se.identity.domain;
 
 import java.time.Instant;
@@ -40,7 +41,6 @@ public class Permission {
 		this.action = action;
 		this.description = description;
 	}
-
 
 	@PrePersist
 	void prePersist() {

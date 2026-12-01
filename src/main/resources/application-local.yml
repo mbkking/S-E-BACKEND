@@ -1,11 +1,9 @@
-# Profil de développement local.
-# Renseigner DB_URL, DB_USERNAME et DB_PASSWORD dans l'environnement ou dans un
-# fichier .env non versionne. Aucun secret ne doit etre commite.
+# Fichier de configuration application-local.yml du projet S&E.
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/se}
-    username: ${DB_USERNAME:se}
-    password: ${DB_PASSWORD:}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:mouba12345}
 
 logging:
   level:

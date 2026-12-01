@@ -1,9 +1,10 @@
+<!-- Document MODULE_0_CADRAGE.md du projet S&E. -->
 # Module 0 — Cadrage du socle commun
 
-**Projet :** plateforme de suivi-évaluation ONG  
-**Lot :** E0 — Lecture, analyse croisée et cadrage  
-**Date :** 2026-11-30  
-**Statut :** VALIDÉ — décisions B-01 à B-14 acceptées le 2026-11-30 ; développement E1 autorisé  
+**Projet :** plateforme de suivi-évaluation ONG
+**Lot :** E0 — Lecture, analyse croisée et cadrage
+**Date :** 2026-11-30
+**Statut :** VALIDÉ — décisions B-01 à B-14 acceptées le 2026-11-30 ; développement E1 autorisé
 **Documents de référence :**
 
 - `Catalogue_API.pdf`, version 1.1, 67 pages (catalogue initial p. 1–44 + addendum p. 45–67).
@@ -617,5 +618,3 @@ Sous réserve de validation :
 6. **B-09 — ADMIN :** autoriser `project:read_metadata` borné pour les affectations, sans accès métier ?
 7. **B-11 — MFA :** reporter en P1 après E8, ou l'inclure dans le socle ?
 8. **B-13/B-14 — Nommage :** codes de rôles `ADMIN/DIR/COORD/CP/SE/SUP/AGENT/FIN/BAIL` et package `com.ong.se` ?
-
-

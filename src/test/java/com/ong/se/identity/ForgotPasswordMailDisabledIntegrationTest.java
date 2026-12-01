@@ -1,3 +1,4 @@
+// Classe Java ForgotPasswordMailDisabledIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -28,12 +29,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E4 — {@code POST /auth/forgot-password} sans canal d'email (configuration par
- * défaut des tests) : 503 <strong>avant toute lecture de base</strong>, réponse
- * strictement identique pour un compte connu et un compte inconnu, aucun jeton
- * créé.
- */
 @AutoConfigureMockMvc
 @Transactional
 class ForgotPasswordMailDisabledIntegrationTest extends PostgresIntegrationTest {

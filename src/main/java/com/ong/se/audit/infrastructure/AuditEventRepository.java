@@ -1,3 +1,4 @@
+// Classe Java AuditEventRepository du backend S&E.
 package com.ong.se.audit.infrastructure;
 
 import java.util.List;

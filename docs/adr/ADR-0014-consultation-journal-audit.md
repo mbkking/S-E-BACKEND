@@ -1,7 +1,8 @@
+<!-- Document ADR-0014-consultation-journal-audit.md du projet S&E. -->
 # ADR-0014 — Consultation du journal d'audit (E7)
 
-**Statut :** Accepté (validé le 2026-12-01)  
-**Date :** 2026-12-01  
+**Statut :** Accepté (validé le 2026-12-01)
+**Date :** 2026-12-01
 **Sources :** ADR-0007 (journal append-only, D-01 à D-05, N-04) ; NFR-AUD-01 ; RG-30 ; Catalogue p. 4 §0.3, p. 7 et p. 40 §14.2 ; Cahier p. 10–12 ; cadrage §2.3 (E7), §5.1 (audit) ; N-09.
 
 ## Contexte
@@ -50,5 +51,5 @@ E2 a livré la table `audit_events`, le trigger append-only (V11) et le service 
 
 ## Points à confirmer (À VALIDER)
 
-1. **Périmètre de lecture** : la consultation est actuellement gouvernée par le droit global `audit:read` (sans filtrage par organisation/périmètre métier). Confirmer si un administrateur d'organisation doit voir uniquement les événements liés à son périmètre.  
+1. **Périmètre de lecture** : la consultation est actuellement gouvernée par le droit global `audit:read` (sans filtrage par organisation/périmètre métier). Confirmer si un administrateur d'organisation doit voir uniquement les événements liés à son périmètre.
 2. **Rétention / archivage** : la politique de rétention des événements d'audit n'est pas définie dans E7 (opérationnel/hors code applicatif).

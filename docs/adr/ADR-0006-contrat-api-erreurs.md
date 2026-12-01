@@ -1,3 +1,4 @@
+<!-- Document ADR-0006-contrat-api-erreurs.md du projet S&E. -->
 # ADR-0006 — Contrat API commun : enveloppe, pagination et erreurs RFC 9457
 
 **Statut :** Accepté (validé le 2026-11-30 — décisions C-02, C-09, C-11, B-12)

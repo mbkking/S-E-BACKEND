@@ -1,3 +1,4 @@
+// Classe Java ReferentialIntegrationTest du backend S&E.
 package com.ong.se.reference;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;

@@ -1,44 +1,25 @@
+// Classe Java MailProperties du backend S&E.
 package com.ong.se.identity.infrastructure.mail;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/**
- * Paramètres d'envoi d'email (E4). Aucun secret n'est journalisé : le mot de
- * passe SMTP n'apparaît que dans la configuration d'environnement.
- *
- * <p>L'envoi n'est considéré disponible que si l'activation est posée
- * <strong>et</strong> si l'hôte et l'URL de réinitialisation sont renseignés :
- * sans canal, {@code POST /auth/forgot-password} refuse avant toute lecture de
- * base afin de garder une réponse neutre identique pour un compte connu ou
- * inconnu.</p>
- */
 @ConfigurationProperties(prefix = "app.mail")
 public class MailProperties {
 
-	/** Activation explicite de l'envoi d'email. */
 	private boolean enabled = false;
 
-	/** Hôte SMTP. */
 	private String host = "";
 
-	/** Port SMTP. */
 	private int port = 587;
 
-	/** Utilisateur SMTP (souvent vide). */
 	private String username = "";
 
-	/** Mot de passe SMTP — jamais committé, jamais journalisé. */
 	private String password = "";
 
-	/** Expéditeur. */
 	private String from = "";
 
-	/** URL de base du front pour construire le lien de réinitialisation. */
 	private String resetBaseUrl = "";
 
-	/**
-	 * @return {@code true} si un canal d'envoi réel est configuré
-	 */
 	public boolean isSendable() {
 		return enabled && host != null && !host.isBlank() && resetBaseUrl != null && !resetBaseUrl.isBlank();
 	}

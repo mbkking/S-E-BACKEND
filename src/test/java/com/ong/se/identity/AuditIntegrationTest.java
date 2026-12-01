@@ -1,3 +1,4 @@
+// Classe Java AuditIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -28,11 +29,6 @@ import com.ong.se.organization.domain.Organization;
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
-/**
- * E7 — Consultation du journal d'audit : {@code GET /api/v1/audit} et
- * {@code GET /api/v1/audit/{eventId}} (D-04, ADR-0007 et ADR-0014). RBAC
- * {@code audit:read}, pagination, filtres, 404 et anti-fuite.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -97,7 +93,6 @@ class AuditIntegrationTest extends PostgresIntegrationTest {
 		User admin = support.newUserInOrganization(own, "ADMIN");
 		String adminToken = login(admin.getEmail());
 
-		// Échec de connexion : un second événement, pour croiser les filtres.
 		User agent = support.newUserWithRole("AGENT");
 		mockMvc.perform(post(LOGIN_URL)
 				.contentType(MediaType.APPLICATION_JSON)
@@ -105,7 +100,6 @@ class AuditIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
 
-		// Filtre action + outcome sur l'événement de connexion réussi de l'admin.
 		String successBody = mockMvc.perform(get(AUDIT_URL)
 				.param("action", AuthService.ACTION_LOGIN_SUCCESS)
 				.param("outcome", "SUCCESS")
@@ -119,7 +113,6 @@ class AuditIntegrationTest extends PostgresIntegrationTest {
 				.andReturn().getResponse().getContentAsString();
 		parse(successBody).read("$.data.content[0].id", UUID.class);
 
-		// Filtre outcome = FAILURE : l'échec de connexion de l'agent.
 		String failureBody = mockMvc.perform(get(AUDIT_URL)
 				.param("outcome", "FAILURE")
 				.header("Authorization", "Bearer " + adminToken))

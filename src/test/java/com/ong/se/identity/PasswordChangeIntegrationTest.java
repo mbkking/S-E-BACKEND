@@ -1,3 +1,4 @@
+// Classe Java PasswordChangeIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -36,11 +37,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E4 — {@code POST /api/v1/auth/change-password} (A-06, N-01, N-03) : ancien
- * mot de passe exigé, politique de mot de passe, révocation de toutes les
- * sessions <em>sauf la courante</em>.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -95,7 +91,6 @@ class PasswordChangeIntegrationTest extends PostgresIntegrationTest {
 		String first = login(email);
 		String second = login(email);
 
-		// Simule un mot de passe temporaire (B-04) : le changement doit le lever.
 		UUID userId = jdbcTemplate.queryForObject("select id from users where email = ?", UUID.class, email);
 		User managed = userRepository.findById(userId).orElseThrow();
 		managed.setMustChangePassword(true);
@@ -125,13 +120,12 @@ class PasswordChangeIntegrationTest extends PostgresIntegrationTest {
 		assertFalse(user.isMustChangePassword());
 		assertNotNull(user.getPasswordChangedAt());
 
-		// Session courante conservée : son refresh passe encore.
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + parse(first).read("$.data.refreshToken", String.class)
 								+ "\"}"))
 				.andExpect(status().isOk());
-		// L'autre session est révoquée.
+
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + parse(second).read("$.data.refreshToken", String.class)
@@ -139,7 +133,6 @@ class PasswordChangeIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));
 
-		// Ancien mot de passe refusé, nouveau accepté.
 		mockMvc.perform(post(LOGIN_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
@@ -177,7 +170,6 @@ class PasswordChangeIntegrationTest extends PostgresIntegrationTest {
 		assertEquals(hashBefore, user.getPasswordHash());
 		assertNull(user.getPasswordChangedAt());
 
-		// Rien n'a changé : la session d'origine fonctionne toujours.
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + parse(session).read("$.data.refreshToken", String.class)
@@ -206,7 +198,7 @@ class PasswordChangeIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.fieldErrors[0].message").isNotEmpty());
 
 		flush();
-		// Le jeton de la session n'a pas été touché.
+
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + parse(session).read("$.data.refreshToken", String.class)
@@ -233,7 +225,6 @@ class PasswordChangeIntegrationTest extends PostgresIntegrationTest {
 		return body;
 	}
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}

@@ -1,3 +1,4 @@
+// Classe Java BootstrapAdminService du backend S&E.
 package com.ong.se.identity.infrastructure.bootstrap;
 
 import java.util.Locale;
@@ -17,12 +18,6 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.domain.Organization;
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 
-/**
- * Cree de facon idempotente l'organisation par defaut et le premier compte
- * administrateur (B-04, ADR-0002). Le mot de passe fourni est temporaire et
- * doit etre change a la premiere connexion. Aucune valeur sensible n'est
- * journalisee ni stockee dans l'audit.
- */
 @Service
 public class BootstrapAdminService {
 
@@ -60,9 +55,6 @@ public class BootstrapAdminService {
 		this.properties = properties;
 	}
 
-	/**
-	 * @return {@code true} si le compte a ete cree, {@code false} s'il existait deja.
-	 */
 	@Transactional
 	public boolean bootstrap() {
 		String organizationCode = normalizeCode(properties.getOrganizationCode());

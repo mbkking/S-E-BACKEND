@@ -1,3 +1,4 @@
+// Classe Java RequestContextFilterTest du backend S&E.
 package com.ong.se.common.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

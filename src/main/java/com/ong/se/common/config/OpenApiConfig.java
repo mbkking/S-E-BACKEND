@@ -1,3 +1,4 @@
+// Classe Java OpenApiConfig du backend S&E.
 package com.ong.se.common.config;
 
 import java.util.ArrayList;
@@ -16,21 +17,9 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 
-/**
- * Documentation OpenAPI du socle (N-09).
- *
- * <p>Le document ne porte pas de sécurité globale : une exigence explicite
- * {@code bearerAuth} est posée sur <strong>chaque</strong> opération qui n'est
- * pas déclarée publique, et une exigence vide ({@code "security": []}) sur les
- * opérations publiques. Ce choix évite l'écueil inverse (une exigence globale
- * que springdoc ne sait pas annuler proprement) et garantit que tout nouvel
- * endpoint est sécurisé dans la documentation tant qu'il n'est pas ajouté à la
- * liste blanche.</p>
- */
 @Configuration
 public class OpenApiConfig {
 
-	/** Opérations explicitement sans authentification (contrat du catalogue). */
 	private static final Set<String> PUBLIC_OPERATIONS = Set.of("health", "login", "refresh", "forgotPassword",
 			"resetPassword");
 
@@ -49,11 +38,6 @@ public class OpenApiConfig {
 								.bearerFormat("JWT")));
 	}
 
-	/**
-	 * Pose {@code bearerAuth} sur toute opération non publique. Les annotations
-	 * {@code security = {}} des contrôleurs restent lisibles dans le code et sont
-	 * conservées telles quelles.
-	 */
 	@Bean
 	public OpenApiCustomizer bearerSecurityForAuthenticatedOperations() {
 		return openApi -> {
@@ -64,8 +48,7 @@ public class OpenApiConfig {
 				if (operation.getSecurity() != null && !operation.getSecurity().isEmpty()) {
 					return;
 				}
-				// Un identifiant absent n'est jamais considéré comme public :
-				// la documentation sécurise par défaut.
+
 				if (PUBLIC_OPERATIONS.contains(String.valueOf(operation.getOperationId()))) {
 					operation.setSecurity(new ArrayList<>(List.of()));
 					return;

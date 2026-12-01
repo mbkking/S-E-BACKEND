@@ -1,3 +1,4 @@
+// Controleur REST des referentiels geographiques : consultation en lecture seule regions, departements, communes, villages.
 package com.ong.se.reference.api;
 
 import java.util.List;
@@ -32,10 +33,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-/**
- * Consultation en lecture seule des référentiels géographiques (ADR-0003, B-02).
- * Endpoints de lecture uniquement ; aucune écriture exposée dans le Module 0.
- */
 @RestController
 @RequestMapping("/api/v1/referentials")
 @Validated

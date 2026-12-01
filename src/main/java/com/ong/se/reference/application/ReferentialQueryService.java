@@ -1,3 +1,4 @@
+// Classe Java ReferentialQueryService du backend S&E.
 package com.ong.se.reference.application;
 
 import java.util.UUID;
@@ -22,10 +23,6 @@ import com.ong.se.reference.infrastructure.persistence.DepartmentRepository;
 import com.ong.se.reference.infrastructure.persistence.RegionRepository;
 import com.ong.se.reference.infrastructure.persistence.VillageRepository;
 
-/**
- * Consultation en lecture seule des référentiels géographiques (ADR-0003, B-02).
- * Aucun endpoint d'écriture n'est exposé dans le Module 0.
- */
 @Service
 @Transactional(readOnly = true)
 public class ReferentialQueryService {

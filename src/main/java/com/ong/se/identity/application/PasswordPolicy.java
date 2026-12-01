@@ -1,3 +1,4 @@
+// Classe Java PasswordPolicy du backend S&E.
 package com.ong.se.identity.application;
 
 import java.io.BufferedReader;
@@ -16,24 +17,11 @@ import com.ong.se.common.error.ApiException;
 import com.ong.se.common.error.ErrorCode;
 import com.ong.se.common.error.FieldErrorItem;
 
-/**
- * Politique de mot de passe (N-01) : minimum 12 caractères, aucune règle de
- * composition artificielle (majuscule/symbole imposés) et refus des mots de
- * passe compromis les plus courants.
- *
- * <p>La liste est <strong>locale</strong> ({@code classpath:security/password-denylist.txt}),
- * sans appel réseau : elle couvre les mots les plus repris et reste
- * extensible par simple mise à jour de la ressource. Une vérification en ligne
- * (type HaveIBeenPwned en k-anonymat) reste un point ouvert — cf. le suivi
- * d'avancement.</p>
- */
 @Component
 public class PasswordPolicy {
 
-	/** Longueur minimale imposée par N-01. */
 	public static final int MIN_LENGTH = 12;
 
-	/** Longueur maximale, alignée sur la validation d'entrée (anti-abus de hachage). */
 	public static final int MAX_LENGTH = 200;
 
 	private static final String RESOURCE = "security/password-denylist.txt";
@@ -50,12 +38,6 @@ public class PasswordPolicy {
 		this.denied = load();
 	}
 
-	/**
-	 * Contrôle le mot de passe et lève une erreur de champ en cas de refus.
-	 *
-	 * @param password mot de passe candidat, jamais journalisé
-	 * @param field    nom du champ à exposer dans {@code fieldErrors}
-	 */
 	public void validate(String password, String field) {
 		if (password == null || password.length() < MIN_LENGTH) {
 			throw policyError(field, TOO_SHORT,
@@ -93,8 +75,7 @@ public class PasswordPolicy {
 			}
 		}
 		catch (IOException ex) {
-			// Une liste illisible ne doit pas casser l'application : la
-			// longueur minimale reste appliquée.
+
 			return values;
 		}
 		return Set.copyOf(values);

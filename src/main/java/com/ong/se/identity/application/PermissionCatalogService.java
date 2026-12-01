@@ -1,3 +1,4 @@
+// Classe Java PermissionCatalogService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.util.ArrayList;
@@ -13,11 +14,6 @@ import com.ong.se.identity.api.dto.PermissionView;
 import com.ong.se.identity.domain.Permission;
 import com.ong.se.identity.infrastructure.persistence.PermissionRepository;
 
-/**
- * Catalogue des permissions en lecture seule (E6, U-08) : référentiel seedé par
- * migration (B-07), regroupé par ressource et trié par code. Aucune écriture n'y
- * est possible — les permissions se configurent uniquement par les rôles.
- */
 @Service
 public class PermissionCatalogService {
 

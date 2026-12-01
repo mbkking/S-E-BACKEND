@@ -1,3 +1,4 @@
+// Classe Java OrganizationRepository du backend S&E.
 package com.ong.se.organization.infrastructure;
 
 import java.util.Optional;

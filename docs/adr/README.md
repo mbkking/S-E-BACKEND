@@ -1,3 +1,4 @@
+<!-- Document README.md du projet S&E. -->
 # Architecture Decision Records (ADR)
 
 Décisions structurantes du Module 0 — Socle. Format court : contexte, décision, conséquences, alternatives.

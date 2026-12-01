@@ -1,3 +1,4 @@
+// Classe Java MeIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -27,10 +28,6 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
-/**
- * E4 — {@code GET /api/v1/auth/me} (A-07) : profil, rôles avec périmètre et
- * permissions issues des rôles, sans aucun secret ni donnée de jeton.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional

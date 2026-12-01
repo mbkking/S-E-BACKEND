@@ -1,7 +1,4 @@
--- V12 : catalogue initial des permissions du socle (Module 0).
--- Donnees de reference versionnees ; toute evolution passe par une nouvelle migration.
--- Source : docs/cadrage/MODULE_0_CADRAGE.md section 3.2.
-
+-- Script SQL V12__seed_permissions.sql du socle S&E.
 INSERT INTO permissions (id, code, resource, action, description, created_at) VALUES
     (gen_random_uuid(), 'user:read',           'user',         'read',               'Consulter les utilisateurs', now()),
     (gen_random_uuid(), 'user:create',         'user',         'create',             'Creer un utilisateur', now()),

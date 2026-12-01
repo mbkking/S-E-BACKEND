@@ -1,3 +1,4 @@
+// Classe Java AuditService du backend S&E.
 package com.ong.se.audit;
 
 import java.time.Clock;
@@ -22,12 +23,6 @@ import com.ong.se.identity.api.dto.AuditEventView;
 
 import jakarta.persistence.criteria.Predicate;
 
-/**
- * Enregistre un événement d'audit append-only dans la transaction du appelant
- * (propagation {@code REQUIRED}) afin que l'écriture soit atomique avec le
- * changement d'état métier. Aucun secret n'est journalisé : {@code reason} ne
- * doit jamais contenir mot de passe, jeton ou empreinte.
- */
 @Service
 public class AuditService {
 
@@ -52,11 +47,6 @@ public class AuditService {
 		record(actorType, actorId, action, outcome, reason, entityType, entityId, null, null, ip, userAgent);
 	}
 
-	/**
-	 * Variante avec données avant/après minimisées (D-02) : ne doit contenir que
-	 * des identifiants techniques, des codes ou des noms de champs — jamais de
-	 * PII superflue, mot de passe, jeton ou empreinte (N-07, D-05).
-	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void record(String actorType, UUID actorId, String action, String outcome, String reason,
 			String entityType, String entityId, String beforeData, String afterData, String ip, String userAgent) {
@@ -64,27 +54,12 @@ public class AuditService {
 				userAgent);
 	}
 
-	/**
-	 * Journalise un <strong>refus métier</strong> qui provoque le rollback de la
-	 * transaction appelante (une exception levée juste après l'audit annulerait
-	 * une écriture {@code MANDATORY}) : l'événement part dans une transaction
-	 * dédiée et survit donc au rollback.
-	 *
-	 * <p>Réservé aux échecs sans effet de bord (B-10 : refus du retrait du
-	 * dernier droit d'administration). Toute modification d'état doit rester
-	 * atomique avec son audit via {@link #record}.</p>
-	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void recordIsolatedFailure(UUID actorId, String action, String reason, String entityType, String entityId,
 			String ip, String userAgent) {
 		insert(ACTOR_USER, actorId, action, OUTCOME_FAILURE, reason, entityType, entityId, null, null, ip, userAgent);
 	}
 
-	/**
-	 * Consultation du journal d'audit (E7, D-04) : filtres optionnels
-	 * (acteur, action, type d'entité, outcome, plage d'horodatage) sur une page
-	 * donnée. Pagination via {@link Pageable} — la page commence à 0.
-	 */
 	@Transactional(readOnly = true)
 	public Page<AuditEventView> search(AuditEventFilter filter, Pageable pageable) {
 		Specification<AuditEvent> specification = (root, query, criteriaBuilder) -> {
@@ -113,10 +88,6 @@ public class AuditService {
 		return repository.findAll(specification, pageable).map(AuditService::toView);
 	}
 
-	/**
-	 * Consultation d'un événement par identifiant (E7, D-04) : absent → absence
-	 * de résultat ; l'absence est traduite en 404 par le contrôleur.
-	 */
 	@Transactional(readOnly = true)
 	public Optional<AuditEventView> findById(UUID eventId) {
 		return repository.findById(eventId).map(AuditService::toView);

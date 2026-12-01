@@ -1,8 +1,9 @@
+<!-- Document E8_MATRICE_PERMISSIONS.md du projet S&E. -->
 # E8 — Matrice permissions Module 0 (source code/seed)
 
-> **Statut** : BROUILLON pour validation métier/sécurité.  
-> **Date** : 2026-12-01  
-> **Sources** : `V12__seed_permissions.sql`, `V13__seed_system_roles.sql`, contrôleurs `@PreAuthorize`, `SUIVI_AVANCEMENT.md`.  
+> **Statut** : BROUILLON pour validation métier/sécurité.
+> **Date** : 2026-12-01
+> **Sources** : `V12__seed_permissions.sql`, `V13__seed_system_roles.sql`, contrôleurs `@PreAuthorize`, `SUIVI_AVANCEMENT.md`.
 > **Règle** : l'autorisation serveur fait foi (`@PreAuthorize` + `AccessPolicy` + deny-by-default). Cette matrice est un support de recette, pas une source d'autorité indépendante.
 
 ## 1. Endpoints et permission requise

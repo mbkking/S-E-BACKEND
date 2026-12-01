@@ -1,3 +1,4 @@
+// Classe Java ClockConfig du backend S&E.
 package com.ong.se.common.config;
 
 import java.time.Clock;

@@ -1,3 +1,4 @@
+// Classe Java ZoneScopeTest du backend S&E.
 package com.ong.se.common.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -7,10 +8,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * E5 — la cible de périmètre géographique porte exactement un niveau de la
- * hiérarchie (B-02) : toute autre forme est rejetée dès la construction.
- */
 class ZoneScopeTest {
 
 	@Test

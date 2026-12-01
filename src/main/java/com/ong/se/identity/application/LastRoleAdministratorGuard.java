@@ -1,3 +1,4 @@
+// Classe Java LastRoleAdministratorGuard du backend S&E.
 package com.ong.se.identity.application;
 
 import java.util.UUID;
@@ -10,19 +11,9 @@ import com.ong.se.identity.domain.Role;
 import com.ong.se.identity.domain.User;
 import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 
-/**
- * Invariant B-10 : il doit toujours rester au moins un <strong>utilisateur
- * actif</strong> détenant le droit {@code role:update_permissions}
- * (administration des rôles). Toute opération qui retirerait ce droit au
- * dernier porteur est refusée en 409 et journalisée en échec.
- *
- * <p>Trois opérations sont concernées : le remplacement des permissions d'un
- * rôle, le retrait d'une affectation et la désactivation d'un compte.</p>
- */
 @Service
 public class LastRoleAdministratorGuard {
 
-	/** Droit d'administration des rôles (B-10). */
 	public static final String ROLE_ADMIN_PERMISSION = "role:update_permissions";
 
 	static final String REASON_LAST_ROLE_ADMIN = "LAST_ROLE_ADMINISTRATOR";
@@ -38,10 +29,6 @@ public class LastRoleAdministratorGuard {
 		this.auditService = auditService;
 	}
 
-	/**
-	 * Refuse la désactivation d'un compte qui serait le dernier porteur actif
-	 * du droit d'administration des rôles.
-	 */
 	public void ensureDeactivationKeepsRoleAdministrator(User subject, String attemptedAction, String ip,
 			String userAgent) {
 		if (!subject.isActive() || !holdsRoleAdministratorRight(subject)) {
@@ -50,10 +37,6 @@ public class LastRoleAdministratorGuard {
 		ensureOthersRemain(subject.getId(), attemptedAction, "USER", ip, userAgent);
 	}
 
-	/**
-	 * Refuse le retrait d'une affectation qui priverait son utilisateur actif
-	 * du droit d'administration des rôles, sans qu'un autre porteur ne reste.
-	 */
 	public void ensureAssignmentRemovalKeepsRoleAdministrator(User subject, UUID removedAssignmentId,
 			String attemptedAction, String ip, String userAgent) {
 		if (!subject.isActive() || !holdsRoleAdministratorRight(subject)) {
@@ -67,11 +50,6 @@ public class LastRoleAdministratorGuard {
 		ensureOthersRemain(subject.getId(), attemptedAction, "USER", ip, userAgent);
 	}
 
-	/**
-	 * Refuse un remplacement de permissions qui retirerait
-	 * {@code role:update_permissions} alors que des utilisateurs actifs en
-	 * dépendent encore via ce rôle et qu'aucun autre porteur ne resterait.
-	 */
 	public void ensureRolePermissionChangeKeepsAdministrator(Role role, java.util.Set<String> requestedCodes,
 			String attemptedAction, String ip, String userAgent) {
 		boolean roleGrantsItNow = role.getPermissions().stream()
@@ -105,8 +83,7 @@ public class LastRoleAdministratorGuard {
 	}
 
 	private void refuse(UUID entityId, String attemptedAction, String entityType, String ip, String userAgent) {
-		// Écriture isolée : le refus lève une exception qui annule la
-		// transaction appelante — l'événement doit malgré tout être conservé.
+
 		auditService.recordIsolatedFailure(entityId, attemptedAction, REASON_LAST_ROLE_ADMIN, entityType,
 				entityId.toString(), ip, userAgent);
 		throw new ConflictException(DETAIL);

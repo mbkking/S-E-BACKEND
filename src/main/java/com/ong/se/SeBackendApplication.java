@@ -1,3 +1,4 @@
+// Point d'entree Spring Boot de l'application backend S&E.
 package com.ong.se;
 
 import org.springframework.boot.SpringApplication;

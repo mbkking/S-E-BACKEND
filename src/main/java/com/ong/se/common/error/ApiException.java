@@ -1,11 +1,8 @@
+// Classe Java ApiException du backend S&E.
 package com.ong.se.common.error;
 
 import java.util.List;
 
-/**
- * Exception applicative portant un code d'erreur stable et, le cas échéant,
- * des erreurs de champ.
- */
 public class ApiException extends RuntimeException {
 
 	private final ErrorCode errorCode;

@@ -1,3 +1,4 @@
+<!-- Document ADR-0003-modele-perimetres.md du projet S&E. -->
 # ADR-0003 — Modèle de périmètre : organisation, projet, zone géographique
 
 **Statut :** Accepté (validé le 2026-11-30 — décisions B-01, B-02, B-03, B-09)

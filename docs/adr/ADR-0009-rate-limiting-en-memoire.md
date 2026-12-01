@@ -1,3 +1,4 @@
+<!-- Document ADR-0009-rate-limiting-en-memoire.md du projet S&E. -->
 # ADR-0009 — Rate limiting d'authentification en mémoire
 
 **Statut :** Accepté (validé le 2026-12-01)

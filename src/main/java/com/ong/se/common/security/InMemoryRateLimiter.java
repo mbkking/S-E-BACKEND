@@ -1,3 +1,4 @@
+// Classe Java InMemoryRateLimiter du backend S&E.
 package com.ong.se.common.security;
 
 import java.time.Clock;
@@ -7,12 +8,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 
-/**
- * Limiteur de débit en mémoire à fenêtre fixe (décision A-10 : mémoire ou
- * Redis pour le MVP). Il protège une instance ; en déploiement multi-instances,
- * un limiteur partagé (Redis) devra le remplacer. Les clés expirées sont
- * purgées opportunistement pour borner la mémoire.
- */
 @Component
 public class InMemoryRateLimiter {
 
@@ -26,10 +21,6 @@ public class InMemoryRateLimiter {
 		this.clock = clock;
 	}
 
-	/**
-	 * @return {@code true} si l'appel est autorisé, {@code false} si la limite est
-	 * dépassée pour la fenêtre courante.
-	 */
 	public boolean tryAcquire(String key, int maxAttempts, Duration window) {
 		if (maxAttempts <= 0) {
 			return false;

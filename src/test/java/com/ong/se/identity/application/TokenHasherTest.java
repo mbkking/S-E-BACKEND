@@ -1,3 +1,4 @@
+// Classe Java TokenHasherTest du backend S&E.
 package com.ong.se.identity.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -6,9 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * E3 — jetons opaques de rafraîchissement et empreintes SHA-256 (V7).
- */
 class TokenHasherTest {
 
 	private final TokenHasher hasher = new TokenHasher();
@@ -19,7 +17,7 @@ class TokenHasherTest {
 		String second = hasher.newRefreshToken();
 
 		assertNotEquals(first, second);
-		// 256 bits encodés base64url sans padding = 43 caractères.
+
 		assertEquals(43, first.length());
 		assertTrue(first.matches("[A-Za-z0-9_-]+"), "encodage base64url attendu");
 	}

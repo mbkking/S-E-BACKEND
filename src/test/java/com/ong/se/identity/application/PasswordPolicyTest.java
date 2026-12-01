@@ -1,3 +1,4 @@
+// Classe Java PasswordPolicyTest du backend S&E.
 package com.ong.se.identity.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -10,11 +11,6 @@ import org.junit.jupiter.api.Test;
 import com.ong.se.common.error.ApiException;
 import com.ong.se.common.error.ErrorCode;
 
-/**
- * E4 — politique de mot de passe N-01 : 12 caractères minimum, aucune règle de
- * composition artificielle, liste de mots de passe compromis locale. Le mot de
- * passe n'apparaît jamais dans le message d'erreur.
- */
 class PasswordPolicyTest {
 
 	private final PasswordPolicy policy = new PasswordPolicy();
@@ -56,8 +52,7 @@ class PasswordPolicyTest {
 
 	@Test
 	void acceptsLongPasswordsWithoutArtificialCompositionRules() {
-		// Pas de majuscule imposée, pas de symbole, pas de chiffre : N-01 interdit
-		// la composition artificielle, seule la longueur et la déni-liste comptent.
+
 		assertDoesNotThrow(() -> policy.validate("phrase de passe entierement en minuscules", "newPassword"));
 		assertDoesNotThrow(() -> policy.validate("MotDePasseDeTravailSansChiffre", "newPassword"));
 	}

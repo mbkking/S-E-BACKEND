@@ -1,7 +1,8 @@
+<!-- Document E8_RECETTE_INVENTAIRE.md du projet S&E. -->
 # E8 — Inventaire de recette (Module 0)
 
-**Statut** : TESTÉ — contrôles locaux livrés ; résidus CI/recette/env acceptés par validation utilisateur 2026-12-01  
-**Date** : 2026-12-01  
+**Statut** : TESTÉ — contrôles locaux livrés ; résidus CI/recette/env acceptés par validation utilisateur 2026-12-01
+**Date** : 2026-12-01
 **Sources** : `docs/cadrage/MODULE_0_CADRAGE.md` §8/§9, `SUIVI_AVANCEMENT.md` §8/§9/§10, code `src/main/java/**/api/*Controller.java`.
 
 ## 0. Livrables E8

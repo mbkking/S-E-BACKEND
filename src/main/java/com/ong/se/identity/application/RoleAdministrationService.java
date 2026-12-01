@@ -1,3 +1,4 @@
+// Classe Java RoleAdministrationService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.util.LinkedHashSet;
@@ -28,16 +29,6 @@ import com.ong.se.identity.infrastructure.persistence.PermissionRepository;
 import com.ong.se.identity.infrastructure.persistence.RoleRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 
-/**
- * Administration des rôles (E6, U-06/U-07) : création de rôles personnalisés,
- * modification de libellé et remplacement atomique des permissions.
- *
- * <p>Les rôles système ({@code system=true}, B-07/N-08) ne sont ni renommés ni
- * reconfigurés : toute tentative renvoie 409. Le catalogue des permissions est
- * un référentiel en lecture seule. Le remplacement des droits d'administration
- * des rôles est soumis à l'invariant B-10 et chaque remplacement effectif
- * incrémente {@code authz_version} des porteurs (N-06).</p>
- */
 @Service
 public class RoleAdministrationService {
 
@@ -49,7 +40,6 @@ public class RoleAdministrationService {
 
 	static final String ENTITY_ROLE = "ROLE";
 
-	/** Détail identique pour « hors périmètre » et « inexistant » (B-12). */
 	private static final String NOT_FOUND_DETAIL = "Ressource introuvable.";
 
 	private final RoleRepository roleRepository;
@@ -76,7 +66,6 @@ public class RoleAdministrationService {
 		this.lastRoleAdministratorGuard = lastRoleAdministratorGuard;
 	}
 
-	/** Liste des rôles (U-06), triée par code. Référentiel global, non paginé. */
 	@Transactional(readOnly = true)
 	public List<RoleListItem> list() {
 		return roleRepository.findAll(Sort.by(Sort.Order.asc("code"))).stream()
@@ -84,17 +73,11 @@ public class RoleAdministrationService {
 				.toList();
 	}
 
-	/** Détail d'un rôle et de ses permissions (U-06). */
 	@Transactional(readOnly = true)
 	public RoleDetail detail(UUID roleId) {
 		return toDetail(requireRole(roleId));
 	}
 
-	/**
-	 * Création d'un rôle personnalisé (U-06) : code unique normalisé en
-	 * majuscules (B-13), jamais un rôle système. Les permissions sont posées
-	 * ensuite par {@code PUT /roles/{roleId}/permissions}.
-	 */
 	@Transactional
 	public RoleDetail create(AuthenticatedUser actor, CreateRoleRequest request, String ip, String userAgent) {
 		String code = normalizeRoleCode(request.code());
@@ -113,12 +96,6 @@ public class RoleAdministrationService {
 		return toDetail(role);
 	}
 
-	/**
-	 * Modification du libellé/description (U-06) : le code est immuable, les
-	 * rôles système protégés (409), {@code If-Match} optionnel (409 si obsolète).
-	 * Ce changement ne touche pas aux droits : pas d'incrémentation
-	 * {@code authz_version}.
-	 */
 	@Transactional
 	public RoleDetail update(AuthenticatedUser actor, UUID roleId, UpdateRoleRequest request, String ifMatch,
 			String ip, String userAgent) {
@@ -147,13 +124,6 @@ public class RoleAdministrationService {
 		return toDetail(role);
 	}
 
-	/**
-	 * Remplacement atomique des permissions d'un rôle (U-07) : la liste
-	 * demandée devient la liste complète (vide autorisée), les codes inconnus
-	 * sont refusés en 400, les rôles système en 409. L'invariant du dernier
-	 * administrateur des rôles s'applique (B-10) puis les porteurs sont
-	 * revalidés (N-06).
-	 */
 	@Transactional
 	public RoleDetail replacePermissions(AuthenticatedUser actor, UUID roleId,
 			ReplaceRolePermissionsRequest request, String ifMatch, String ip, String userAgent) {
@@ -177,7 +147,6 @@ public class RoleAdministrationService {
 		role.getPermissions().addAll(resolved);
 		roleRepository.save(role);
 
-		// N-06 : chaque porteur effectif voit ses droits réévalués immédiatement.
 		for (UUID holderId : assignmentRepository.findUserIdsByRoleId(role.getId())) {
 			authorizationVersionService.bump(holderId);
 		}
@@ -187,10 +156,6 @@ public class RoleAdministrationService {
 				permissionCodesJson(role), ip, userAgent);
 		return toDetail(role);
 	}
-
-	// ---------------------------------------------------------------------
-	// Chargement et garde-fous
-	// ---------------------------------------------------------------------
 
 	private Role requireRole(UUID roleId) {
 		Role role = roleId == null ? null : roleRepository.findById(roleId).orElse(null);
@@ -207,7 +172,6 @@ public class RoleAdministrationService {
 		});
 	}
 
-	/** B-07/N-08 : un rôle système n'est jamais modifiable (libellé ni permissions). */
 	private static void refuseSystemRole(Role role) {
 		if (role.isSystem()) {
 			throw new ConflictException("Rôle système protégé : modification non autorisée.");
@@ -225,7 +189,6 @@ public class RoleAdministrationService {
 		return value.trim();
 	}
 
-	/** Vérification {@code If-Match} optionnelle : version obsolète → 409. */
 	private static void requireMatchingVersion(long currentVersion, String ifMatch) {
 		if (ifMatch == null || ifMatch.isBlank()) {
 			return;
@@ -245,10 +208,6 @@ public class RoleAdministrationService {
 			throw new ConflictException("Version obsolète : la ressource a été modifiée entre-temps.");
 		}
 	}
-
-	// ---------------------------------------------------------------------
-	// Projection et audit
-	// ---------------------------------------------------------------------
 
 	private static RoleListItem toListItem(Role role) {
 		return new RoleListItem(role.getId(), role.getCode(), role.getName(), role.getDescription(), role.isSystem());

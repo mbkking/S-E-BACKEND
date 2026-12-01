@@ -1,3 +1,4 @@
+// Classe Java JwtConfig du backend S&E.
 package com.ong.se.common.security;
 
 import java.util.List;
@@ -22,11 +23,6 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 
-/**
- * Beans JWT RS256 (B-06). La clé publique et l'issuer/audience sont validés à
- * chaque requête protégée. Le {@code kid} est émis dans l'en-tête pour
- * documenter la rotation.
- */
 @Configuration
 public class JwtConfig {
 

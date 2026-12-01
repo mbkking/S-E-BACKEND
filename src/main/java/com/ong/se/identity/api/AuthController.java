@@ -1,3 +1,4 @@
+// Controleur REST d'authentification : login, refresh, logout et profil utilisateur courant.
 package com.ong.se.identity.api;
 
 import org.springframework.http.CacheControl;
@@ -32,14 +33,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-/**
- * Endpoints d'authentification du socle (Catalogue p. 5). Le contrôleur ne
- * fait que valider la forme, déléguer au service et traduire l'issue en contrat
- * HTTP : aucune règle métier n'est décidée ici.
- *
- * <p>Les réponses de jeton sont marquées {@code no-store} pour éviter toute
- * mise en cache intermédiaire.</p>
- */
 @RestController
 @RequestMapping("/api/v1/auth")
 @Validated
@@ -57,11 +50,6 @@ public class AuthController {
 		this.responseFactory = responseFactory;
 	}
 
-	/**
-	 * Connexion email/mot de passe. Réponse neutre en cas d'échec : le code
-	 * applicatif ne distingue jamais un email inconnu d'un mot de passe
-	 * incorrect (Catalogue p. 5 ; cadrage §5.4).
-	 */
 	@PostMapping("/login")
 	@Operation(summary = "Se connecter", description = "Ouvre une session et émet un access token court (JWT RS256) "
 			+ "et un refresh token opaque. Réponse strictement neutre en cas d'échec : aucun indice sur "
@@ -81,10 +69,6 @@ public class AuthController {
 		return toTokenResponse(result, ErrorCode.INVALID_CREDENTIALS);
 	}
 
-	/**
-	 * Rotation du refresh token. Présenter un jeton déjà utilisé révoque toute la
-	 * famille et la session (N-05).
-	 */
 	@PostMapping("/refresh")
 	@Operation(summary = "Rafraîchir les jetons", description = "Rotation atomique du refresh token opaque : le jeton "
 				+ "présenté ne sert qu'une fois. Sa réutilisation révoque toute la famille et la session.",
@@ -103,10 +87,6 @@ public class AuthController {
 		return toTokenResponse(result, ErrorCode.INVALID_REFRESH_TOKEN);
 	}
 
-	/**
-	 * Déconnexion (A-03) : révoque la session courante et ses refresh tokens.
-	 * Idempotent — un second appel renvoie aussi 200.
-	 */
 	@PostMapping("/logout")
 	@Operation(summary = "Se déconnecter", description = "Révoque la session portée par le jeton d'accès et tous ses "
 			+ "refresh tokens. Opération idempotente : un second appel renvoie aussi 200.")
@@ -124,10 +104,6 @@ public class AuthController {
 				.body(responseFactory.ok(null));
 	}
 
-	/**
-	 * Profil, rôles, périmètres et permissions de l'utilisateur connecté (A-07).
-	 * Contenu minimal : aucun secret, hash ou donnée de jeton.
-	 */
 	@GetMapping("/me")
 	@Operation(summary = "Obtenir le profil courant", description = "Profil, rôles avec leur périmètre d'affectation "
 			+ "et permissions issues des rôles affectés. Aucun secret ni donnée de jeton n'est exposé. "

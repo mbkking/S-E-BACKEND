@@ -1,6 +1,4 @@
--- V11 : immuabilite du journal d audit (ADR-0007).
--- Toute tentative de modification ou suppression leve une erreur PostgreSQL.
-
+-- Script SQL V11__create_audit_immutability.sql du socle S&E.
 CREATE OR REPLACE FUNCTION prevent_audit_event_mutation()
 RETURNS trigger
 LANGUAGE plpgsql

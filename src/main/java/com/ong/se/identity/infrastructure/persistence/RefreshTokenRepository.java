@@ -1,3 +1,4 @@
+// Classe Java RefreshTokenRepository du backend S&E.
 package com.ong.se.identity.infrastructure.persistence;
 
 import java.util.List;
@@ -17,10 +18,6 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
 	Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-	/**
-	 * Verrou pessimiste nécessaire à la rotation atomique : deux rafraîchissements
-	 * concurrents du même jeton ne doivent pas produire deux nouveaux jetons.
-	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select t from RefreshToken t where t.tokenHash = :tokenHash")
 	Optional<RefreshToken> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
@@ -29,9 +26,5 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
 	List<RefreshToken> findByUserId(UUID userId);
 
-	/**
-	 * Jetons d'une session : indispensable à la révocation au logout et après un
-	 * changement ou une réinitialisation de mot de passe (N-03).
-	 */
 	List<RefreshToken> findBySessionId(UUID sessionId);
 }

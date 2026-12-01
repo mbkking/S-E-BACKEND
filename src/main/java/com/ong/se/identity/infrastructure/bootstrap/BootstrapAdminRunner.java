@@ -1,3 +1,4 @@
+// Classe Java BootstrapAdminRunner du backend S&E.
 package com.ong.se.identity.infrastructure.bootstrap;
 
 import org.slf4j.Logger;
@@ -7,11 +8,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-/**
- * Execute le bootstrap admin une seule fois lorsque
- * {@code app.bootstrap.enabled=true}. Le runner ne journalise jamais l'email,
- * le mot de passe ni le hash.
- */
 @Component
 @ConditionalOnProperty(prefix = "app.bootstrap", name = "enabled", havingValue = "true")
 public class BootstrapAdminRunner implements ApplicationRunner {

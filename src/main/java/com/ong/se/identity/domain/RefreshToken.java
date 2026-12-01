@@ -1,3 +1,4 @@
+// Classe Java RefreshToken du backend S&E.
 package com.ong.se.identity.domain;
 
 import java.time.Instant;

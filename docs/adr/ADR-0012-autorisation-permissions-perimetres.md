@@ -1,3 +1,4 @@
+<!-- Document ADR-0012-autorisation-permissions-perimetres.md du projet S&E. -->
 # ADR-0012 — Autorisation : permissions en autorités, cache versionné et périmètres
 
 **Statut :** Accepté (validé le 2026-12-01)

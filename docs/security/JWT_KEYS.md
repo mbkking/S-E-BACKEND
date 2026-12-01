@@ -1,3 +1,4 @@
+<!-- Document JWT_KEYS.md du projet S&E. -->
 # Clés JWT RS256 — génération, stockage et rotation
 
 **Périmètre :** Module 0 — Socle, E3 (B-06, ADR-0004).

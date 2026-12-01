@@ -1,3 +1,4 @@
+// Classe Java PermissionCatalogIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -25,10 +26,6 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
-/**
- * E6 — catalogue des permissions (U-08, B-07) : 23 permissions seedées par V12,
- * regroupées par ressource et triées par code. Lecture seule.
- */
 @AutoConfigureMockMvc
 @Transactional
 class PermissionCatalogIntegrationTest extends PostgresIntegrationTest {
@@ -81,7 +78,6 @@ class PermissionCatalogIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.data[9].permissions.length()").value(8))
 				.andReturn().getResponse().getContentAsString();
 
-		// Toutes les permissions du socle sont exposées, sans droit métier inventé.
 		assertTrue(parse(body).read("$.data[9].permissions[*].code", List.class).contains("user:read"));
 		assertTrue(parse(body).read("$.data[9].permissions[*].code", List.class).contains("user:create"));
 		assertTrue(parse(body).read("$.data[9].permissions[*].code", List.class).contains("user:assign_role"));
@@ -92,21 +88,16 @@ class PermissionCatalogIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void catalogRequiresThePermissionReadAuthority() throws Exception {
-		// Sans jeton : 401.
+
 		mockMvc.perform(get(PERMISSIONS_URL))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 
-		// Avec un compte non administrateur : 403.
 		String agentToken = login(support.newUserWithRole("AGENT").getEmail());
 		mockMvc.perform(get(PERMISSIONS_URL).header("Authorization", "Bearer " + agentToken))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 	}
-
-	// ---------------------------------------------------------------------
-	// Helpers
-	// ---------------------------------------------------------------------
 
 	private String login(String email) throws Exception {
 		String body = mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON)

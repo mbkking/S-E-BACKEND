@@ -1,3 +1,4 @@
+// Classe Java AuditEvent du backend S&E.
 package com.ong.se.audit.domain;
 
 import java.time.Instant;
@@ -12,10 +13,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
-/**
- * Evenement d'audit append-only. Aucune FK sur {@code actorId} afin de
- * preserver l'historique. Les champs before/after sont minimises.
- */
 @Entity
 @Table(name = "audit_events")
 public class AuditEvent {

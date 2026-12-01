@@ -1,3 +1,4 @@
+// Controleur REST des mots de passe : mot de passe oublie, reinitialisation et changement.
 package com.ong.se.identity.api;
 
 import org.springframework.http.CacheControl;
@@ -28,13 +29,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-/**
- * Cycle de vie du mot de passe (Catalogue p. 5, A-04 à A-06) : le contrôleur
- * valide la forme, délègue au service et traduit l'issue en contrat HTTP.
- *
- * <p>Réponses de jeton et de flux d'identité marquées {@code no-store} pour
- * éviter toute mise en cache intermédiaire.</p>
- */
 @RestController
 @RequestMapping("/api/v1/auth")
 @Validated
@@ -49,11 +43,6 @@ public class PasswordController {
 		this.responseFactory = responseFactory;
 	}
 
-	/**
-	 * Demande de récupération. Réponse <strong>toujours identique</strong> pour un
-	 * compte connu ou inconnu (A-04) : ni le corps ni le code ne révèlent
-	 * l'existence du compte.
-	 */
 	@PostMapping("/forgot-password")
 	@Operation(summary = "Demander la récupération du mot de passe", description = "Réponse toujours identique pour un "
 			+ "compte connu ou inconnu. Le jeton de réinitialisation est haché en base et livré hors bande par "
@@ -75,10 +64,6 @@ public class PasswordController {
 		return toResponse(result, ErrorCode.INVALID_RESET_TOKEN);
 	}
 
-	/**
-	 * Réinitialisation par jeton usage unique. Un jeton inconnu, expiré ou déjà
-	 * consommé renvoie exactement le même 401 (A-05).
-	 */
 	@PostMapping("/reset-password")
 	@Operation(summary = "Réinitialiser le mot de passe", description = "Jeton usage unique (haché SHA-256) validé puis "
 			+ "politique N-01 appliquée. Toutes les sessions de l'utilisateur sont révoquées (N-03).",
@@ -99,10 +84,6 @@ public class PasswordController {
 		return toResponse(result, ErrorCode.INVALID_RESET_TOKEN);
 	}
 
-	/**
-	 * Changement par l'utilisateur connecté : ancien mot de passe exigé, toutes
-	 * les autres sessions révoquées (A-06, N-03).
-	 */
 	@PostMapping("/change-password")
 	@Operation(summary = "Changer son mot de passe", description = "Ancien mot de passe exigé. Toutes les autres "
 			+ "sessions sont révoquées, la session courante est conservée (N-03).")

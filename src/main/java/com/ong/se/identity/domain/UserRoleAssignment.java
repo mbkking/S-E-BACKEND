@@ -1,3 +1,4 @@
+// Classe Java UserRoleAssignment du backend S&E.
 package com.ong.se.identity.domain;
 
 import java.time.Instant;
@@ -20,10 +21,6 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
-/**
- * Affectation contextualisee : organisation obligatoire, projet optionnel et au
- * plus un niveau geographique. L'invariant est porte par la contrainte SQL.
- */
 @Entity
 @Table(name = "user_role_assignments")
 public class UserRoleAssignment {

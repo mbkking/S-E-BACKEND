@@ -1,3 +1,4 @@
+<!-- Document ADR-0002-flyway-migrations.md du projet S&E. -->
 # ADR-0002 — Flyway comme unique mécanisme de migration
 
 **Statut :** Accepté (validé le 2026-11-30)

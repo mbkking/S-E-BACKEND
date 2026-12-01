@@ -1,3 +1,4 @@
+// Classe Java ApiResponseFactory du backend S&E.
 package com.ong.se.common.api;
 
 import java.time.Clock;
@@ -6,10 +7,6 @@ import org.springframework.stereotype.Component;
 
 import com.ong.se.common.web.RequestContext;
 
-/**
- * Construit l'enveloppe de réponse en injectant le {@code requestId} courant
- * et l'horodatage serveur UTC.
- */
 @Component
 public class ApiResponseFactory {
 

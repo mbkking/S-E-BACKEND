@@ -1,7 +1,4 @@
--- V4 : comptes utilisateurs.
--- Aucun compte reel n'est insere ici ; le bootstrap admin est une commande
--- documentee et idempotente (variables d'environnement, mot de passe temporaire).
-
+-- Script SQL V4__create_users.sql du socle S&E.
 CREATE TABLE users (
     id                    UUID          NOT NULL,
     organization_id       UUID          NOT NULL,

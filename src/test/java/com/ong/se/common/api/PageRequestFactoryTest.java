@@ -1,3 +1,4 @@
+// Classe Java PageRequestFactoryTest du backend S&E.
 package com.ong.se.common.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -1,3 +1,4 @@
+// Classe Java ProblemDetailsWriter du backend S&E.
 package com.ong.se.common.error;
 
 import java.io.IOException;
@@ -10,10 +11,6 @@ import org.springframework.stereotype.Component;
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Écrit une réponse {@code application/problem+json} depuis un filtre de sécurité,
- * où les {@code ResponseEntity} ne sont pas disponibles.
- */
 @Component
 public class ProblemDetailsWriter {
 

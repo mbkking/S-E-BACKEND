@@ -1,3 +1,4 @@
+// Classe Java TokenHasher du backend S&E.
 package com.ong.se.identity.application;
 
 import java.nio.charset.StandardCharsets;
@@ -8,14 +9,6 @@ import java.util.Base64;
 
 import org.springframework.stereotype.Component;
 
-/**
- * Génère les jetons opaques de rafraîchissement et leurs empreintes.
- *
- * <p>Le jeton est un secret aléatoire de 256 bits encodé base64url ; seule
- * l'empreinte SHA-256 hexadécimale est persistée (V7). Argon2 n'apporte pas de
- * gain sur un secret aléatoire à forte entropie et compliquerait la recherche
- * O(1) par empreinte unique — hypothèse N-02 à confirmer en revue sécurité.</p>
- */
 @Component
 public class TokenHasher {
 

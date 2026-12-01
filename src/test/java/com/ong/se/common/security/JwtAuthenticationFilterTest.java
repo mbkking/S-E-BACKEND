@@ -1,3 +1,4 @@
+// Classe Java JwtAuthenticationFilterTest du backend S&E.
 package com.ong.se.common.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,11 +21,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 
-/**
- * E3 — filtre d'authentification JWT : valide la signature RS256, l'issuer,
- * l'audience et l'expiration, puis pose le principal. Un jeton absent ou invalide
- * laisse la requête non authentifiée.
- */
 class JwtAuthenticationFilterTest {
 
 	private JwtTokenService tokenService;
@@ -144,13 +140,11 @@ class JwtAuthenticationFilterTest {
 				.authenticate("Bearer " + wrongIssuer));
 	}
 
-	/** Exécute le filtre et renvoie le principal posé, ou {@code null}. */
 	private AuthenticatedUser authenticate(String authorization) throws Exception {
 		Authentication authentication = authenticationAfter(filter, authorization);
 		return authentication == null ? null : (AuthenticatedUser) authentication.getPrincipal();
 	}
 
-	/** Exécute le filtre donné et renvoie l'authentification posée, ou {@code null}. */
 	private Authentication authenticationAfter(JwtAuthenticationFilter executed, String authorization)
 			throws Exception {
 		SecurityContextHolder.clearContext();
@@ -162,10 +156,6 @@ class JwtAuthenticationFilterTest {
 		return SecurityContextHolder.getContext().getAuthentication();
 	}
 
-	/**
-	 * E5 — les permissions de l'instantané deviennent les autorités portées par
-	 * l'authentification (matériel du contrôle {@code @PreAuthorize}).
-	 */
 	@Test
 	void permissionsOfTheSnapshotBecomeTheAuthorities() throws Exception {
 		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
@@ -177,10 +167,6 @@ class JwtAuthenticationFilterTest {
 				authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
 	}
 
-	/**
-	 * E5 (N-06) : un jeton dont la version d'autorisation diffère de la
-	 * version courante (rôles/affectations modifiés) est refusé.
-	 */
 	@Test
 	void staleAuthzVersionIsRejected() throws Exception {
 		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
@@ -190,7 +176,6 @@ class JwtAuthenticationFilterTest {
 		assertNull(authenticationAfter(newerVersion, "Bearer " + token));
 	}
 
-	/** E5 : refus par défaut — compte inconnu ou inactif ⇒ jeton refusé. */
 	@Test
 	void unknownAccountIsRejected() throws Exception {
 		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
@@ -200,7 +185,6 @@ class JwtAuthenticationFilterTest {
 		assertNull(authenticationAfter(unknownUser, "Bearer " + token));
 	}
 
-	/** Évaluateur de substitution des tests : version figée, permissions connues. */
 	private static final class StubPermissionEvaluator implements PermissionEvaluator {
 
 		private final Long authzVersion;
@@ -219,7 +203,7 @@ class JwtAuthenticationFilterTest {
 
 		@Override
 		public void invalidate(UUID userId) {
-			// Rien à invalider pour un substitut.
+
 		}
 	}
 }

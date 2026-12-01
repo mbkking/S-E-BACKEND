@@ -1,6 +1,4 @@
--- V2 : referentiels geographiques normalises (decision B-02).
--- Une affectation de role porte au plus un niveau geographique (voir V6).
-
+-- Script SQL V2__create_reference_geography.sql du socle S&E.
 CREATE TABLE regions (
     id         UUID         NOT NULL,
     code       VARCHAR(50)  NOT NULL,

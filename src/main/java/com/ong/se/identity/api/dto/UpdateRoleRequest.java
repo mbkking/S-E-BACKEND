@@ -1,3 +1,4 @@
+// Classe Java UpdateRoleRequest du backend S&E.
 package com.ong.se.identity.api.dto;
 
 import java.util.LinkedHashSet;
@@ -7,11 +8,6 @@ import com.ong.se.common.error.ValidationException;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 
-/**
- * Modification de libellé {@code PATCH /roles/{roleId}} (E6, U-06) : libellé et
- * description seulement. Le code est immuable et les rôles système sont
- * protégés (B-07) — refus côté service. Tout champ inconnu est rejeté (400).
- */
 public class UpdateRoleRequest {
 
 	private String name;
@@ -30,7 +26,6 @@ public class UpdateRoleRequest {
 		this.provided.add("description");
 	}
 
-	/** Tout champ non déclaré (dont {@code code}) est une erreur 400. */
 	@JsonAnySetter
 	public void rejectUnknown(String field, Object value) {
 		throw new ValidationException(field, "champ non autorisé");

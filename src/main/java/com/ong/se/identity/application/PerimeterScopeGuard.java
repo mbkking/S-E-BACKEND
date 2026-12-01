@@ -1,3 +1,4 @@
+// Classe Java PerimeterScopeGuard du backend S&E.
 package com.ong.se.identity.application;
 
 import java.util.EnumMap;
@@ -25,32 +26,9 @@ import com.ong.se.reference.infrastructure.persistence.DepartmentRepository;
 import com.ong.se.reference.infrastructure.persistence.RegionRepository;
 import com.ong.se.reference.infrastructure.persistence.VillageRepository;
 
-/**
- * Contrôle de périmètre à partir des affectations de rôle (E5, ADR-0003,
- * U-09, B-12).
- *
- * <p><strong>Refus par défaut</strong> : aucune affectation ne couvre la cible
- * ⇒ {@link NotFoundException} 404, avec le même détail qu'une ressource
- * réellement inexistante (anti-énumération).</p>
- *
- * <p>Règles de couverture (choix structurants, <em>À VALIDER</em> en revue —
- * voir ADR-0012) :</p>
- * <ul>
- * <li><strong>Organisation</strong> : l'affectation doit nommer
- * l'organisation cible (chaque affectation porte une organisation
- * obligatoire).</li>
- * <li><strong>Projet</strong> : une affectation de projet couvre ce projet ;
- * une affectation <em>organisation large</em> (sans projet) couvre les projets
- * de son organisation.</li>
- * <li><strong>Zone</strong> : couverture hiérarchique — affectation sur une
- * région ⇒ départements, communes et villages situés dessous ; affectation sur
- * une commune ⇒ ses villages ; à niveau égal, correspondance exacte.</li>
- * </ul>
- */
 @Service
 public class PerimeterScopeGuard implements ScopeGuard {
 
-	/** Détail identique pour « hors périmètre » et « inexistant » (B-12). */
 	private static final String OUT_OF_SCOPE_DETAIL = "Ressource introuvable.";
 
 	private final UserRoleAssignmentRepository assignmentRepository;
@@ -101,7 +79,7 @@ public class PerimeterScopeGuard implements ScopeGuard {
 			if (assignment.getProject() != null) {
 				return projectId.equals(assignment.getProject().getId());
 			}
-			// Affectation organisation large : couvre les projets de l'organisation.
+
 			return projectOrganizationId != null && projectOrganizationId.equals(idOf(assignment.getOrganization()));
 		});
 		if (!covered) {
@@ -122,11 +100,6 @@ public class PerimeterScopeGuard implements ScopeGuard {
 		}
 	}
 
-	/**
-	 * Résout le nœud cible et la chaîne de ses ancêtres. Nœud introuvable ⇒
-	 * 404 ; ancêtre manquant (intégrité incomplète) ⇒ simplement non couvert,
-	 * donc refus.
-	 */
 	private Map<GeoLevel, UUID> resolveAncestors(ZoneScope zone) {
 		Map<GeoLevel, UUID> ancestors = new EnumMap<>(GeoLevel.class);
 		if (zone.villageId() != null) {
@@ -201,7 +174,6 @@ public class PerimeterScopeGuard implements ScopeGuard {
 		return new NotFoundException(OUT_OF_SCOPE_DETAIL);
 	}
 
-	/** Niveau géographique de la hiérarchie (B-02). */
 	private enum GeoLevel {
 		REGION, DEPARTMENT, COMMUNE, VILLAGE
 	}

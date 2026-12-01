@@ -1,3 +1,4 @@
+// Classe Java PageRequestFactory du backend S&E.
 package com.ong.se.common.api;
 
 import java.util.List;
@@ -10,10 +11,6 @@ import org.springframework.stereotype.Component;
 import com.ong.se.common.error.ValidationException;
 import com.ong.se.common.web.SortWhitelist;
 
-/**
- * Construit un {@link Pageable} à partir des paramètres {@code page}, {@code size}
- * et {@code sort}. La page commence à 0 ; la taille est plafonnée à 100.
- */
 @Component
 public class PageRequestFactory {
 

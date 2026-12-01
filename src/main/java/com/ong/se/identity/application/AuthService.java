@@ -1,3 +1,4 @@
+// Classe Java AuthService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.time.Clock;
@@ -26,18 +27,6 @@ import com.ong.se.identity.infrastructure.persistence.RefreshTokenRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 
-/**
- * Authentification (E3) : connexion email/mot de passe, émission d'un access
- * token JWT RS256 court et rotation atomique du refresh token opaque.
- *
- * <p>Garanties : réponses neutres (aucune fuite d'existence de compte),
- * verrouillage temporaire après échecs répétés, rate limiting, et détection de
- * réutilisation d'un refresh token qui révoque toute la famille (N-05).</p>
- *
- * <p>Toutes les écritures (tentatives, sessions, jetons, audit) sont dans une
- * seule transaction : un échec est journalisé et engagé, jamais perdu par un
- * rollback.</p>
- */
 @Service
 public class AuthService {
 
@@ -79,7 +68,6 @@ public class AuthService {
 	private final AuthProperties properties;
 	private final Clock clock;
 
-	/** Hash de référence exécuté quand l'email est inconnu, pour uniformiser le temps de réponse. */
 	private final String dummyPasswordHash;
 
 	public AuthService(UserRepository userRepository, AuthSessionRepository authSessionRepository,
@@ -102,10 +90,6 @@ public class AuthService {
 		this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
 	}
 
-	/**
-	 * Connexion email/mot de passe (Catalogue p. 5). Ouvre une session, émet un
-	 * access token court et un refresh token opaque.
-	 */
 	@Transactional
 	public AuthResult login(LoginRequest request, String ip, String userAgent) {
 		String email = normalizeEmail(request.email());
@@ -120,7 +104,7 @@ public class AuthService {
 		User user = userRepository.findByEmailForUpdate(email).orElse(null);
 
 		if (user == null) {
-			// Temps de réponse constant : on compare quand même contre un hash réel.
+
 			passwordEncoder.matches(request.password(), dummyPasswordHash);
 			recordAttempt(null, identifierHash, ip, userAgent, false, REASON_UNKNOWN_USER);
 			auditService.record(AuditService.ACTOR_ANONYMOUS, null, ACTION_LOGIN_FAILED,
@@ -139,7 +123,7 @@ public class AuthService {
 				rejectLogin(user, identifierHash, ip, userAgent, now, REASON_ACCOUNT_LOCKED);
 				return AuthResult.rejected();
 			}
-			// Verrou expiré : l'utilisateur repart avec une fenêtre d'essais neuve.
+
 			user.setLockedUntil(null);
 			user.setFailedLoginAttempts(0);
 		}
@@ -162,10 +146,6 @@ public class AuthService {
 		return openSession(user, request, identifierHash, ip, userAgent, now);
 	}
 
-	/**
-	 * Rotation atomique du refresh token (Catalogue p. 5, N-05). Un jeton déjà
-	 * utilisé révoque toute sa famille et la session associée.
-	 */
 	@Transactional
 	public AuthResult refresh(String presentedToken, String ip, String userAgent) {
 		AuthProperties.RateLimit limit = properties.getRefresh();
@@ -176,7 +156,7 @@ public class AuthService {
 		}
 
 		Instant now = clock.instant();
-		// Verrou pessimiste : deux rotations concurrentes du même jeton sont sérialisées.
+
 		RefreshToken current = refreshTokenRepository.findByTokenHashForUpdate(tokenHash).orElse(null);
 		if (current == null) {
 			auditService.record(AuditService.ACTOR_ANONYMOUS, null, ACTION_REFRESH_REJECTED,
@@ -212,10 +192,6 @@ public class AuthService {
 		return rotate(current, session, user, ip, userAgent, now);
 	}
 
-	/**
-	 * Déconnexion (A-03) : révoque la session portée par l'access token ainsi que
-	 * tous ses refresh tokens. Idempotent : rejouer un logout renvoie aussi 200.
-	 */
 	@Transactional
 	public void logout(AuthenticatedUser principal, String ip, String userAgent) {
 		UUID sessionId = principal == null ? null : principal.sessionId();
@@ -254,7 +230,7 @@ public class AuthService {
 
 		AuthSession session = authSessionRepository.save(new AuthSession(user, deviceId, ip, userAgent, expiry));
 		String presentedRefreshToken = tokenHasher.newRefreshToken();
-		// La famille de rotation est la session : réutiliser un jeton révoque toute la session.
+
 		RefreshToken refreshToken = refreshTokenRepository.save(
 				new RefreshToken(session, user, tokenHasher.sha256Hex(presentedRefreshToken), session.getId(), expiry));
 
@@ -285,7 +261,6 @@ public class AuthService {
 		current.setReplacedById(replacement.getId());
 		refreshTokenRepository.save(current);
 
-		// Refresh glissant (N-02) : la session suit la nouvelle échéance.
 		session.setLastSeenAt(now);
 		session.setExpiresAt(expiry);
 		authSessionRepository.save(session);

@@ -1,3 +1,4 @@
+// Classe Java RoleAdministrationIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -41,12 +42,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E6 — administration des rôles (U-06, U-07, B-07, B-13, N-06) : création de
- * rôles personnalisés à code unique, libellés modifiables, rôles système
- * protégés et remplacement atomique des permissions avec réévaluation des
- * porteurs.
- */
 @AutoConfigureMockMvc
 @Transactional
 class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
@@ -92,10 +87,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				passwordEncoder);
 	}
 
-	// ---------------------------------------------------------------------
-	// Liste, création, détail (U-06)
-	// ---------------------------------------------------------------------
-
 	@Test
 	void listExposesSystemAndCustomRoles() throws Exception {
 		String token = login(support.newUserWithRole("ADMIN").getEmail());
@@ -110,7 +101,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertTrue(codes.contains("BAIL"));
 		assertEquals(9, codes.size(), "les neuf rôles système seedés (B-13) sont exposés");
 
-		// Le drapeau system protège les rôles seedés (B-07).
 		assertTrue(body.contains("\"code\":\"ADMIN\""));
 		assertTrue(body.contains("\"system\":true"));
 	}
@@ -135,7 +125,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		AuditEvent event = auditFor(RoleAdministrationService.ACTION_ROLE_CREATED, id);
 		assertTrue(event.getAfterData().contains("SUPERVISEUR_TERRAIN"));
 
-		// Code déjà utilisé (insensible à la casse grâce à la normalisation) : 409.
 		mockMvc.perform(post(ROLES_URL)
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -187,10 +176,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
-	// ---------------------------------------------------------------------
-	// Modification du libellé (U-06)
-	// ---------------------------------------------------------------------
-
 	@Test
 	void patchUpdatesNameAndDescription() throws Exception {
 		String token = login(support.newUserWithRole("ADMIN").getEmail());
@@ -216,7 +201,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		String token = login(support.newUserWithRole("ADMIN").getEmail());
 		Role custom = roleRepository.save(new Role("STRICT", "Libellé", null, false));
 
-		// Champ inconnu (dont le code, immuable) : refus.
 		mockMvc.perform(patch(ROLES_URL + "/" + custom.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -224,7 +208,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").isNotEmpty());
 
-		// Payload vide : refus.
 		mockMvc.perform(patch(ROLES_URL + "/" + custom.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -232,7 +215,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
-		// Libellé vide : refus.
 		mockMvc.perform(patch(ROLES_URL + "/" + custom.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -251,7 +233,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		Role systemRole = roleRepository.findByCode("AGENT").orElseThrow();
 		Role custom = roleRepository.save(new Role("VERSIONNABLE", "Avant", null, false));
 
-		// B-07/N-08 : un rôle système n'est jamais modifiable.
 		mockMvc.perform(patch(ROLES_URL + "/" + systemRole.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -282,10 +263,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.data.name").value("Apres"));
 	}
 
-	// ---------------------------------------------------------------------
-	// Remplacement des permissions (U-07, N-06)
-	// ---------------------------------------------------------------------
-
 	@Test
 	void replacePermissionsIsAtomicAuditedAndBumpsHolders() throws Exception {
 		Organization own = support.newOrganization();
@@ -298,7 +275,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		String token = login(admin.getEmail());
 		long holderAuthzBefore = holder.getAuthzVersion();
 
-		// Remplacement complet : la nouvelle liste devient la seule.
 		mockMvc.perform(put(ROLES_URL + "/" + custom.getId() + "/permissions")
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -316,7 +292,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertEquals("{\"permissionCodes\":[\"reference:read\"]}", event.getBeforeData());
 		assertEquals("{\"permissionCodes\":[\"role:read\",\"user:read\"]}", event.getAfterData());
 
-		// Second remplacement : un seul droit, l'autre disparaît.
 		mockMvc.perform(put(ROLES_URL + "/" + custom.getId() + "/permissions")
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -325,7 +300,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.data.permissions.length()").value(1))
 				.andExpect(jsonPath("$.data.permissions[0]").value("user:read"));
 
-		// Liste vide autorisée : aucun droit.
 		mockMvc.perform(put(ROLES_URL + "/" + custom.getId() + "/permissions")
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -351,19 +325,17 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.fieldErrors[0].message").value("permission inconnue : droit:fantome"));
 
 		flush();
-		// Rien n'a changé : remplacement atomique.
+
 		Role reloaded = roleRepository.findById(custom.getId()).orElseThrow();
 		assertEquals(1, reloaded.getPermissions().size());
 		assertEquals("reference:read", reloaded.getPermissions().iterator().next().getCode());
 
-		// Code invalide dans la liste : refus.
 		mockMvc.perform(put(ROLES_URL + "/" + custom.getId() + "/permissions")
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
 						.content("{\"permissionCodes\":[\" \"]}"))
 				.andExpect(status().isBadRequest());
 
-		// B-07 : rôle système protégé.
 		UUID adminRoleId = roleRepository.findByCode("ADMIN").orElseThrow().getId();
 		mockMvc.perform(put(ROLES_URL + "/" + adminRoleId + "/permissions")
 						.header("Authorization", "Bearer " + token)
@@ -372,10 +344,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("CONFLICT"));
 	}
-
-	// ---------------------------------------------------------------------
-	// Helpers
-	// ---------------------------------------------------------------------
 
 	private Permission permission(String code) {
 		return permissionRepository.findByCode(code).orElseThrow();
@@ -399,7 +367,6 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		return events.get(0);
 	}
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}

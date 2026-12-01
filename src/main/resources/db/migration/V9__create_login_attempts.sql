@@ -1,6 +1,4 @@
--- V9 : tentatives de connexion pour rate limiting, verrouillage et investigation.
--- L identifiant est hache ; aucune donnee nominative en clair n est necessaire.
-
+-- Script SQL V9__create_login_attempts.sql du socle S&E.
 CREATE TABLE login_attempts (
     id               UUID         NOT NULL,
     user_id          UUID,

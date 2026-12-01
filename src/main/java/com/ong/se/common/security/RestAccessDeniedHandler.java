@@ -1,3 +1,4 @@
+// Classe Java RestAccessDeniedHandler du backend S&E.
 package com.ong.se.common.security;
 
 import java.io.IOException;
@@ -12,9 +13,6 @@ import com.ong.se.common.error.ProblemDetailsWriter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * Retourne une erreur 403 au format RFC 9457.
- */
 @Component
 public class RestAccessDeniedHandler implements AccessDeniedHandler {
 

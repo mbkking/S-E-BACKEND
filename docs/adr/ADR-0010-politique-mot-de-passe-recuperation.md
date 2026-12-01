@@ -1,3 +1,4 @@
+<!-- Document ADR-0010-politique-mot-de-passe-recuperation.md du projet S&E. -->
 # ADR-0010 — Politique de mot de passe et récupération hors bande
 
 **Statut :** Accepté (validé le 2026-12-01)

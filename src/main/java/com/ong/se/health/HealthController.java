@@ -1,3 +1,4 @@
+// Controleur REST technique : verifie la disponibilite du service.
 package com.ong.se.health;
 
 import java.time.Clock;

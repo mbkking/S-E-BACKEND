@@ -1,3 +1,4 @@
+// Classe Java RoleAssignmentService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.util.Objects;
@@ -34,14 +35,6 @@ import com.ong.se.reference.infrastructure.persistence.DepartmentRepository;
 import com.ong.se.reference.infrastructure.persistence.RegionRepository;
 import com.ong.se.reference.infrastructure.persistence.VillageRepository;
 
-/**
- * Affectation et retrait de rôles contextualisés (E6, U-04/U-05) : le périmètre
- * de la nouvelle affectation (organisation, projet, au plus un niveau
- * géographique — B-02/B-03) doit être couvert par le périmètre de l'appelant
- * (refus par défaut, B-12). Chaque changement effectif incrémente
- * {@code authz_version} de la cible (N-06) et le retrait est soumis à
- * l'invariant du dernier administrateur (B-10).
- */
 @Service
 public class RoleAssignmentService {
 
@@ -51,7 +44,6 @@ public class RoleAssignmentService {
 
 	static final String ENTITY_USER = "USER";
 
-	/** Détail identique pour « hors périmètre » et « inexistant » (B-12). */
 	private static final String NOT_FOUND_DETAIL = "Ressource introuvable.";
 
 	private final UserRepository userRepository;
@@ -102,10 +94,6 @@ public class RoleAssignmentService {
 		this.lastRoleAdministratorGuard = lastRoleAdministratorGuard;
 	}
 
-	/**
-	 * Affectation d'un rôle (U-04) : rôle et périmètre validés, doublon refusé
-	 * (409), droits de la cible invalidés (N-06) et changement journalisé.
-	 */
 	@Transactional
 	public AssignmentView assign(AuthenticatedUser actor, UUID userId, AssignRoleRequest request, String ip,
 			String userAgent) {
@@ -141,8 +129,7 @@ public class RoleAssignmentService {
 		if (zoneLevels == 1) {
 			ZoneScope zone = new ZoneScope(request.regionId(), request.departmentId(), request.communeId(),
 					request.villageId());
-			// Existence ET couverture : une zone inconnue ou hors périmètre de
-			// l'appelant est un 404 identique (B-12).
+
 			scopeGuard.requireZone(actor.userId(), zone);
 			region = request.regionId() != null
 					? regionRepository.findById(request.regionId()).orElseThrow(RoleAssignmentService::notFound)
@@ -175,11 +162,6 @@ public class RoleAssignmentService {
 		return AssignmentViews.of(assignment);
 	}
 
-	/**
-	 * Retrait d'une affectation (U-05) : hors périmètre ou inconnue → 404,
-	 * dernier porteur du droit d'administration des rôles → 409 (B-10), puis
-	 * suppression et invalidation des droits de la cible (N-06).
-	 */
 	@Transactional
 	public void revoke(AuthenticatedUser actor, UUID userId, UUID assignmentId, String ip, String userAgent) {
 		UserRoleAssignment assignment = assignmentId == null ? null
@@ -203,10 +185,6 @@ public class RoleAssignmentService {
 				AuditService.OUTCOME_SUCCESS, null, ENTITY_USER, target.getId().toString(), beforeData, null, ip,
 				userAgent);
 	}
-
-	// ---------------------------------------------------------------------
-	// Périmètre et chargement
-	// ---------------------------------------------------------------------
 
 	private User requireTarget(AuthenticatedUser actor, UUID userId) {
 		User user = userId == null ? null : userRepository.findById(userId).orElse(null);
@@ -249,7 +227,6 @@ public class RoleAssignmentService {
 				&& Objects.equals(AssignmentViews.idOf(existing.getVillage()), AssignmentViews.idOf(village));
 	}
 
-	/** Périmètre minimalisé (D-05) : codes et identifiants techniques, aucune PII. */
 	private static String scopeJson(Role role, UUID organizationId, ProjectRef project, Region region,
 			Department department, Commune commune, Village village) {
 		StringBuilder json = new StringBuilder("{\"roleCode\":\"").append(role.getCode())

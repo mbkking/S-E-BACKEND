@@ -1,3 +1,4 @@
+// Classe Java ValidationException du backend S&E.
 package com.ong.se.common.error;
 
 import java.util.List;

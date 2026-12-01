@@ -1,3 +1,4 @@
+// Classe Java DepartmentRepository du backend S&E.
 package com.ong.se.reference.infrastructure.persistence;
 
 import java.util.List;

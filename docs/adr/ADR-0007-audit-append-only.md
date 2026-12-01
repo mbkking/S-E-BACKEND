@@ -1,3 +1,4 @@
+<!-- Document ADR-0007-audit-append-only.md du projet S&E. -->
 # ADR-0007 — Journal d'audit append-only
 
 **Statut :** Accepté (validé le 2026-11-30 — décisions D-03, D-05, N-04)

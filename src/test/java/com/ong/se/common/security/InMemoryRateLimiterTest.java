@@ -1,3 +1,4 @@
+// Classe Java InMemoryRateLimiterTest du backend S&E.
 package com.ong.se.common.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,10 +14,6 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * E3 — limiteur de débit en mémoire (A-10) : fenêtre glissante, isolation par
- * clé et purgé des entrées expirées.
- */
 class InMemoryRateLimiterTest {
 
 	private static final Instant START = Instant.parse("2026-11-30T10:00:00Z");

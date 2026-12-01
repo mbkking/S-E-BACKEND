@@ -1,6 +1,4 @@
--- V7 : sessions d authentification et refresh tokens opaques rotatifs.
--- Les jetons ne sont jamais stockes en clair : seul le SHA-256 hexadecimal est conserve.
-
+-- Script SQL V7__create_auth_sessions_refresh_tokens.sql du socle S&E.
 CREATE TABLE auth_sessions (
     id              UUID         NOT NULL,
     user_id         UUID         NOT NULL,

@@ -1,3 +1,4 @@
+// Controleur REST du catalogue des permissions : consultation en lecture seule par ressource.
 package com.ong.se.identity.api;
 
 import java.util.List;
@@ -17,11 +18,6 @@ import com.ong.se.identity.application.PermissionCatalogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-/**
- * Catalogue des permissions (Catalogue p. 6, U-08) : lecture seule, regroupé
- * par ressource. Le catalogue est seedé par migration (B-07) et ne se
- * configure que par les rôles.
- */
 @RestController
 @RequestMapping("/api/v1/permissions")
 @Validated
@@ -39,10 +35,6 @@ public class PermissionController {
 		this.responseFactory = responseFactory;
 	}
 
-	/**
-	 * Catalogue complet (U-08) : chaque permission porte son code
-	 * {@code ressource:action}, sa ressource, son action et sa description.
-	 */
 	@GetMapping
 	@PreAuthorize("hasAuthority('permission:read')")
 	@Operation(summary = "Consulter le catalogue des permissions", description = "Toutes les permissions du socle "

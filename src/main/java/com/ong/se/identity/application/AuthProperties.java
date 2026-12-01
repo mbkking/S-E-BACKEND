@@ -1,39 +1,27 @@
+// Classe Java AuthProperties du backend S&E.
 package com.ong.se.identity.application;
 
 import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/**
- * Paramètres d'authentification (E3). Les durées suivent la décision N-02 du
- * cadrage : access token court, refresh token glissant, verrouillage temporaire
- * après échecs répétés, rate limiting sur login et refresh (A-10).
- */
 @ConfigurationProperties(prefix = "app.auth")
 public class AuthProperties {
 
-	/** Durée de vie du refresh token glissant (N-02 : 30 jours). */
 	private Duration refreshTokenTtl = Duration.ofDays(30);
 
-	/** Durée de vie du jeton de réinitialisation (N-02 : 30 minutes). */
 	private Duration resetTokenTtl = Duration.ofMinutes(30);
 
-	/** Nombre d'échecs consécutifs avant verrouillage temporaire (A-11). */
 	private int maxFailedAttempts = 5;
 
-	/** Durée du verrouillage temporaire après dépassement du seuil. */
 	private Duration lockDuration = Duration.ofMinutes(15);
 
-	/** Fenêtre glissante des tentatives de login par identifiant + IP. */
 	private RateLimit login = new RateLimit(10, Duration.ofMinutes(5));
 
-	/** Fenêtre glissante des tentatives de refresh par jeton + IP. */
 	private RateLimit refresh = new RateLimit(30, Duration.ofMinutes(5));
 
-	/** Fenêtre glissante des demandes de récupération (A-10) par identifiant + IP. */
 	private RateLimit forgot = new RateLimit(5, Duration.ofMinutes(15));
 
-	/** Fenêtre glissante des tentatives de reset par jeton + IP (A-10). */
 	private RateLimit reset = new RateLimit(5, Duration.ofMinutes(15));
 
 	public Duration getRefreshTokenTtl() {

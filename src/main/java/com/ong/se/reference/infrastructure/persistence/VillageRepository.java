@@ -1,3 +1,4 @@
+// Classe Java VillageRepository du backend S&E.
 package com.ong.se.reference.infrastructure.persistence;
 
 import java.util.List;

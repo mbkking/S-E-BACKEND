@@ -1,9 +1,6 @@
+// Classe Java RequestContext du backend S&E.
 package com.ong.se.common.web;
 
-/**
- * Contexte de la requête courante : identifiants de corrélation exposés
- * aux réponses, aux erreurs et aux journaux.
- */
 public final class RequestContext {
 
 	public record Context(String requestId, String correlationId) {

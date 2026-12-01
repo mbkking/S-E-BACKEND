@@ -1,3 +1,4 @@
+// Classe Java PasswordService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.time.Clock;
@@ -19,23 +20,6 @@ import com.ong.se.identity.infrastructure.mail.PasswordResetMailer;
 import com.ong.se.identity.infrastructure.persistence.PasswordResetTokenRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 
-/**
- * Cycle de vie du mot de passe (E4, A-04 à A-06) :
- *
- * <ul>
- * <li><strong>forgot</strong> — réponse neutre identique pour un compte connu ou
- * inconnu ; le jeton est haché (SHA-256), expire selon N-02 (30 min) et le
- * transport email est le seul à voir le jeton en clair ;</li>
- * <li><strong>reset</strong> — jeton à usage unique, politique N-01, puis
- * révocation de <em>toutes</em> les sessions (N-03) ;</li>
- * <li><strong>change</strong> — ancien mot de passe exigé, politique N-01,
- * révocation de toutes les sessions <em>sauf la courante</em> (N-03).</li>
- * </ul>
- *
- * <p>Chaque opération retourne un {@link PasswordResult} au lieu de lever une
- * exception : les écritures d'audit sont ainsi engagées avant que le contrôleur
- * ne produise le 401/429/503.</p>
- */
 @Service
 public class PasswordService {
 
@@ -91,15 +75,9 @@ public class PasswordService {
 		this.clock = clock;
 	}
 
-	/**
-	 * Demande de récupération (A-04). La réponse est <strong>toujours neutre</strong>
-	 * : un compte inconnu renvoie exactement le même 200 qu'un compte connu. Seul
-	 * un canal d'absent ou un dépassement de débit modifie la réponse, avant toute
-	 * lecture de base.
-	 */
 	@Transactional
 	public PasswordResult forgotPassword(String email, String ip, String userAgent) {
-		// Canal absent => 503 avant toute lecture : jamais d'indice sur le compte.
+
 		if (!mailer.isSendable()) {
 			return PasswordResult.mailUnavailable();
 		}
@@ -121,7 +99,6 @@ public class PasswordService {
 			return PasswordResult.success();
 		}
 
-		// Un seul jeton actif à la fois : le précédent demande est invalidée.
 		for (PasswordResetToken previous : resetTokenRepository.findByUserId(user.getId())) {
 			if (previous.getUsedAt() == null) {
 				previous.setUsedAt(now);
@@ -133,8 +110,6 @@ public class PasswordService {
 		resetTokenRepository.save(new PasswordResetToken(user, tokenHasher.sha256Hex(rawToken),
 				now.plus(properties.getResetTokenTtl()), truncate(ip, 45)));
 
-		// Un échec SMTP ne doit pas révéler l'existence du compte : la réponse
-		// reste un 200 neutre et l'échec n'est tracé que dans l'audit.
 		boolean sent;
 		try {
 			mailer.sendResetLink(user.getEmail(), rawToken);
@@ -151,11 +126,6 @@ public class PasswordService {
 		return PasswordResult.success();
 	}
 
-	/**
-	 * Réinitialisation par jeton usage unique (A-05). La politique N-01 est
-	 * contrôlée en premier : une forme de mot de passe invalide est une erreur de
-	 * champ (400), indépendante de l'état du jeton.
-	 */
 	@Transactional
 	public PasswordResult resetPassword(String presentedToken, String newPassword, String ip, String userAgent) {
 		AuthProperties.RateLimit limit = properties.getReset();
@@ -191,7 +161,7 @@ public class PasswordService {
 		invalidateOtherResetTokens(user, now);
 
 		applyNewPassword(user, newPassword, now);
-		// N-03 : après un reset, toutes les sessions sont révoquées.
+
 		int revokedSessions = sessionRevocationService.revokeSessions(user.getId(), null, REVOKE_RESET);
 
 		auditService.record(AuditService.ACTOR_USER, user.getId(), ACTION_RESET_SUCCESS,
@@ -200,10 +170,6 @@ public class PasswordService {
 		return PasswordResult.success();
 	}
 
-	/**
-	 * Changement de mot de passe par un utilisateur connecté (A-06). L'ancien mot
-	 * de passe est exigé ; seule la session courante est conservée (N-03).
-	 */
 	@Transactional
 	public PasswordResult changePassword(UUID userId, UUID currentSessionId, String currentPassword,
 			String newPassword, String ip, String userAgent) {

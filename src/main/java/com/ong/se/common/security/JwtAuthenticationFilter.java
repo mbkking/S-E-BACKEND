@@ -1,3 +1,4 @@
+// Classe Java JwtAuthenticationFilter du backend S&E.
 package com.ong.se.common.security;
 
 import java.io.IOException;
@@ -22,15 +23,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * Valide l'access token RS256 (signature, issuer, audience, expiration) et pose
- * le principal dans le contexte de sécurité. Un jeton absent ou invalide laisse
- * la requête non authentifiée : l'entry point renvoie alors un 401 RFC 9457.
- *
- * <p>Ce filtre n'est pas un bean pour éviter un double enregistrement par le
- * conteneur de servlet ; il est ajouté explicitement à la chaîne Spring
- * Security.</p>
- */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
@@ -63,15 +55,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		filterChain.doFilter(request, response);
 	}
 
-	/**
-	 * Pose les permissions effectives comme autorités (E5, N-06) après avoir
-	 * vérifié que la version d'autorisation du jeton est encore la bonne.
-	 *
-	 * <p>Refus par défaut : compte inconnu ou inactif, permissions
-	 * indisponibles, ou {@code authz_version} périmé (rôles/affectations
-	 * modifiés depuis l'émission du jeton) ⇒ requête non authentifiée (401,
-	 * l'utilisateur se reconnecte ou rafraîchit son jeton).</p>
-	 */
 	private UsernamePasswordAuthenticationToken authorize(AuthenticatedUser principal, HttpServletRequest request) {
 		if (principal == null) {
 			return null;
@@ -90,7 +73,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			return null;
 		}
 		if (snapshot.authzVersion() != principal.authzVersion()) {
-			// N-06 : les rôles/permissions ont changé depuis l'émission du jeton.
+
 			log.debug("Version d'autorisation périmée (jeton {} / courant {}) : jeton refusé",
 					principal.authzVersion(), snapshot.authzVersion());
 			return null;
@@ -105,12 +88,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		return authentication;
 	}
 
-	/**
-	 * Décode et valide un access token.
-	 *
-	 * @return le principal extrait, ou {@code null} si le jeton est refusé
-	 * (signature, issuer, audience ou expiration invalide).
-	 */
 	AuthenticatedUser authenticate(String token) {
 		try {
 			Jwt jwt = jwtDecoder.decode(token);

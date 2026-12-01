@@ -1,3 +1,4 @@
+// Classe Java CurrentUserService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.util.ArrayList;
@@ -23,18 +24,6 @@ import com.ong.se.reference.domain.Department;
 import com.ong.se.reference.domain.Region;
 import com.ong.se.reference.domain.Village;
 
-/**
- * Profil de l'utilisateur connecté (A-07). Lecture seule : aucun jeton, aucune
- * empreinte ni secret n'est exposé, et le contenu est limité à l'identité, aux
- * affectations et aux permissions.
- *
- * <p>E5 : le filtrage par ressource s'effectue à l'accès aux endpoints, via
- * {@code @PreAuthorize} sur les permissions effectives ({@link
- * com.ong.se.common.security.PermissionEvaluator}) et {@link
- * com.ong.se.common.security.ScopeGuard} pour le périmètre. Le profil expose
- * donc l'<em>union</em> des permissions des rôles affectés : c'est au client
- * d'afficher en fonction, jamais le serveur qui autorise (N-06).</p>
- */
 @Service
 public class CurrentUserService {
 
@@ -51,7 +40,7 @@ public class CurrentUserService {
 		UUID userId = principal == null ? null : principal.userId();
 		User user = userId == null ? null : userRepository.findById(userId).orElse(null);
 		if (user == null) {
-			// Jeton valide mais compte introuvable : refus neutre.
+
 			throw new ApiException(ErrorCode.UNAUTHENTICATED, "Authentification requise.");
 		}
 

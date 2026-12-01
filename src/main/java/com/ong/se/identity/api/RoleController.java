@@ -1,3 +1,4 @@
+// Controleur REST d'administration des roles : consultation, creation, modification et gestion des permissions.
 package com.ong.se.identity.api;
 
 import java.net.URI;
@@ -38,12 +39,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-/**
- * Administration des rôles (Catalogue p. 6, U-06/U-07) : liste, création de
- * rôles personnalisés, libellés et remplacement atomique des permissions. Les
- * rôles système sont protégés (B-07/N-08) et le retrait du dernier droit
- * d'administration des rôles est refusé (B-10).
- */
 @RestController
 @RequestMapping("/api/v1/roles")
 @Validated
@@ -61,10 +56,6 @@ public class RoleController {
 		this.responseFactory = responseFactory;
 	}
 
-	/**
-	 * Liste des rôles (U-06) : référentiel global (rôles système B-13 et rôles
-	 * personnalisés), non paginé.
-	 */
 	@GetMapping
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:read')")
 	@Operation(summary = "Lister les rôles", description = "Tous les rôles (système et personnalisés) triés par "
@@ -81,7 +72,6 @@ public class RoleController {
 		return ResponseEntity.ok(responseFactory.ok(roleAdministrationService.list()));
 	}
 
-	/** Création d'un rôle personnalisé (U-06) : jamais un rôle système. */
 	@PostMapping
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:create')")
 	@Operation(summary = "Créer un rôle personnalisé", description = "Rôle non système au code unique normalisé "
@@ -111,7 +101,6 @@ public class RoleController {
 		return ResponseEntity.created(URI.create("/api/v1/roles/" + created.id())).body(responseFactory.ok(created));
 	}
 
-	/** Détail d'un rôle et de ses permissions (U-06). */
 	@GetMapping("/{roleId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:read')")
 	@Operation(summary = "Obtenir le détail d'un rôle", description = "Code, libellé, indicateurs `system` et "
@@ -130,7 +119,6 @@ public class RoleController {
 		return ResponseEntity.ok(responseFactory.ok(roleAdministrationService.detail(roleId)));
 	}
 
-	/** Modification du libellé/description (U-06) : rôles système protégés. */
 	@PatchMapping("/{roleId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:update')")
 	@Operation(summary = "Modifier un rôle", description = "Champs autorisés : libellé et description. Le code est "
@@ -164,7 +152,6 @@ public class RoleController {
 				ifMatch, ClientInfo.ip(http), ClientInfo.userAgent(http))));
 	}
 
-	/** Remplacement atomique des permissions (U-07). */
 	@PutMapping("/{roleId}/permissions")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:update_permissions')")
 	@Operation(summary = "Remplacer les permissions d'un rôle", description = "Opération atomique : la liste "

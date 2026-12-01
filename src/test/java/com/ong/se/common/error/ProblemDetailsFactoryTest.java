@@ -1,3 +1,4 @@
+// Classe Java ProblemDetailsFactoryTest du backend S&E.
 package com.ong.se.common.error;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

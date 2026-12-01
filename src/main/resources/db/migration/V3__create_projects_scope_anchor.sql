@@ -1,6 +1,4 @@
--- V3 : ancre de perimetre projet (decision B-03).
--- Table volontairement minimale ; M1 l'enrichira sans refonte du socle.
-
+-- Script SQL V3__create_projects_scope_anchor.sql du socle S&E.
 CREATE TABLE projects (
     id               UUID         NOT NULL,
     organization_id  UUID         NOT NULL,

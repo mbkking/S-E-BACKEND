@@ -1,3 +1,4 @@
+// Configuration securite Spring : JWT stateless, autorisations, CORS et regles d'acces.
 package com.ong.se.common.security;
 
 import org.springframework.context.annotation.Bean;
@@ -13,19 +14,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
 
-/**
- * Chaîne de sécurité du socle : sans état, <strong>refus par défaut</strong>
- * (tout endpoint non listé exige une authentification valide), endpoints
- * publics strictement limités, actuator en accès direct refusé.
- *
- * <p>E5 : le filtre JWT pose les permissions effectives comme autorités
- * (N-06) ; le contrôle des droits sur les méthodes passe par
- * {@code @PreAuthorize} (method security actif) et le contrôle de périmètre
- * par {@code ScopeGuard} — voir ADR-0012.</p>
- *
- * <p>CSRF est désactivé conformément à la décision B-05 : l'API est consommée
- * avec un access token en mémoire et aucun cookie d'authentification.</p>
- */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity

@@ -1,3 +1,4 @@
+// Classe Java CommuneView du backend S&E.
 package com.ong.se.reference.api.dto;
 
 import java.util.UUID;

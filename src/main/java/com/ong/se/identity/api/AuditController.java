@@ -1,3 +1,4 @@
+// Controleur REST du journal d'audit : consultation paginee et detail des evenements.
 package com.ong.se.identity.api;
 
 import java.time.Instant;
@@ -37,15 +38,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
 
-/**
- * Consultation du journal d'audit (E7, D-04, ADR-0007 et ADR-0014). Le contrôleur
- * ne fait que valider la forme des paramètres, déléguer au service et traduire
- * l'issue en contrat HTTP — aucune règle métier n'est décidée ici.
- *
- * <p>Le journal est en lecture seule côté API : aucune opération n'écrit, les
- * écritures étant garanties append-only par le trigger PostgreSQL (V11) et le
- * service applicatif (propagation {@code MANDATORY}).</p>
- */
 @RestController
 @RequestMapping("/api/v1/audit")
 @Validated
@@ -69,10 +61,6 @@ public class AuditController {
 		this.responseFactory = responseFactory;
 	}
 
-	/**
-	 * Liste des événements d'audit (D-04) : pagination (page à partir de 0,
-	 * taille plafonnée, tri sur liste blanche) et filtres optionnels.
-	 */
 	@GetMapping
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('audit:read')")
 	@Operation(summary = "Consulter le journal d'audit", description = "Page des événements d'audit (authentification, "
@@ -110,9 +98,6 @@ public class AuditController {
 		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(events, sortString(pageable))));
 	}
 
-	/**
-	 * Détail d'un événement du journal (D-04) : absent → 404.
-	 */
 	@GetMapping("/{eventId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('audit:read')")
 	@Operation(summary = "Consulter un événement du journal d'audit", description = "Détail d'un événement : action, "

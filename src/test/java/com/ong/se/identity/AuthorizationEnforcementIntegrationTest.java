@@ -1,3 +1,4 @@
+// Classe Java AuthorizationEnforcementIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -37,18 +38,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E5 — chaîne complète d'autorisation (U-01, U-09, U-10, N-06) : refus par
- * défaut, contrôle de permission (401/403/200), contrôle de périmètre
- * anti-IDOR (404 identique à une ressource inexistante), cache versionné
- * d'autorisations et récupération par refresh après incrément
- * d'{@code authz_version}.
- *
- * <p>Les contrôles sont exercés par la fixture de test
- * {@link AuthorizationProbeController} (jamais livrée en production) : les
- * endpoints métier arriveront en E6 et réutiliseront exactement les mêmes
- * mécanismes ({@code @PreAuthorize} + {@link ScopeGuard}).</p>
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -110,7 +99,7 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void userWithoutThePermissionIsDeniedWithA403() throws Exception {
-		// AGENT ne détient pas audit:read.
+
 		String token = login(support.newUser());
 
 		mockMvc.perform(get(PROBE_PERMISSION).header("Authorization", "Bearer " + token))
@@ -130,7 +119,7 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void userWithoutAnyRoleAssignmentHasNoPermissionAtAll() throws Exception {
-		// Refus par défaut : aucune affectation ⇒ aucune permission.
+
 		String token = login(support.newUser(true, false));
 
 		mockMvc.perform(get(PROBE_PERMISSION).header("Authorization", "Bearer " + token))
@@ -169,7 +158,6 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 		String staleToken = parse(body).read("$.data.accessToken", String.class);
 		String refreshToken = parse(body).read("$.data.refreshToken", String.class);
 
-		// Un changement de rôle/incrément d'authz_version invalide les jetons émis.
 		user.setAuthzVersion(user.getAuthzVersion() + 1);
 		userRepository.save(user);
 		entityManager.flush();
@@ -179,7 +167,6 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 
-		// Récupération : le refresh émet un jeton portant la version courante.
 		String refreshed = mockMvc.perform(post(REFRESH_URL)
 								.contentType(MediaType.APPLICATION_JSON)
 								.content("{\"refreshToken\":\"" + refreshToken + "\"}"))
@@ -197,11 +184,9 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 		User user = support.newUserWithRole("ADMIN");
 		String token = login(user.getEmail());
 
-		// Première requête authentifiée : l'instantané est mis en cache (version N).
 		mockMvc.perform(get(PROBE_PERMISSION).header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk());
 
-		// Modification en base SANS invalidation : la cache sert l'instantané.
 		user.setAuthzVersion(user.getAuthzVersion() + 1);
 		userRepository.save(user);
 		entityManager.flush();
@@ -209,7 +194,6 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 		mockMvc.perform(get(PROBE_PERMISSION).header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk());
 
-		// Invalidation (contrat imposé à toute écriture d'authz_version) : 401.
 		permissionEvaluator.invalidate(user.getId());
 		mockMvc.perform(get(PROBE_PERMISSION).header("Authorization", "Bearer " + token))
 				.andExpect(status().isUnauthorized());
@@ -223,19 +207,16 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 		Organization otherOrganization = organizationRepository
 				.save(new Organization("ORG-AUTRE", "Organisation hors périmètre"));
 
-		// Son organisation : dans le périmètre.
 		mockMvc.perform(get(PROBE_ORGANIZATION + ownOrganizationId).header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.result").value("in-scope"));
 
-		// Organisation existante mais hors périmètre : 404.
 		String outOfPerimeter = mockMvc.perform(get(PROBE_ORGANIZATION + otherOrganization.getId())
 								.header("Authorization", "Bearer " + token))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
 				.andReturn().getResponse().getContentAsString();
 
-		// Organisation totalement inconnue : 404, même corps (anti-énumération).
 		String unknown = mockMvc.perform(get(PROBE_ORGANIZATION + UUID.randomUUID())
 								.header("Authorization", "Bearer " + token))
 				.andExpect(status().isNotFound())
@@ -279,10 +260,6 @@ class AuthorizationEnforcementIntegrationTest extends PostgresIntegrationTest {
 		return jdbcTemplate.queryForObject("select organization_id from users where email = ?", UUID.class, email);
 	}
 
-	/**
-	 * Enregistre la fixture de contrôle (uniquement pour cette classe de test)
-	 * : bean du contrôleur de sonde, sans rien exposer en production.
-	 */
 	@TestConfiguration
 	static class ProbeConfiguration {
 

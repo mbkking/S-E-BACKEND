@@ -1,3 +1,4 @@
+<!-- Document ADR-0013-administration-utilisateurs-roles-permissions-affectations.md du projet S&E. -->
 # ADR-0013 — Administration des utilisateurs, rôles, permissions et affectations (E6)
 
 **Statut :** Accepté (validé le 2026-12-01)

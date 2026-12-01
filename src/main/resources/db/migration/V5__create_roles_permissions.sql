@@ -1,7 +1,4 @@
--- V5 : roles, permissions et liaison role-permission.
--- Le catalogue de permissions est alimente par migration (lecture seule, B-07).
--- Les roles systeme sont proteges ; aucune suppression physique n'est prevue.
-
+-- Script SQL V5__create_roles_permissions.sql du socle S&E.
 CREATE TABLE roles (
     id          UUID         NOT NULL,
     code        VARCHAR(40)  NOT NULL,

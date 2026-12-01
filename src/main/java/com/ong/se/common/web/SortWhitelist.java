@@ -1,3 +1,4 @@
+// Classe Java SortWhitelist du backend S&E.
 package com.ong.se.common.web;
 
 import java.util.List;
@@ -7,10 +8,6 @@ import org.springframework.data.domain.Sort;
 
 import com.ong.se.common.error.ValidationException;
 
-/**
- * Liste blanche des champs de tri autorisés pour une ressource.
- * Tout champ ou toute direction non autorisé produit une erreur 400.
- */
 public final class SortWhitelist {
 
 	private final Set<String> allowedFields;

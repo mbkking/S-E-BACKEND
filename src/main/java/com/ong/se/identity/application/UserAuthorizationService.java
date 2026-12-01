@@ -1,3 +1,4 @@
+// Classe Java UserAuthorizationService du backend S&E.
 package com.ong.se.identity.application;
 
 import java.time.Duration;
@@ -17,25 +18,9 @@ import com.ong.se.identity.domain.User;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 
-/**
- * Évaluation des permissions effectives (E5, N-06) : instantané
- * {@code authz_version + permissions} calculé côté serveur et mis en cache
- * pour une courte durée configurable ({@code app.auth.authz-cache-ttl}).
- *
- * <p>Refus par défaut : utilisateur inconnu ou inactif ⇒ {@code null} (la
- * chaîne de sécurité traite cela comme une authentification refusée). Les
- * permissions sont l'union de celles des rôles des affectations ; le filtrage
- * par ressource se fait ensuite au cas par cas (permissions via
- * {@code @PreAuthorize}, périmètre via {@link PerimeterScopeGuard}).</p>
- *
- * <p>Toute écriture d'incrément de {@code authz_version} (affectation de rôle,
- * permission, activation de compte) doit appeler {@link #invalidate} pour que
- * les jetons émis deviennent immédiatement périmés.</p>
- */
 @Service
 public class UserAuthorizationService implements PermissionEvaluator {
 
-	/** Garde-fou mémoire : au-delà, purge des entrées expirées puis à vide. */
 	private static final int MAX_CACHE_ENTRIES = 10_000;
 
 	private final UserRepository userRepository;
@@ -79,7 +64,6 @@ public class UserAuthorizationService implements PermissionEvaluator {
 		}
 	}
 
-	/** Lecture directe (sans cache) — réservée aux tests d'invalidation. */
 	AuthorizationSnapshot loadFromDatabase(UUID userId) {
 		User user = userRepository.findById(userId).orElse(null);
 		if (user == null || !user.isActive()) {
@@ -99,7 +83,6 @@ public class UserAuthorizationService implements PermissionEvaluator {
 		}
 	}
 
-	/** Entrée de cache : instantané (éventuellement {@code null} pour un compte inconnu) et expiration. */
 	private record CacheEntry(AuthorizationSnapshot snapshot, Instant expiresAt) {
 	}
 }

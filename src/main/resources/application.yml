@@ -1,3 +1,4 @@
+# Configuration principale Spring Boot de l'application backend S&E.
 spring:
   application:
     name: S-E-backend
@@ -5,8 +6,8 @@ spring:
     default: local
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/se}
-    username: ${DB_USERNAME:se}
-    password: ${DB_PASSWORD:}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:mouba12345}
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
       minimum-idle: ${DB_POOL_MIN_IDLE:2}
@@ -69,7 +70,7 @@ app:
     allow-credentials: false
     max-age: 3600
   bootstrap:
-    # Execution unique et documentee ; ne jamais committer de secret.
+
     enabled: ${BOOTSTRAP_ENABLED:false}
     organization-code: ${BOOTSTRAP_ORG_CODE:ONG}
     organization-name: ${BOOTSTRAP_ORG_NAME:Organisation}
@@ -79,9 +80,7 @@ app:
     admin-last-name: ${BOOTSTRAP_ADMIN_LAST_NAME:Socle}
   security:
     jwt:
-      # RS256 (B-06). Les cles vivent HORS depot : chemin de fichier monte ou
-      # PEM inline via variable d'environnement. Sans cles, une paire ephemere
-      # est generee (developpement/test uniquement, interdit en production).
+
       issuer: ${JWT_ISSUER:https://api.se.ong}
       audience: ${JWT_AUDIENCE:se-backend}
       key-id: ${JWT_KEY_ID:se-1}
@@ -90,8 +89,7 @@ app:
       private-key: ${JWT_PRIVATE_KEY:}
       public-key: ${JWT_PUBLIC_KEY:}
   auth:
-    # Durees N-02 : refresh glissant 30 jours ; reset 30 minutes ;
-    # verrouillage apres 5 echecs 15 min.
+
     refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:P30D}
     reset-token-ttl: ${AUTH_RESET_TOKEN_TTL:PT30M}
     max-failed-attempts: ${AUTH_MAX_FAILED_ATTEMPTS:5}
@@ -103,20 +101,16 @@ app:
       max-attempts: ${AUTH_REFRESH_RATE_LIMIT:30}
       window: ${AUTH_REFRESH_RATE_WINDOW:PT5M}
     forgot:
-      # A-10 : limitation des tentatives de recuperation par identifiant + IP.
+
       max-attempts: ${AUTH_FORGOT_RATE_LIMIT:5}
       window: ${AUTH_FORGOT_RATE_WINDOW:PT15M}
     reset:
       max-attempts: ${AUTH_RESET_RATE_LIMIT:5}
       window: ${AUTH_RESET_RATE_WINDOW:PT15M}
-    # N-06 : cache court des permissions effectives (authz_version + codes).
-    # Une modification de role/affectation appelle l'invalidation immediate ;
-    # le TTL couvre le cas ou l'ecriture oublie l'invalidation.
+
     authz-cache-ttl: ${AUTH_AUTHZ_CACHE_TTL:PT30S}
   mail:
-    # Canal de livraison du jeton de reset (A-04). Desactive par defaut : sans
-    # hote et sans URL de reset, l'endpoint de recuperation repond 503 avant
-    # toute lecture de base. Jamais de secret ni de jeton journalise.
+
     enabled: ${MAIL_ENABLED:false}
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}

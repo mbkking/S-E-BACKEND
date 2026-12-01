@@ -1,7 +1,4 @@
--- V6 : affectations de roles contextualisees (B-01, B-02, B-03).
--- Une affectation porte une organisation obligatoire, un projet optionnel et
--- au plus un niveau geographique.
-
+-- Script SQL V6__create_user_role_assignments.sql du socle S&E.
 CREATE TABLE user_role_assignments (
     id               UUID        NOT NULL,
     user_id          UUID        NOT NULL,

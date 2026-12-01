@@ -1,3 +1,4 @@
+// Classe Java Department du backend S&E.
 package com.ong.se.reference.domain;
 
 import java.util.UUID;

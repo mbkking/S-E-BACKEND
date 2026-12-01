@@ -1,3 +1,4 @@
+// Classe Java PermissionRepository du backend S&E.
 package com.ong.se.identity.infrastructure.persistence;
 
 import java.util.List;

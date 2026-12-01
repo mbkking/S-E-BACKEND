@@ -1,3 +1,4 @@
+<!-- Document ADR-0004-jetons-et-sessions.md du projet S&E. -->
 # ADR-0004 — JWT RS256 court + refresh token opaque rotatif
 
 **Statut :** Accepté (validé le 2026-11-30 — décisions B-05, B-06, N-02, N-03, N-05)

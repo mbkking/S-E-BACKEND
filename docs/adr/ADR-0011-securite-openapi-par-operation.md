@@ -1,3 +1,4 @@
+<!-- Document ADR-0011-securite-openapi-par-operation.md du projet S&E. -->
 # ADR-0011 — Sécurité OpenAPI déclarée opération par opération
 
 **Statut :** Accepté (validé le 2026-12-01)

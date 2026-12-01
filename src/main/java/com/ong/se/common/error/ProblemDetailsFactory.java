@@ -1,3 +1,4 @@
+// Classe Java ProblemDetailsFactory du backend S&E.
 package com.ong.se.common.error;
 
 import java.time.Clock;
@@ -10,10 +11,6 @@ import org.springframework.stereotype.Component;
 
 import com.ong.se.common.web.RequestContext;
 
-/**
- * Construit des réponses d'erreur conformes à la RFC 9457, enrichies du code
- * applicatif, du {@code requestId} et de l'horodatage serveur UTC.
- */
 @Component
 public class ProblemDetailsFactory {
 

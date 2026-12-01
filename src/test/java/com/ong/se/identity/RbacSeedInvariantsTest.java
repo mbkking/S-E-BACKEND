@@ -1,3 +1,4 @@
+// Classe Java RbacSeedInvariantsTest du backend S&E.
 package com.ong.se.identity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,23 +19,9 @@ import com.ong.se.identity.infrastructure.persistence.PermissionRepository;
 import com.ong.se.identity.infrastructure.persistence.RoleRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
-/**
- * E5 — invariants de la matrice RBAC seedée (U-10, U-11, cadrage §3) :
- *
- * <ul>
- * <li><strong>ADMIN sans nominatif</strong> : le catalogue de permissions ne
- * contient que des ressources du socle — aucun droit métier/nominatif
- * (bénéficiaires, rapports…) n'existe, donc aucun n'est accordé
- * implicitement à l'ADMIN ;</li>
- * <li>l'ADMIN reçoit exactement le catalogue, rien de plus ;</li>
- * <li>l'AGENT reste au plus petit privilège (pas de droits
- * d'administration).</li>
- * </ul>
- */
 @Transactional
 class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 
-	/** Ressources du socle Module 0 (cadrage §3.2) — toute autre ressource échoue. */
 	private static final Set<String> SOCLE_RESOURCES = Set.of("user", "role", "permission", "reference", "project",
 			"notification", "session", "mfa", "audit", "settings");
 
@@ -76,7 +63,7 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 
 		assertEquals(Set.of("reference:read", "project:read_metadata", "notification:read_own", "session:read_own",
 				"session:revoke_own", "mfa:manage_own"), codes);
-		// Aucun droit d'administration ni de consultation technique.
+
 		assertTrue(codes.stream().noneMatch(code -> code.startsWith("user:") || code.startsWith("role:")
 				|| code.startsWith("permission:") || code.equals("audit:read")));
 	}

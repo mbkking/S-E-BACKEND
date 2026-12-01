@@ -1,7 +1,4 @@
--- V1 : socle des organisations.
--- Aucune donnee reelle n'est inseree ici ; l'organisation par defaut et le
--- premier compte administrateur sont crees par une commande de bootstrap.
-
+-- Script SQL V1__create_organizations.sql du socle S&E.
 CREATE TABLE organizations (
     id          UUID         NOT NULL,
     code        VARCHAR(50)  NOT NULL,

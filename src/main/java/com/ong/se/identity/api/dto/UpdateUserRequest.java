@@ -1,3 +1,4 @@
+// Classe Java UpdateUserRequest du backend S&E.
 package com.ong.se.identity.api.dto;
 
 import java.util.LinkedHashSet;
@@ -7,15 +8,6 @@ import com.ong.se.common.error.ValidationException;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 
-/**
- * Modification de profil {@code PATCH /users/{userId}} (E6, U-02) : seuls les
- * champs de profil/coordonnées sont recevables. Le statut est explicitement
- * refusé (B-08 : seules les commandes {@code activate}/{@code deactivate} le
- * modifient) ; tout champ inconnu est rejeté (400).
- *
- * <p>La classe trace les champs réellement présents dans le corps : un champ
- * absent signifie « inchangé ».</p>
- */
 public class UpdateUserRequest {
 
 	private String firstName;
@@ -55,7 +47,6 @@ public class UpdateUserRequest {
 		this.provided.add("active");
 	}
 
-	/** Tout champ non déclaré est une erreur 400 : contrat strict (U-02). */
 	@JsonAnySetter
 	public void rejectUnknown(String field, Object value) {
 		throw new ValidationException(field, "champ non autorisé");

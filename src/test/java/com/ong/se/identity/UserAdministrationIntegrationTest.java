@@ -1,3 +1,4 @@
+// Classe Java UserAdministrationIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -39,12 +40,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E6 — administration des comptes (U-01 à U-03, B-04, B-08, B-12) : liste au
- * périmètre, création avec mot de passe temporaire, fiche sans secret,
- * modification de profil restreinte et commandes de cycle de vie avec
- * révocation des sessions.
- */
 @AutoConfigureMockMvc
 @Transactional
 class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
@@ -89,10 +84,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository,
 				passwordEncoder);
 	}
-
-	// ---------------------------------------------------------------------
-	// Liste (U-01)
-	// ---------------------------------------------------------------------
 
 	@Test
 	void listRequiresTheReadPermission() throws Exception {
@@ -142,7 +133,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		User agent = support.newUserInOrganization(own, "AGENT");
 		String token = login(admin.getEmail());
 
-		// État : seuls les comptes inactifs.
 		String inactiveBody = mockMvc.perform(get(USERS_URL + "?status=inactive")
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
@@ -150,14 +140,12 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertEquals(1, parse(inactiveBody).read("$.data.page.totalElements", Integer.class));
 		assertEquals(inactive.getEmail(), parse(inactiveBody).read("$.data.content[0].email", String.class));
 
-		// État : seuls les comptes actifs (l'admin et l'agent inclus).
 		String activeBody = mockMvc.perform(get(USERS_URL + "?status=active")
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
 				.andReturn().getResponse().getContentAsString();
 		assertEquals(3, parse(activeBody).read("$.data.page.totalElements", Integer.class));
 
-		// Recherche libre : fragment d'email unique.
 		String fragment = active.getEmail().substring(5, 13);
 		String searchBody = mockMvc.perform(get(USERS_URL + "?q=" + fragment)
 						.header("Authorization", "Bearer " + token))
@@ -166,7 +154,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertEquals(1, parse(searchBody).read("$.data.page.totalElements", Integer.class));
 		assertEquals(active.getEmail(), parse(searchBody).read("$.data.content[0].email", String.class));
 
-		// Filtre par rôle : uniquement le compte agent.
 		String roleId = roleRepository.findByCode("AGENT").orElseThrow().getId().toString();
 		String roleBody = mockMvc.perform(get(USERS_URL + "?roleId=" + roleId)
 						.header("Authorization", "Bearer " + token))
@@ -175,7 +162,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertEquals(1, parse(roleBody).read("$.data.page.totalElements", Integer.class));
 		assertEquals(agent.getEmail(), parse(roleBody).read("$.data.content[0].email", String.class));
 
-		// Paramètres invalides : 400 avec le champ fautif.
 		mockMvc.perform(get(USERS_URL + "?status=bloque").header("Authorization", "Bearer " + token))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
@@ -190,9 +176,7 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void listWithoutAnyPerimeterReturnsAnEmptyPage() throws Exception {
-		// Un administrateur dont la seule affectation porte sur une
-		// organisation vide : page vide, jamais les comptes de sa propre
-		// organisation d'appartenance.
+
 		Organization own = support.newOrganization();
 		Organization empty = support.newOrganization();
 		User actor = support.newUserInOrganization(own, null);
@@ -208,10 +192,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		List<?> emails = parse(body).read("$.data.content[*].email", List.class);
 		assertTrue(emails.isEmpty());
 	}
-
-	// ---------------------------------------------------------------------
-	// Création (U-01, B-04)
-	// ---------------------------------------------------------------------
 
 	@Test
 	void createReturnsTheTemporaryPasswordOnceAndAuditsWithoutSecret() throws Exception {
@@ -243,7 +223,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertTrue(passwordEncoder.matches(temporaryPassword, created.getPasswordHash()));
 		assertEquals(own.getId(), created.getOrganization().getId());
 
-		// Aucun secret dans le journal (N-07, D-05).
 		AuditEvent event = auditFor(UserAdministrationService.ACTION_USER_CREATED, id);
 		assertEquals("SUCCESS", event.getOutcome());
 		assertFalse(event.getAfterData().contains(temporaryPassword));
@@ -301,10 +280,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 	}
-
-	// ---------------------------------------------------------------------
-	// Fiche et modification (U-02, B-08)
-	// ---------------------------------------------------------------------
 
 	@Test
 	void detailExposesTheProfileWithoutAnySecret() throws Exception {
@@ -381,7 +356,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		User target = support.newUserInOrganization(own, "AGENT");
 		String token = login(admin.getEmail());
 
-		// B-08 : le statut se modifie uniquement par activate/deactivate.
 		mockMvc.perform(patch(USERS_URL + "/" + target.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -390,7 +364,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
 				.andExpect(jsonPath("$.fieldErrors[0].field").value("active"));
 
-		// Champ inconnu : refus (contrat strict).
 		mockMvc.perform(patch(USERS_URL + "/" + target.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -398,7 +371,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").isNotEmpty());
 
-		// Aucun champ : refus.
 		mockMvc.perform(patch(USERS_URL + "/" + target.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -424,7 +396,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andReturn().getResponse().getContentAsString();
 		long version = parse(detail).read("$.data.version", Long.class);
 
-		// Version obsolète : 409.
 		mockMvc.perform(patch(USERS_URL + "/" + target.getId())
 						.header("Authorization", "Bearer " + token)
 						.header("If-Match", String.valueOf(version + 1))
@@ -433,7 +404,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("CONFLICT"));
 
-		// Version courante : 200.
 		mockMvc.perform(patch(USERS_URL + "/" + target.getId())
 						.header("Authorization", "Bearer " + token)
 						.header("If-Match", String.valueOf(version))
@@ -442,7 +412,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.firstName").value("Séquence"));
 
-		// Email déjà pris : 409.
 		mockMvc.perform(patch(USERS_URL + "/" + target.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
@@ -465,10 +434,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 	}
 
-	// ---------------------------------------------------------------------
-	// Cycle de vie (U-03)
-	// ---------------------------------------------------------------------
-
 	@Test
 	void deactivateRevokesSessionsAndActivateRestoresAccessIdempotently() throws Exception {
 		Organization own = support.newOrganization();
@@ -478,7 +443,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		login(target.getEmail());
 		long authzBefore = target.getAuthzVersion();
 
-		// Désactivation : compte inactif, sessions et refresh tokens révoqués.
 		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/deactivate")
 						.header("Authorization", "Bearer " + adminToken))
 				.andExpect(status().isOk())
@@ -500,14 +464,12 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				target.getId().toString());
 		assertEquals("SUCCESS", deactivation.getOutcome());
 
-		// Le compte désactivé ne peut plus se connecter.
 		mockMvc.perform(post(LOGIN_URL).contentType(JSON)
 						.content("{\"email\":\"" + target.getEmail() + "\",\"password\":\"" + AuthTestSupport.PASSWORD
 								+ "\"}"))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
 
-		// Activation idempotente.
 		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/activate")
 						.header("Authorization", "Bearer " + adminToken))
 				.andExpect(status().isOk())
@@ -543,7 +505,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertEquals(null, unlocked.getLockedUntil());
 		assertEquals(0, unlocked.getFailedLoginAttempts());
 
-		// Idempotent : un second appel reste 200 et reste journalisé.
 		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/unlock")
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk());
@@ -569,10 +530,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isForbidden());
 	}
 
-	// ---------------------------------------------------------------------
-	// Helpers
-	// ---------------------------------------------------------------------
-
 	private String login(String email) throws Exception {
 		String body = mockMvc.perform(post(LOGIN_URL)
 						.contentType(JSON)
@@ -595,7 +552,6 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.toList();
 	}
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}

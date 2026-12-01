@@ -1,3 +1,4 @@
+// Classe Java NotFoundException du backend S&E.
 package com.ong.se.common.error;
 
 public class NotFoundException extends ApiException {

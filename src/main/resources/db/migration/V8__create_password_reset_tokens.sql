@@ -1,5 +1,4 @@
--- V8 : jetons de reinitialisation de mot de passe (usage unique, haches).
-
+-- Script SQL V8__create_password_reset_tokens.sql du socle S&E.
 CREATE TABLE password_reset_tokens (
     id             UUID         NOT NULL,
     user_id        UUID         NOT NULL,

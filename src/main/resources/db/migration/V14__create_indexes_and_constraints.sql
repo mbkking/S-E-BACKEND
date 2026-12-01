@@ -1,5 +1,4 @@
--- V14 : index et contraintes complementaires de coherence.
-
+-- Script SQL V14__create_indexes_and_constraints.sql du socle S&E.
 CREATE INDEX ix_users_active ON users (active);
 CREATE INDEX ix_users_locked_until ON users (locked_until);
 CREATE INDEX ix_users_organization_id ON users (organization_id);

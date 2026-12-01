@@ -1,3 +1,4 @@
+// Classe Java GlobalExceptionHandler du backend S&E.
 package com.ong.se.common.error;
 
 import java.util.ArrayList;
@@ -30,10 +31,6 @@ import com.ong.se.common.web.RequestContext;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 
-/**
- * Traduit les exceptions en contrats d'erreur RFC 9457.
- * Aucun détail interne n'est exposé sur une erreur 500.
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

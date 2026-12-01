@@ -1,3 +1,4 @@
+// Controleur REST d'administration des utilisateurs : creation, consultation, modification, cycle de vie et roles.
 package com.ong.se.identity.api;
 
 import java.net.URI;
@@ -49,15 +50,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-/**
- * Administration des comptes (Catalogue p. 6, U-01 à U-05 et A2.7). Le
- * contrôleur ne fait que valider la forme, déléguer au service et traduire
- * l'issue en contrat HTTP — aucune règle métier n'est décidée ici.
- *
- * <p>Chaque opération porte son contrôle de permission
- * ({@code @PreAuthorize}) ; le périmètre organisationnel est appliqué dans le
- * service via {@link com.ong.se.common.security.ScopeGuard} (B-12).</p>
- */
 @RestController
 @RequestMapping("/api/v1/users")
 @Validated
@@ -85,10 +77,6 @@ public class UserAdministrationController {
 		this.responseFactory = responseFactory;
 	}
 
-	/**
-	 * Liste des comptes (U-01) : restreinte aux organisations couvertes par les
-	 * affectations de l'appelant — sans couverture, la page est vide.
-	 */
 	@GetMapping
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:read')")
 	@Operation(summary = "Lister les utilisateurs", description = "Page des comptes, filtrée côté serveur au "
@@ -119,11 +107,6 @@ public class UserAdministrationController {
 		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
 	}
 
-	/**
-	 * Création de compte (U-01, B-04) : le serveur génère un mot de passe
-	 * temporaire renvoyé une seule fois dans la réponse, avec
-	 * {@code must_change_password=true}.
-	 */
 	@PostMapping
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:create')")
 	@Operation(summary = "Créer un compte utilisateur", description = "Ouvre un compte actif avec un mot de passe "
@@ -157,10 +140,6 @@ public class UserAdministrationController {
 				.body(responseFactory.ok(created));
 	}
 
-	/**
-	 * Fiche utilisateur (U-02) : profil, état, affectations et permissions
-	 * effectives. Aucun secret (hash, jeton, empreinte) n'est exposé.
-	 */
 	@GetMapping("/{userId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:read')")
 	@Operation(summary = "Obtenir la fiche d'un utilisateur", description = "Profil, état du compte, affectations "
@@ -181,11 +160,6 @@ public class UserAdministrationController {
 		return ResponseEntity.ok(responseFactory.ok(userAdministrationService.detail(principal, userId)));
 	}
 
-	/**
-	 * Modification de profil (U-02, B-08) : champs autorisés uniquement — le
-	 * statut se modifie par les commandes dédiées {@code activate} /
-	 * {@code deactivate}.
-	 */
 	@PatchMapping("/{userId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:update')")
 	@Operation(summary = "Modifier le profil d'un utilisateur", description = "Champs autorisés : prénom, nom, "
@@ -220,7 +194,6 @@ public class UserAdministrationController {
 				ifMatch, ClientInfo.ip(http), ClientInfo.userAgent(http))));
 	}
 
-	/** Activation de compte (U-03) : idempotente. */
 	@PostMapping("/{userId}/activate")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:activate')")
 	@Operation(summary = "Activer un compte", description = "Réactive un compte désactivé. Opération idempotente : "
@@ -242,11 +215,6 @@ public class UserAdministrationController {
 				ClientInfo.ip(http), ClientInfo.userAgent(http))));
 	}
 
-	/**
-	 * Désactivation de compte (U-03) : révoque toutes les sessions et tous les
-	 * refresh tokens du compte, et refuse de priver les rôles du dernier
-	 * administrateur des rôles (B-10).
-	 */
 	@PostMapping("/{userId}/deactivate")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:deactivate')")
 	@Operation(summary = "Désactiver un compte", description = "Désactive le compte et révoque toutes ses sessions "
@@ -271,7 +239,6 @@ public class UserAdministrationController {
 				ClientInfo.ip(http), ClientInfo.userAgent(http))));
 	}
 
-	/** Déverrouillage de compte (Cat. A2.7) : idempotent. */
 	@PostMapping("/{userId}/unlock")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:unlock')")
 	@Operation(summary = "Déverrouiller un compte", description = "Efface le verrou temporaire et le compteur "
@@ -293,10 +260,6 @@ public class UserAdministrationController {
 				ClientInfo.ip(http), ClientInfo.userAgent(http))));
 	}
 
-	/**
-	 * Affectation de rôle (U-04) : périmètre de l'affectation (organisation,
-	 * projet, au plus un niveau géographique) exigé dans celui de l'appelant.
-	 */
 	@PostMapping("/{userId}/roles")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:assign_role')")
 	@Operation(summary = "Affecter un rôle à un utilisateur", description = "Crée une affectation contextualisée : "
@@ -332,11 +295,6 @@ public class UserAdministrationController {
 		return ResponseEntity.created(URI.create("/api/v1/users/" + userId)).body(responseFactory.ok(assignment));
 	}
 
-	/**
-	 * Retrait d'affectation (U-05) : suppression physique de la ligne
-	 * d'affectation — l'historique reste dans le journal d'audit (N-08 : aucun
-	 * compte utilisateur n'est supprimé).
-	 */
 	@DeleteMapping("/{userId}/roles/{assignmentId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('user:revoke_role')")
 	@Operation(summary = "Retirer une affectation de rôle", description = "Supprime l'affectation contextualisée "

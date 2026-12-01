@@ -1,3 +1,4 @@
+// Classe Java AuthLogoutIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -34,10 +35,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E4 — {@code POST /api/v1/auth/logout} (A-03) : révocation de la session
- * courante et de ses refresh tokens, idempotence, refus sans jeton.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -108,7 +105,6 @@ class AuthLogoutIntegrationTest extends PostgresIntegrationTest {
 				userId);
 		assertEquals(1, revokedTokens);
 
-		// Le refresh token révoqué ne donne plus rien.
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + refreshToken + "\"}"))
@@ -171,7 +167,6 @@ class AuthLogoutIntegrationTest extends PostgresIntegrationTest {
 		return body;
 	}
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}

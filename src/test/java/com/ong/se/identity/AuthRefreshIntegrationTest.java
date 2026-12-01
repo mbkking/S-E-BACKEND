@@ -1,3 +1,4 @@
+// Classe Java AuthRefreshIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -34,10 +35,6 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
-/**
- * E3 — {@code POST /api/v1/auth/refresh} : rotation atomique du jeton opaque,
- * détection de réutilisation (N-05) et expiration.
- */
 @AutoConfigureMockMvc
 @Transactional
 class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
@@ -75,7 +72,6 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 
 	private AuthTestSupport support;
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}
@@ -108,7 +104,6 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 				UUID.class, userId);
 		assertEquals(replacementId, replacedBy);
 
-		// Le nouveau jeton est utilisable ; l'ancien ne l'est plus.
 		assertNotNull(replacement);
 		performRefresh(refreshToken, 401);
 
@@ -122,7 +117,6 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 		String first = login(email);
 		String replacement = performRefresh(first, 200);
 
-		// Réutilisation du jeton initial : détectée, famille entière révoquée.
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + first + "\"}"))
@@ -147,7 +141,6 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 		assertEquals(1, events.size());
 		assertEquals("REUSE_DETECTED", events.get(0).getReason());
 
-		// La session étant révoquée, le jeton de remplacement est aussi refusé.
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + replacement + "\"}"))
@@ -160,12 +153,12 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 		String email = support.newUser();
 		String token = login(email);
 		UUID userId = jdbcTemplate.queryForObject("select id from users where email = ?", UUID.class, email);
-		// V7 impose expires_at > created_at : on décale aussi la création.
+
 		jdbcTemplate.update(
 				"update refresh_tokens set created_at = ?, expires_at = ? where user_id = ?",
 				java.sql.Timestamp.from(Instant.now().minusSeconds(3600)),
 				java.sql.Timestamp.from(Instant.now().minusSeconds(60)), userId);
-		// L'UPDATE brut ne passe pas par Hibernate : on détache les entités cachées.
+
 		entityManager.clear();
 
 		mockMvc.perform(post(REFRESH_URL)
@@ -192,7 +185,7 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 		UUID userId = jdbcTemplate.queryForObject("select id from users where email = ?", UUID.class, email);
 		jdbcTemplate.update("update auth_sessions set revoked_at = ? where user_id = ?",
 				java.sql.Timestamp.from(Instant.now()), userId);
-		// L'UPDATE brut ne passe pas par Hibernate : on détache les entités cachées.
+
 		entityManager.clear();
 
 		mockMvc.perform(post(REFRESH_URL)
@@ -207,9 +200,8 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 		String email = support.newUser();
 		String token = login(email);
 
-		// 1re tentative : 200 (jeton consommé puis remplacé).
 		performRefresh(token, 200);
-		// Les 29 tentatives suivantes réutilisent l'ancien jeton : 401 (compteur 2..30).
+
 		for (int i = 0; i < 29; i++) {
 			mockMvc.perform(post(REFRESH_URL)
 							.contentType(MediaType.APPLICATION_JSON)
@@ -217,7 +209,6 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 					.andExpect(status().isUnauthorized());
 		}
 
-		// 31e appel de la fenêtre : 429.
 		mockMvc.perform(post(REFRESH_URL)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"refreshToken\":\"" + token + "\"}"))
@@ -248,7 +239,6 @@ class AuthRefreshIntegrationTest extends PostgresIntegrationTest {
 		return expectedStatus == 200 ? refreshTokenOf(body) : null;
 	}
 
-	/** Lit un champ de la réponse sans confondre le JSON et le chemin JsonPath. */
 	private static String refreshTokenOf(String body) {
 		return parse(body).read("$.data.refreshToken", String.class);
 	}

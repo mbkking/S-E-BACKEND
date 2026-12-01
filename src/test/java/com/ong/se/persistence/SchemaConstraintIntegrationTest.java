@@ -1,3 +1,4 @@
+// Classe Java SchemaConstraintIntegrationTest du backend S&E.
 package com.ong.se.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;

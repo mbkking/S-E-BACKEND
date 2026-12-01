@@ -1,3 +1,4 @@
+// Classe Java JwtTokenService du backend S&E.
 package com.ong.se.common.security;
 
 import java.time.Clock;
@@ -12,11 +13,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
-/**
- * Émet les access tokens JWT RS256. Le jeton porte uniquement l'identité
- * technique ({@code sub}, {@code sid}, {@code authz_version}) ; les permissions
- * effectives seront résolues côté serveur en E5 (N-06).
- */
 @Service
 public class JwtTokenService {
 

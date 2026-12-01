@@ -1,3 +1,4 @@
+// Classe Java RequestContextFilter du backend S&E.
 package com.ong.se.common.web;
 
 import java.io.IOException;
@@ -15,10 +16,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * Génère un {@code requestId} par requête, accepte un {@code X-Correlation-Id}
- * externe sûr, propage les deux valeurs dans le MDC et les en-têtes de réponse.
- */
 @Component("apiRequestContextFilter")
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestContextFilter extends OncePerRequestFilter {

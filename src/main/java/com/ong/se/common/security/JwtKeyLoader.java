@@ -1,3 +1,4 @@
+// Classe Java JwtKeyLoader du backend S&E.
 package com.ong.se.common.security;
 
 import java.io.IOException;
@@ -18,12 +19,6 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Charge la paire de clés JWT depuis une valeur PEM inline ou un fichier monté
- * hors dépôt. En l'absence de configuration, une paire éphémère peut être
- * générée pour le développement et les tests ; ce mode est interdit en
- * production.
- */
 public final class JwtKeyLoader {
 
 	private static final Logger log = LoggerFactory.getLogger(JwtKeyLoader.class);

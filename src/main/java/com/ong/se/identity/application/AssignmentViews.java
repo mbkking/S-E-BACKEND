@@ -1,3 +1,4 @@
+// Classe Java AssignmentViews du backend S&E.
 package com.ong.se.identity.application;
 
 import java.util.UUID;
@@ -11,11 +12,6 @@ import com.ong.se.reference.domain.Department;
 import com.ong.se.reference.domain.Region;
 import com.ong.se.reference.domain.Village;
 
-/**
- * Projection technique d'une affectation vers {@link AssignmentView} (E6) et
- * extraction d'identifiant pour les comparaisons de périmètre. Aucune règle
- * métier : uniquement la traduction entité → DTO.
- */
 final class AssignmentViews {
 
 	private AssignmentViews() {
@@ -28,7 +24,6 @@ final class AssignmentViews {
 				idOf(assignment.getVillage()), assignment.getAssignedAt());
 	}
 
-	/** @return l'identifiant de l'entité de périmètre, ou {@code null} si absente */
 	static UUID idOf(Object entity) {
 		if (entity == null) {
 			return null;

@@ -1,17 +1,8 @@
+// Classe Java ZoneScope du backend S&E.
 package com.ong.se.common.security;
 
 import java.util.UUID;
 
-/**
- * Cible géographique d'un contrôle de périmètre : exactement un nœud de la
- * hiérarchie {@code regions → departments → communes → villages}
- * (ADR-0003, B-02).
- *
- * @param regionId    identifiant de région si la cible est une région
- * @param departmentId identifiant de département si la cible est un département
- * @param communeId   identifiant de commune si la cible est une commune
- * @param villageId   identifiant de village si la cible est un village
- */
 public record ZoneScope(UUID regionId, UUID departmentId, UUID communeId, UUID villageId) {
 
 	public ZoneScope {

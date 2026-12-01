@@ -1,12 +1,8 @@
+// Classe Java BootstrapProperties du backend S&E.
 package com.ong.se.identity.infrastructure.bootstrap;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/**
- * Configuration du bootstrap initial. Desactive par defaut ; en production,
- * fournir les valeurs par variables d'environnement ou gestionnaire de secrets.
- * Le mot de passe n'est jamais journalise.
- */
 @ConfigurationProperties(prefix = "app.bootstrap")
 public class BootstrapProperties {
 

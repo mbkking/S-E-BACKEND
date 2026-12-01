@@ -1,6 +1,4 @@
--- V10 : journal d audit append-only, correlationne aux requetes.
--- actor_id est une reference logique volontairement sans FK bloquante.
-
+-- Script SQL V10__create_audit_events.sql du socle S&E.
 CREATE TABLE audit_events (
     id              UUID         NOT NULL,
     occurred_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),

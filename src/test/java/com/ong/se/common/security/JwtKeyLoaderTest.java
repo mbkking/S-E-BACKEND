@@ -1,3 +1,4 @@
+// Classe Java JwtKeyLoaderTest du backend S&E.
 package com.ong.se.common.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,10 +17,6 @@ import java.util.Base64;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * E3 — chargement des clés JWT (B-06) : PEM inline, fichier monté hors dépôt,
- * échec explicite en production sans clés. Aucune clé n'est imprimée.
- */
 class JwtKeyLoaderTest {
 
 	@TempDir

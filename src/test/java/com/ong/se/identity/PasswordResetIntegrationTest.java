@@ -1,3 +1,4 @@
+// Classe Java PasswordResetIntegrationTest du backend S&E.
 package com.ong.se.identity;
 
 import static com.jayway.jsonpath.JsonPath.parse;
@@ -45,14 +46,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 
 import jakarta.persistence.EntityManager;
 
-/**
- * E4 — {@code POST /auth/forgot-password} et {@code POST /auth/reset-password}
- * (A-04, A-05, N-01, N-02, N-03) : réponse neutre, jeton haché et livré hors
- * bande, usage unique, expiration, révocation des sessions, rate limiting.
- *
- * <p>Un faux transport email est enregistré en {@code @Primary} : il ne
- * conserve le jeton qu'en mémoire vivante, jamais dans un journal.</p>
- */
 @SpringBootTest(properties = {
 		"app.mail.enabled=true",
 		"app.mail.host=smtp.test.local",
@@ -113,7 +106,7 @@ class PasswordResetIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void forgotPasswordIsNeutralAndDeliversTheTokenOutOfBand() throws Exception {
-		// Compte inconnu : même corps que pour un compte réel.
+
 		String unknown = AuthTestSupport.uniqueEmail();
 		mockMvc.perform(post(FORGOT_URL).contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"" + unknown + "\"}"))
@@ -137,7 +130,7 @@ class PasswordResetIntegrationTest extends PostgresIntegrationTest {
 				"select token_hash from password_reset_tokens where user_id = ?", String.class, userId);
 		String rawToken = mailer.lastTokenFor(email);
 		assertNotNull(rawToken);
-		// Seule l'empreinte est persistée, jamais le jeton en clair.
+
 		assertEquals(tokenHasher.sha256Hex(rawToken), storedHash);
 		assertNull(mailer.lastTokenFor(unknown));
 
@@ -178,7 +171,6 @@ class PasswordResetIntegrationTest extends PostgresIntegrationTest {
 				userId);
 		assertEquals(1, revokedTokens);
 
-		// L'ancien mot de passe est refusé, le nouveau fonctionne.
 		mockMvc.perform(post(LOGIN_URL).contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
 				.andExpect(status().isUnauthorized());
@@ -220,7 +212,6 @@ class PasswordResetIntegrationTest extends PostgresIntegrationTest {
 		String rawToken = forgot(email);
 		UUID userId = jdbcTemplate.queryForObject("select id from users where email = ?", UUID.class, email);
 
-		// V8 impose expires_at > created_at : on décale aussi la création.
 		jdbcTemplate.update("update password_reset_tokens set created_at = ?, expires_at = ? where user_id = ?",
 				java.sql.Timestamp.from(Instant.now().minusSeconds(3600)),
 				java.sql.Timestamp.from(Instant.now().minusSeconds(60)), userId);
@@ -249,7 +240,6 @@ class PasswordResetIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.fieldErrors[0].field").value("newPassword"))
 				.andExpect(jsonPath("$.fieldErrors[0].code").value("PASSWORD_TOO_SHORT"));
 
-		// Le jeton reste utilisable : la politique est vérifiée avant l'engagement.
 		mockMvc.perform(post(RESET_URL).contentType(MediaType.APPLICATION_JSON)
 						.content("{\"token\":\"" + rawToken + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}"))
 				.andExpect(status().isOk());
@@ -290,15 +280,10 @@ class PasswordResetIntegrationTest extends PostgresIntegrationTest {
 		return body;
 	}
 
-	/** Force le flush Hibernate avant toute assertion JDBC brute. */
 	private void flush() {
 		entityManager.flush();
 	}
 
-	/**
-	 * Faux transport email : conserve le jeton en mémoire vivante uniquement,
-	 * jamais dans un journal ni sur le disque.
-	 */
 	static class RecordingMailer implements PasswordResetMailer {
 
 		private final Map<String, String> tokensByEmail = new ConcurrentHashMap<>();

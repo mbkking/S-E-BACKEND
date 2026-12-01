@@ -1,3 +1,4 @@
+// Classe Java SmtpPasswordResetMailer du backend S&E.
 package com.ong.se.identity.infrastructure.mail;
 
 import org.slf4j.Logger;
@@ -6,14 +7,6 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
-/**
- * Envoi SMTP du lien de réinitialisation.
- *
- * <p>Le message contient le jeton (c'est le canal de livraison prévu par le
- * catalogue) mais <strong>aucun</strong> n'est journalisé : seuls le
- * destinataire et le résultat de l'envoi apparaissent en trace. En cas d'échec
- * SMTP, une exception est propagée et l'endpoint répond 503.</p>
- */
 @Component
 public class SmtpPasswordResetMailer implements PasswordResetMailer {
 
@@ -60,7 +53,7 @@ public class SmtpPasswordResetMailer implements PasswordResetMailer {
 				.formatted(properties.getResetBaseUrl(), rawToken));
 
 		sender.send(message);
-		// Aucun destinataire ni jeton en trace : le contexte MDC porte déjà le requestId.
+
 		log.info("Email de réinitialisation envoyé");
 	}
 }

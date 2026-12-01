@@ -1,3 +1,4 @@
+// Classe Java CorsConfig du backend S&E.
 package com.ong.se.common.config;
 
 import java.util.List;

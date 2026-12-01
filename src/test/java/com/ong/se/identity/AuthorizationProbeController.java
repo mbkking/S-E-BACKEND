@@ -1,3 +1,4 @@
+// Classe Java AuthorizationProbeController du backend S&E.
 package com.ong.se.identity;
 
 import java.util.Map;
@@ -16,21 +17,6 @@ import com.ong.se.common.api.ApiResponseFactory;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.security.ScopeGuard;
 
-/**
- * FIXTURE DE TEST E5 — <strong>pas un endpoint de production</strong> : cette
- * classe vit dans les sources de test, n'est donc jamais empaquetée dans le jar
- * livré et n'apparaît dans l'OpenAPI qu'au fil des tests.
- *
- * <p>Sert à éprouver la chaîne complète d'autorisation là où aucun endpoint
- * métier n'existe encore (E6) :</p>
- * <ul>
- * <li>{@code /permission} : contrôle de permission via {@code @PreAuthorize}
- * — 401 sans jeton, 403 sans droit, 200 avec le droit (U-10) ;</li>
- * <li>{@code /organization/{id}} : contrôle de périmètre via
- * {@link ScopeGuard} — 404 hors périmètre avec le même corps que pour une
- * ressource inexistante (B-12, anti-IDOR).</li>
- * </ul>
- */
 @RestController
 @RequestMapping("/api/v1/_probe")
 class AuthorizationProbeController {

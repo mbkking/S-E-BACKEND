@@ -1,3 +1,4 @@
+// Classe Java ProjectRef du backend S&E.
 package com.ong.se.project.domain;
 
 import java.time.Instant;
@@ -16,9 +17,6 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
-/**
- * Ancre de perimetre projet du socle. Aucune API metier n'est exposee en Module 0.
- */
 @Entity
 @Table(name = "projects")
 public class ProjectRef {

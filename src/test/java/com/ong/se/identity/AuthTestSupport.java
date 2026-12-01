@@ -1,3 +1,4 @@
+// Classe Java AuthTestSupport du backend S&E.
 package com.ong.se.identity;
 
 import java.util.UUID;
@@ -13,11 +14,6 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.domain.Organization;
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 
-/**
- * Fixtures d'authentification pour les tests d'intégration : crée une
- * organisation, un compte et, si demandé, une affectation de rôle. Les emails
- * sont uniques par appel afin d'éviter toute interference entre tests.
- */
 public final class AuthTestSupport {
 
 	public static final String PASSWORD = "MotDePasse-Securise-123";
@@ -38,7 +34,6 @@ public final class AuthTestSupport {
 		this.passwordEncoder = passwordEncoder;
 	}
 
-	/** Crée un compte actif avec un mot de passe connu et renvoie son email. */
 	String newUser() {
 		return newUser(true, true);
 	}
@@ -61,10 +56,6 @@ public final class AuthTestSupport {
 		return email;
 	}
 
-	/**
-	 * E5 — crée un compte actif avec le rôle système demandé (sans affectation
-	 * de périmètre supplémentaire) et renvoie l'utilisateur géré.
-	 */
 	public User newUserWithRole(String roleCode) {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		String email = "user-" + suffix + "@example.test";
@@ -81,16 +72,11 @@ public final class AuthTestSupport {
 		return user;
 	}
 
-	/** E6 — crée une organisation unique pour les tests d'administration. */
 	public Organization newOrganization() {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		return organizationRepository.save(new Organization("ORG-" + suffix, "Organisation " + suffix));
 	}
 
-	/**
-	 * E6 — crée un compte actif dans l'organisation donnée ; {@code roleCode}
-	 * {@code null} crée un compte sans aucune affectation (refus par défaut).
-	 */
 	public User newUserInOrganization(Organization organization, String roleCode) {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		String email = "user-" + suffix + "@example.test";
