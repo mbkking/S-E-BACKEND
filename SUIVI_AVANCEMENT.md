@@ -33,8 +33,8 @@
 | E2 | Modèle identité : migrations V2–V14, entités, repositories, seeds, bootstrap admin | `TERMINÉ` | Validé le 2026-11-30 ; commit `836e192`. `mvn verify` vert (43 tests) ; V1–V14 appliquées ; `ddl-auto=validate` ; contraintes, seeds et bootstrap testés. |
 | E3 | Login / JWT / refresh rotatif / rate limit / verrouillage / audit auth | `TESTÉ` | Livré le 2026-12-01 : `mvn verify` vert, **80 tests**, ADR-0009 et `docs/security/JWT_KEYS.md`. En attente de revue pour passage en `TERMINÉ`. |
 | E4 | Cycle de vie session et mot de passe (`logout`, reset, change, `me`) | `TERMINÉ` | Validé le 2026-12-01 ; commit `5ee7036`. `mvnw verify` vert (**108 tests**), ADR-0010 et ADR-0011, OpenAPI N-09 verrouillé par test. |
-| E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `TESTÉ` | Livré le 2026-12-01 ; `mvnw test` vert (**129 tests**), ADR-0012. Revue en attente. |
-| E6 | Administration utilisateurs / rôles / permissions / affectations | `À FAIRE` | Dépend de E5. |
+| E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `TERMINÉ` | Validé le 2026-12-01 ; commit `cdef99f`. `mvnw verify` vert (**129 tests**), ADR-0012. |
+| E6 | Administration utilisateurs / rôles / permissions / affectations | `À FAIRE` | Dépend de E5 — **ouvert le 2026-12-01** (validation E5). |
 | E7 | Audit : consultation, filtres, immuabilité, minimisation | `À FAIRE` | Dépend de E2/E6. |
 | E8 | Durcissement et recette du socle | `À FAIRE` | Dépend de E3–E7. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
@@ -267,7 +267,7 @@ Contrat appliqué d'après NFR-SEC-02 (RBAC + périmètre à chaque requête, re
 | `ZoneScopeTest` (2) | usines à niveau unique, 0 ou plusieurs niveaux rejetés à la construction. |
 | Revue diff | Aucun secret, aucun endpoint de production ajouté, sonde uniquement dans `src/test`. |
 
-**Points à confirmer en revue (À VALIDER) :**
+**Points à confirmer en revue (À VALIDER) :** *arbitrés par la validation utilisateur de E5 le 2026-12-01 — les règles ci-dessus font foi, réouverture seulement en cas de contestation métier.*
 
 - **Couverture du projet** par une affectation organisation large (ADR-0003 laissait l'ambiguïté) : choisi « oui, tous les projets de l'organisation ».
 - **Couverture de zone** : couverture hiérarchique descendant seulement (une affectation commune ne couvre pas son département) — hypothèse à confirmer avec le métier.
@@ -399,7 +399,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | Risque / point | Impact | Action |
 |---|---|---|
 | Décisions B-01 à B-14 | **Levé** : validées le 2026-11-30 ; B-06 appliquée en E3 (RS256, clés hors dépôt, `kid`, rotation documentée) ; **B-12 (403/404) appliquée en E5** (`ScopeGuard` 404 masqué, `@PreAuthorize` 403). | B-10 (dernier admin) reste à appliquer en E6. |
-| Dépôt Git | **Levé** : E0, E1, E2, E4 commités et validés ; E3 commité (`3ba7730`) mais en attente de revue. | Maintenir la règle « même commit » code + suivi. |
+| Dépôt Git | **Levé** : E0, E1, E2, E4, E5 commités et validés ; E3 commité (`3ba7730`) mais en attente de revue. | Maintenir la règle « même commit » code + suivi. |
 | Matrice de permissions non signée | Les seeds V12/V13 sont en place mais les droits ambigus restent non accordés par défaut (`DIR`/`audit:read`, `BAIL`/`project:read_metadata`). | Validation métier/sécurité avant E8 ; toute évolution par migration V15+. |
 | Bootstrap admin | Compte initial sans mot de passe par défaut : dépend de `BOOTSTRAP_*`. | Fournir les variables via secrets d'environnement, exécuter une fois, changer le mot de passe. |
 | Compatibilité Spring Boot 4.2.0 / Springdoc 3.2.1 / Jackson 3 / Security 7 | **Levé en E1/E2** : démarrage réel, mapping JPA et tests verts. | Surveiller les montées de version mineures. |
@@ -417,8 +417,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | `deviceInfo.label` non persisté | Champ accepté par le contrat mais sans effet | Report E9 (gestion des appareils) — **À CONFIRMER**. |
 | Empreinte SHA-256 sur le refresh token | Choix moins « prudent » qu'Argon2 aux yeux d'un lecteur | Justification dans `TokenHasher` + ADR-0004 ; **À VALIDER** en revue sécurité. |
 | RBAC non encore actif sur endpoints protégés | Les jetons sont émis mais aucune règle de droit n'est encore appliquée aux ressources | **Levé en E5** : permissions en autorités + `ScopeGuard` + refus par défaut, exercés par la sonde de test ; application aux endpoints d'E6/E7. |
-| Sémantique des périmètres (ADR-0012) | Couverture projet (organisation large ⇒ tous les projets) et zone (hiérarchie descendant) sont des hypothèses structurantes, isolées dans `PerimeterScopeGuard` | **À VALIDER** avec le métier en revue E5 ; évolution localisée à une seule classe. |
-| Récupération après `authz_version` périmé | Les anciens jetons deviennent 401 jusqu'au refresh — habitude client à confirmer | **À VALIDER** en revue E6 (les endpoints d'administration provoquent ces incrémentements). |
+| Sémantique des périmètres (ADR-0012) | Couverture projet (organisation large ⇒ tous les projets) et zone (hiérarchie descendant) sont des hypothèses structurantes, isolées dans `PerimeterScopeGuard` | **Levé** : arbitrés par la validation E5 du 2026-12-01 ; réouvrir seulement si le métier conteste (évolution localisée à une seule classe). |
+| Récupération après `authz_version` périmé | Les anciens jetons deviennent 401 jusqu'au refresh — habitude client à confirmer | **Levé** : 401-stale accepté avec la validation E5 ; à rappeler aux clients d'E6. |
 | Contrat `invalidate()` sur les écritures d'autorisation | Une écriture d'`authz_version` sans invalidation laisse l'ancien instantané jusqu'au TTL (30 s) | Appel obligatoire dans E6 (affectations, activation) ; TTL `AUTH_AUTHZ_CACHE_TTL` en filet de sécurité — **à vérifier en revue E6**. |
 | Sonde d'autorisation (`_probe`) en sources de test | Contexte Spring dédié (tests légèrement plus lent) ; si elle migrait en `src/main`, elle exposerait un endpoint non documenté | Squelette de test uniquement, jamais empaqueté dans le jar ; revue du diff à chaque commit. |
 | Lecture des référentiels géographiques | Contrat §6 prévu en E5 mais non livré (lot centré autorisation) | **À ARBITRER** : E6 ou lot dédié — aucune écriture/import (X-02 HORS LOT). |
@@ -427,13 +427,12 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **E2 accepté le 2026-11-30 ; E4 validé le 2026-12-01** (`5ee7036`, 108 tests verts). **E3** reste `TESTÉ` : revue en attente.
-2. **Revue E5 (ouvert) :** revue du diff, validation des 4 points À VALIDER (couverture projet, couverture zone, 401-stale/refresh, `invalidate()`), arbitrage lecture des référentiels.
-3. **Revue E3 résiduelle :** SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`, `docs/security/JWT_KEYS.md`.
-4. **E6 (ouvert) :** administration utilisateurs/rôles/permissions/affectations, `PATCH /auth/me` repris en E6, dernier admin B-10, appel de `invalidate()` à toute écriture d'`authz_version`, application de `@PreAuthorize` + `ScopeGuard` aux endpoints (aucune sonde en production).
-5. **E7 :** audit consultable. **E9 :** A-12 (sessions).
-6. **E8 :** durcissement et recette (HIBP éventuel, SMTP de recette), validation métier de la matrice de permissions.
-7. **Ne pas démarrer** M1–M10 avant validation du socle (E8).
+1. **E2 accepté le 2026-11-30 ; E4 validé le 2026-12-01** (`5ee7036`, 108 tests) ; **E5 validé le 2026-12-01** (`cdef99f`, 129 tests). **E3** reste `TESTÉ` : revue en attente.
+2. **E5 accepté le 2026-12-01** (`cdef99f`, 129 tests verts) ; les points À VALIDER d'E5 (couverture projet/zone, 401-stale, `invalidate()`) sont arbitrés par cette validation — réouverrir uniquement si le métier conteste. **Revue E3 résiduelle :** SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`, `docs/security/JWT_KEYS.md`.
+3. **E6 (ouvert) :** administration utilisateurs/rôles/permissions/affectations, `PATCH /auth/me` repris en E6, dernier admin B-10, appel de `invalidate()` à toute écriture d'`authz_version`, application de `@PreAuthorize` + `ScopeGuard` aux endpoints (aucune sonde en production), arbitrage lecture des référentiels géographiques.
+4. **E7 :** audit consultable. **E9 :** A-12 (sessions).
+5. **E8 :** durcissement et recette (HIBP éventuel, SMTP de recette), validation métier de la matrice de permissions.
+6. **Ne pas démarrer** M1–M10 avant validation du socle (E8).
 
 ---
 
@@ -450,3 +449,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-01 | E4 | Cycle de vie session et mot de passe : `POST /auth/logout` (A-03, idempotent, révoque session + refresh tokens, audit `AUTH_LOGOUT`) ; `POST /auth/forgot-password` (A-04, réponse neutre identique connu/inconnu, jeton 32 octets haché SHA-256 usage unique 30 min, rate limit email+IP, **503 avant toute lecture sans canal SMTP**, échec d'envoi = 200 neutre + audit `MAIL_SEND_FAILED`) ; `POST /auth/reset-password` (A-05, `401 INVALID_RESET_TOKEN`, politique avant consommation, révoque **toutes** les sessions — N-03) ; `POST /auth/change-password` (A-06, ancien mot de passe exigé, révoque les **autres** sessions en gardant la courante — N-03) ; `GET /auth/me` (A-07, profil + rôles avec périmètre + permissions, aucun secret) ; politique N-01 (`PasswordPolicy` : 12 car. min, 200 max, pas de composition, déni-liste embarquée `security/password-denylist.txt`) ; port mail `PasswordResetMailer`/`SmtpPasswordResetMailer` + `app.mail.*` + `.env.example` ; `ClientInfo` factorisé ; OpenAPI N-09 (`@Tag`/`@Operation`/`@ApiResponses` sur les 7 endpoints auth) avec sécurité **opération par opération** (`OpenApiCustomizer`, `bearerAuth` sur les protégés, `"security": []` sur les publics) ; ADR-0010 et ADR-0011 ; **28 tests E4** ajoutés → `mvnw verify` **108 tests verts**. `PATCH /auth/me` → E6, A-12 → E9, HIBP → E8. | Agent |
 | 2026-12-01 | E4 | **Validation utilisateur de E4.** E5 autorisé (RBAC + périmètres). | Utilisateur |
 | 2026-12-01 | E5 | RBAC effectif et périmètres : ports `PermissionEvaluator`/`ScopeGuard`/`AuthorizationSnapshot`/`ZoneScope` dans `common.security`, implémentations `UserAuthorizationService` (cache TTL `app.auth.authz-cache-ttl` 30 s, borné 10 000 entrées, invalidation `invalidate()`) et `PerimeterScopeGuard` (organisation/projet/zone, couverture hiérarchique, 404 « Ressource introuvable. » identique hors périmètre/inconnu — B-12 anti-énumération) dans `identity.application` ; requête JPQL d'union des permissions (`findPermissionCodesByUserId`) ; le filtre JWT pose les permissions comme `GrantedAuthority` et refuse un jeton à `authz_version` périmé ou un compte inconnu/désactivé (401, récupération par refresh) ; refus par défaut : sans permission 403, sans périmètre 404 ; method security `@PreAuthorize` éprouvé ; **sonde de test** `AuthorizationProbeController` en `src/test` uniquement (aucun endpoint métier inventé) ; ADR-0012 ; **21 tests E5** ajoutés → `mvnw verify` **129 tests verts** (jar empaqueté) (10 enforcement MockMvc, 3 périmètres, 3 invariants RBAC, 2 `ZoneScope`, +3 filtre) ; hors lot : lecture des référentiels géographiques (§6) non livrée — à arbitrer. | Agent |
+| 2026-12-01 | E5 | **Validation utilisateur de E5.** E6 ouvert (administration utilisateurs/roles/permissions/affectations). | Utilisateur |
