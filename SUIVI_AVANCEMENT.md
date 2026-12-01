@@ -35,7 +35,7 @@
 | E4 | Cycle de vie session et mot de passe (`logout`, reset, change, `me`) | `TERMINÉ` | Validé le 2026-12-01 ; commit `5ee7036`. `mvnw verify` vert (**108 tests**), ADR-0010 et ADR-0011, OpenAPI N-09 verrouillé par test. |
 | E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `TERMINÉ` | Validé le 2026-12-01 ; commit `cdef99f`. `mvnw verify` vert (**129 tests**), ADR-0012. |
 | E6 | Administration utilisateurs / rôles / permissions / affectations | `TERMINÉ` | Validé le 2026-12-01 ; commit `d13330b`. `mvnw verify` vert (**176 tests**), ADR-0013, 15 endpoints livrés. |
-| E7 | Audit : consultation, filtres, immuabilité, minimisation | `TESTÉ` | Livré le 2026-12-01 : `GET /api/v1/audit`, `GET /api/v1/audit/{eventId}`, filtres/pagination RBAC `audit:read`, ADR-0014. `mvnw verify` vert. En attente de validation utilisateur pour passage en `TERMINÉ`. |
+| E7 | Audit : consultation, filtres, immuabilité, minimisation | `TERMINÉ` | Validé le 2026-12-01 ; commit `54c2b66`. `mvnw verify` vert (**184 tests**), ADR-0014. |
 | E8 | Durcissement et recette du socle | `À FAIRE` | Dépend de E3–E7. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
@@ -499,7 +499,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 1. **E2 accepté le 2026-11-30 ; E4 validé le 2026-12-01** (`5ee7036`, 108 tests) ; **E5 validé le 2026-12-01** (`cdef99f`, 129 tests). **E3** reste `TESTÉ` : revue en attente.
 2. **E5 accepté le 2026-12-01** (`cdef99f`, 129 tests verts) ; les points À VALIDER d'E5 (couverture projet/zone, 401-stale, `invalidate()`) sont arbitrés par cette validation — réouverrir uniquement si le métier conteste. **Revue E3 résiduelle :** SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`, `docs/security/JWT_KEYS.md`.
 3. **E6 validé le 2026-12-01** (`feat(e6): administration utilisateurs roles permissions affectations`, commit `d13330b`, 176 tests, ADR-0013) : administration utilisateurs/rôles/permissions/affectations (15 endpoints), dernier admin B-10, appel de `invalidate()` à toute écriture d'`authz_version`, application de `@PreAuthorize` + `ScopeGuard` (aucune sonde en production), arbitrage lecture des référentiels géographiques non tranché (E6/E7). `PATCH /auth/me` reste reporté (E7/E9).
-4. **E7 livré le 2026-12-01** (`GET /api/v1/audit`, `GET /api/v1/audit/{eventId}`, filtres/pagination, RBAC `audit:read`, ADR-0014) — `mvnw verify` vert (**184 tests**). En attente de validation utilisateur pour passage en `TERMINÉ` puis ouverture E8. **E9 :** A-12 (sessions) reste hors lot.
+4. **E7 validé le 2026-12-01** (commit `54c2b66`, 184 tests verts, ADR-0014) : consultation audit lecture seule, filtres/pagination, RBAC `audit:read`. **E8 autorisé à démarrer** (durcissement et recette du socle). **E9 :** A-12 (sessions) reste hors lot.
 5. **E8 :** durcissement et recette (HIBP éventuel, SMTP de recette), validation métier de la matrice de permissions.
 6. **Ne pas démarrer** M1–M10 avant validation du socle (E8).
 
@@ -522,3 +522,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-01 | E6 | Livraison lot E6 : 15 endpoints d'administration (utilisateurs, rôles, permissions, affectations) — création temporaire mot de passe serveur (B-04), PATCH profil strict (B-08), cycle de vie idempotent (B-10), rôles système protégés, replace atomique permissions (B-07), dernier admin B-10 avec audit FAILURE (REQUIRES_NEW), catalogue permissions (U-08), suppression affectation (N-08), OpenAPI N-09 (15 opérations, bearerAuth, exemples), ADR-0013 ; `mvnw verify` **176 tests** verts. | Agent |
 | 2026-12-01 | E6 | **Validation utilisateur de E6.** E7 autorisé. | Utilisateur |
 | 2026-12-01 | E7 | Consultation du journal d'audit : `GET /api/v1/audit` (filtres `actorId/action/entityType/outcome/from/to`, pagination, tri liste blanche `occurredAt,action,entityType,outcome`, défaut `occurredAt,desc`) et `GET /api/v1/audit/{eventId}` (404 si inconnu) ; RBAC `audit:read` ; DTO `AuditEventView` (minimisation D-05, aucun secret/PII ajouté) ; aucune écriture exposée (append-only V11 + `AuditService` MANDATORY) ; OpenAPI N-09 (résumé/params/codes/exemples, bearerAuth par défaut) ; ADR-0014. `mvnw verify` **184 tests** verts. | Agent |
+| 2026-12-01 | E7 | **Validation utilisateur de E7.** E8 autorisé. | Utilisateur |
