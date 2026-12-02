@@ -111,6 +111,18 @@ class LogframeIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
 	}
 
+	@Test
+	void exportPdfStubAndValidation() throws Exception {
+		String create = mockMvc.perform(post("/api/v1/projects/" + project.getId() + "/logframes")
+				.header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String lfId = JsonPath.parse(create).read("$.data.id", String.class);
+		mockMvc.perform(get("/api/v1/logframes/" + lfId + "/export").param("format","pdf").header("Authorization","Bearer "+token))
+				.andExpect(status().isBadRequest());
+		mockMvc.perform(post("/api/v1/logframes/" + lfId + "/validate").header("Authorization","Bearer "+token))
+				.andExpect(status().isBadRequest());
+	}
+
 	private String login(String email) throws Exception {
 		String body = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\""+email+"\",\"password\":\""+AuthTestSupport.PASSWORD+"\"}"))
