@@ -1,6 +1,9 @@
 // Entite JPA ProjectHistory du module M1 Projets et programmes.
 package com.ong.se.project.domain;
 import java.time.Instant; import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import com.ong.se.identity.domain.User;
 import jakarta.persistence.*;
 @Entity @Table(name = "project_history")
@@ -12,7 +15,7 @@ public class ProjectHistory {
  @Column(name = "status_to", length = 30) private String statusTo;
  @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "actor_id") private User actor;
  @Column(columnDefinition = "TEXT") private String comment;
- @Column(columnDefinition = "jsonb") private String payload;
+ @JdbcTypeCode(SqlTypes.JSON) @Column(columnDefinition = "jsonb") private String payload;
  @Column(name = "occurred_at", nullable = false) private Instant occurredAt;
  protected ProjectHistory() {}
  public ProjectHistory(ProjectRef project, String action) { this.project = project; this.action = action; }

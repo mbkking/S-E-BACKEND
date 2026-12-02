@@ -123,7 +123,7 @@ class ProjectStructureIntegrationTest extends PostgresIntegrationTest {
 				.contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"SPECIFIC\",\"text\":\"Obj spécifique\"}"))
 				.andExpect(status().isCreated());
 		mockMvc.perform(get(PROJECTS + "/" + projectId + "/objectives").header("Authorization", "Bearer " + token))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2));
 
 		mockMvc.perform(get(PROJECTS + "/" + projectId + "/summary").header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())

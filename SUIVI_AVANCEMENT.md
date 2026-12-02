@@ -40,9 +40,9 @@
 | E8 | Durcissement et recette du socle | `TESTÉ` | Livrables locaux E8 fournis (inventaire, JaCoCo, ASVS/API Top 10, matrice permissions brouillon, runbook backup/restore, garde-fou surefire, référentiels géo read-only). Résidus acceptés par validation utilisateur 2026-12-01 : scan CVE CI, preuve backup/restore, perf smoke, validation matrice métier/sécurité, stabilisation verify complet CI, arbitrages §9. |
 | M1-E0 | Cadrage Projets et programmes | `TESTÉ` | Branche `m1-projets-et-programmes` ; cadrage + ADR-0015 Option A validés par utilisateur 2026-12-02 ; V02-V08 arbitrés par défaut catalogue/CDC. |
 | M1-E1 | M1 migrations/entités/permissions socle projet | `TERMINÉ` | Extension additive `projects` V3, tables M1, permissions `project:*`, seeds rôles ; compile OK. |
-| M1-E2 | CRUD projet + workflow statut + historique | `LIVRÉ` | Endpoints M1 projet (list/create/get/patch/history/submit/approve/suspend/resume/close), audit, RBAC/périmètre, tests intégration écrits ; compile OK ; exécution tests bloquée env (Docker/Testcontainers indisponible). |
-| M1-E3 | Structure projet (zones, équipe, composantes, activités, calendrier, objectifs, summary) | `LIVRÉ` | Endpoints M1 structure livrés ; compile OK ; tests intégration à exécuter sous Docker. |
-| M1-E4 | Durcissement, tests E3, OpenAPI baseline, recette | `LIVRÉ` | `ProjectStructureIntegrationTest` ajouté ; compile/test-compile OK ; recette `docs/recette/M1_RECETTE_INVENTAIRE.md` ; exécution IT bloquée (Docker indisponible). |
+| M1-E2 | CRUD projet + workflow statut + historique | `TESTÉ` | Endpoints M1 projet livrés ; `ProjectIntegrationTest` 4/4 PASS sous Docker (2026-12-02). |
+| M1-E3 | Structure projet (zones, équipe, composantes, activités, calendrier, objectifs, summary) | `TESTÉ` | Endpoints M1 structure livrés ; `ProjectStructureIntegrationTest` 1/1 PASS sous Docker (2026-12-02). |
+| M1-E4 | Durcissement, tests E3, OpenAPI baseline, recette | `TESTÉ` | `ProjectStructureIntegrationTest` ajouté ; recette `docs/recette/M1_RECETTE_INVENTAIRE.md` ; IT M1 exécutées avec Docker le 2026-12-02. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 
