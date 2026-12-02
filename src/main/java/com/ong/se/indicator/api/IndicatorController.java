@@ -1,0 +1,53 @@
+// Controleur REST M3 : indicateurs.
+package com.ong.se.indicator.api;
+import java.net.URI; import java.time.LocalDate; import java.util.*; import java.util.stream.Collectors;
+import org.springframework.data.domain.*; import org.springframework.format.annotation.DateTimeFormat; import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize; import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated; import org.springframework.web.bind.annotation.*;
+import com.ong.se.common.api.*; import com.ong.se.common.security.AuthenticatedUser; import com.ong.se.common.web.ClientInfo;
+import com.ong.se.indicator.api.dto.*; import com.ong.se.indicator.application.IndicatorService;
+import io.swagger.v3.oas.annotations.Operation; import io.swagger.v3.oas.annotations.tags.Tag; import jakarta.servlet.http.HttpServletRequest; import jakarta.validation.Valid;
+@RestController @RequestMapping("/api/v1/indicators") @Validated @Tag(name="Indicateurs")
+public class IndicatorController {
+ private final IndicatorService service; private final PageRequestFactory pageRequestFactory; private final ApiResponseFactory responseFactory;
+ public IndicatorController(IndicatorService service, PageRequestFactory pageRequestFactory, ApiResponseFactory responseFactory){ this.service=service; this.pageRequestFactory=pageRequestFactory; this.responseFactory=responseFactory; }
+ @GetMapping @PreAuthorize("hasAuthority('indicator:read')") @Operation(summary="Lister indicateurs")
+ public ResponseEntity<ApiResponse<PageResponse<IndicatorListItem>>> list(@RequestParam(required=false) String q, @RequestParam(required=false) String level, @RequestParam(required=false) UUID projectId, @RequestParam(required=false) String unit, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal){
+  Pageable pageable = pageRequestFactory.create(page,size,sort==null?List.of():List.of(sort), IndicatorService.SORT_WHITELIST);
+  Page<IndicatorListItem> result = service.list(principal,q,level,projectId,unit,pageable);
+  return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
+ }
+ @PostMapping @PreAuthorize("hasAuthority('indicator:create')") @Operation(summary="Créer indicateur")
+ public ResponseEntity<ApiResponse<IndicatorView>> create(@Valid @RequestBody CreateIndicatorRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ IndicatorView created=service.create(principal,request,ClientInfo.ip(http),ClientInfo.userAgent(http)); return ResponseEntity.created(URI.create("/api/v1/indicators/"+created.id())).body(responseFactory.ok(created)); }
+ @GetMapping("/{indicatorId}") @PreAuthorize("hasAuthority('indicator:read')") @Operation(summary="Détail indicateur")
+ public ResponseEntity<ApiResponse<IndicatorView>> get(@PathVariable UUID indicatorId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.get(principal,indicatorId))); }
+ @PatchMapping("/{indicatorId}") @PreAuthorize("hasAuthority('indicator:update')") @Operation(summary="Modifier indicateur")
+ public ResponseEntity<ApiResponse<IndicatorView>> update(@PathVariable UUID indicatorId, @Valid @RequestBody UpdateIndicatorRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ return ResponseEntity.ok(responseFactory.ok(service.update(principal,indicatorId,request,ClientInfo.ip(http),ClientInfo.userAgent(http)))); }
+ @GetMapping("/{indicatorId}/targets") @PreAuthorize("hasAuthority('indicator:read')") @Operation(summary="Lister cibles")
+ public ResponseEntity<ApiResponse<List<TargetView>>> listTargets(@PathVariable UUID indicatorId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.listTargets(principal,indicatorId))); }
+ @PostMapping("/{indicatorId}/targets") @PreAuthorize("hasAuthority('indicator:manage_targets')") @Operation(summary="Créer cible")
+ public ResponseEntity<ApiResponse<TargetView>> createTarget(@PathVariable UUID indicatorId, @Valid @RequestBody CreateTargetRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ TargetView created=service.createTarget(principal,indicatorId,request,ClientInfo.ip(http),ClientInfo.userAgent(http)); return ResponseEntity.created(URI.create("/api/v1/targets/"+created.id())).body(responseFactory.ok(created)); }
+ @GetMapping("/{indicatorId}/disaggregations") @PreAuthorize("hasAuthority('indicator:read')") @Operation(summary="Lister désagrégations")
+ public ResponseEntity<ApiResponse<List<DisaggregationView>>> listDisaggregations(@PathVariable UUID indicatorId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.listDisaggregations(principal,indicatorId))); }
+ @PostMapping("/{indicatorId}/disaggregations") @PreAuthorize("hasAuthority('indicator:manage_disaggregations')") @Operation(summary="Ajouter désagrégation")
+ public ResponseEntity<ApiResponse<DisaggregationView>> addDisaggregation(@PathVariable UUID indicatorId, @Valid @RequestBody CreateDisaggregationRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ return ResponseEntity.ok(responseFactory.ok(service.addDisaggregation(principal,indicatorId,request,ClientInfo.ip(http),ClientInfo.userAgent(http)))); }
+ @PostMapping("/{indicatorId}/realisations") @PreAuthorize("hasAuthority('indicator:create_realisation')") @Operation(summary="Créer réalisation")
+ public ResponseEntity<ApiResponse<RealisationView>> createRealisation(@PathVariable UUID indicatorId, @Valid @RequestBody CreateRealisationRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ RealisationView created=service.createRealisation(principal,indicatorId,request,ClientInfo.ip(http),ClientInfo.userAgent(http)); return ResponseEntity.created(URI.create("/api/v1/realisations/"+created.id())).body(responseFactory.ok(created)); }
+ @GetMapping("/{indicatorId}/realisations") @PreAuthorize("hasAuthority('indicator:read')") @Operation(summary="Lister réalisations")
+ public ResponseEntity<ApiResponse<PageResponse<RealisationView>>> listRealisations(@PathVariable UUID indicatorId, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal){
+  Pageable pageable = pageRequestFactory.create(page,size,sort==null?List.of():List.of(sort), com.ong.se.common.web.SortWhitelist.of("createdAt","periodStart","status").withDefault("createdAt", org.springframework.data.domain.Sort.Direction.DESC));
+  Page<RealisationView> result = service.listRealisations(principal,indicatorId,pageable); return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
+ }
+ @PostMapping("/{indicatorId}/recalculate") @PreAuthorize("hasAuthority('indicator:recalculate')") @Operation(summary="Recalculer performance")
+ public ResponseEntity<ApiResponse<PerformanceView>> recalculate(@PathVariable UUID indicatorId, @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate periodStart, @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate periodEnd, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ return ResponseEntity.ok(responseFactory.ok(service.recalculate(principal,indicatorId,periodStart,periodEnd,ClientInfo.ip(http),ClientInfo.userAgent(http)))); }
+ @GetMapping("/{indicatorId}/performance") @PreAuthorize("hasAuthority('indicator:read')") @Operation(summary="Performance indicateur")
+ public ResponseEntity<ApiResponse<PerformanceView>> performance(@PathVariable UUID indicatorId, @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate periodStart, @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate periodEnd, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.performance(principal,indicatorId,periodStart,periodEnd))); }
+ @GetMapping("/{indicatorId}/history") @PreAuthorize("hasAuthority('indicator:read')") @Operation(summary="Historique indicateur")
+ public ResponseEntity<ApiResponse<List<Map<String,Object>>>> history(@PathVariable UUID indicatorId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.history(principal,indicatorId))); }
+ @GetMapping("/{indicatorId}/export") @PreAuthorize("hasAuthority('indicator:export')") @Operation(summary="Exporter indicateur")
+ public ResponseEntity<ApiResponse<Object>> export(@PathVariable UUID indicatorId, @RequestParam(defaultValue="json") String format, @AuthenticationPrincipal AuthenticatedUser principal){
+  if(!"json".equalsIgnoreCase(format)) throw new com.ong.se.common.error.ApiException(com.ong.se.common.error.ErrorCode.BAD_REQUEST, "Export csv/xlsx/pdf non implémenté dans ce lot; utiliser format=json.");
+  return ResponseEntity.ok(responseFactory.ok(service.get(principal,indicatorId)));
+ }
+ private static String sortString(Pageable pageable){ return pageable.getSort().stream().map(o->o.getProperty()+","+o.getDirection().name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(",")); }
+}
