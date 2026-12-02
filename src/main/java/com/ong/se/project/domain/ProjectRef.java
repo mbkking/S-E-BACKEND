@@ -1,13 +1,18 @@
 // Classe Java ProjectRef du backend S&E.
 package com.ong.se.project.domain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
+import com.ong.se.identity.domain.User;
 import com.ong.se.organization.domain.Organization;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -33,6 +38,54 @@ public class ProjectRef {
 
 	@Column(nullable = false, length = 200)
 	private String name;
+
+	@Column(columnDefinition = "TEXT")
+	private String description;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "donor_id")
+	private Donor donor;
+
+	@Column(name = "budget_amount", precision = 19, scale = 2)
+	private BigDecimal budgetAmount;
+
+	@Column(length = 3)
+	private String currency;
+
+	@Column(name = "start_date")
+	private LocalDate startDate;
+
+	@Column(name = "end_date")
+	private LocalDate endDate;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 30)
+	private ProjectStatus status = ProjectStatus.EN_PREPARATION;
+
+	@Column(name = "direct_households_target")
+	private Integer directHouseholdsTarget;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "manager_user_id")
+	private User manager;
+
+	@Column(name = "submitted_at")
+	private Instant submittedAt;
+
+	@Column(name = "approved_at")
+	private Instant approvedAt;
+
+	@Column(name = "suspended_at")
+	private Instant suspendedAt;
+
+	@Column(name = "closed_at")
+	private Instant closedAt;
+
+	@Column(name = "suspension_reason", columnDefinition = "TEXT")
+	private String suspensionReason;
+
+	@Column(name = "closure_note", columnDefinition = "TEXT")
+	private String closureNote;
 
 	@Column(nullable = false)
 	private boolean active = true;
@@ -68,6 +121,9 @@ public class ProjectRef {
 		if (updatedAt == null) {
 			updatedAt = createdAt;
 		}
+		if (status == null) {
+			status = ProjectStatus.EN_PREPARATION;
+		}
 	}
 
 	@PreUpdate
@@ -75,51 +131,46 @@ public class ProjectRef {
 		updatedAt = Instant.now();
 	}
 
-	public UUID getId() {
-		return id;
-	}
-
-	public Organization getOrganization() {
-		return organization;
-	}
-
-	public void setOrganization(Organization organization) {
-		this.organization = organization;
-	}
-
-	public String getCode() {
-		return code;
-	}
-
-	public void setCode(String code) {
-		this.code = code;
-	}
-
-	public String getName() {
-		return name;
-	}
-
-	public void setName(String name) {
-		this.name = name;
-	}
-
-	public boolean isActive() {
-		return active;
-	}
-
-	public void setActive(boolean active) {
-		this.active = active;
-	}
-
-	public Instant getCreatedAt() {
-		return createdAt;
-	}
-
-	public Instant getUpdatedAt() {
-		return updatedAt;
-	}
-
-	public long getVersion() {
-		return version;
-	}
+	public UUID getId() { return id; }
+	public Organization getOrganization() { return organization; }
+	public void setOrganization(Organization organization) { this.organization = organization; }
+	public String getCode() { return code; }
+	public void setCode(String code) { this.code = code; }
+	public String getName() { return name; }
+	public void setName(String name) { this.name = name; }
+	public String getDescription() { return description; }
+	public void setDescription(String description) { this.description = description; }
+	public Donor getDonor() { return donor; }
+	public void setDonor(Donor donor) { this.donor = donor; }
+	public BigDecimal getBudgetAmount() { return budgetAmount; }
+	public void setBudgetAmount(BigDecimal budgetAmount) { this.budgetAmount = budgetAmount; }
+	public String getCurrency() { return currency; }
+	public void setCurrency(String currency) { this.currency = currency; }
+	public LocalDate getStartDate() { return startDate; }
+	public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+	public LocalDate getEndDate() { return endDate; }
+	public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
+	public ProjectStatus getStatus() { return status; }
+	public void setStatus(ProjectStatus status) { this.status = status; }
+	public Integer getDirectHouseholdsTarget() { return directHouseholdsTarget; }
+	public void setDirectHouseholdsTarget(Integer directHouseholdsTarget) { this.directHouseholdsTarget = directHouseholdsTarget; }
+	public User getManager() { return manager; }
+	public void setManager(User manager) { this.manager = manager; }
+	public Instant getSubmittedAt() { return submittedAt; }
+	public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
+	public Instant getApprovedAt() { return approvedAt; }
+	public void setApprovedAt(Instant approvedAt) { this.approvedAt = approvedAt; }
+	public Instant getSuspendedAt() { return suspendedAt; }
+	public void setSuspendedAt(Instant suspendedAt) { this.suspendedAt = suspendedAt; }
+	public Instant getClosedAt() { return closedAt; }
+	public void setClosedAt(Instant closedAt) { this.closedAt = closedAt; }
+	public String getSuspensionReason() { return suspensionReason; }
+	public void setSuspensionReason(String suspensionReason) { this.suspensionReason = suspensionReason; }
+	public String getClosureNote() { return closureNote; }
+	public void setClosureNote(String closureNote) { this.closureNote = closureNote; }
+	public boolean isActive() { return active; }
+	public void setActive(boolean active) { this.active = active; }
+	public Instant getCreatedAt() { return createdAt; }
+	public Instant getUpdatedAt() { return updatedAt; }
+	public long getVersion() { return version; }
 }

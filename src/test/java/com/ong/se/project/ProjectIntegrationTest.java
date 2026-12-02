@@ -1,0 +1,162 @@
+// Test d'integration M1 Projets et programmes : CRUD projet, workflow et controles.
+package com.ong.se.project;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.jayway.jsonpath.JsonPath;
+import com.ong.se.identity.AuthTestSupport;
+import com.ong.se.identity.infrastructure.persistence.RoleRepository;
+import com.ong.se.identity.infrastructure.persistence.UserRepository;
+import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
+import com.ong.se.organization.domain.Organization;
+import com.ong.se.organization.infrastructure.OrganizationRepository;
+import com.ong.se.project.domain.Donor;
+import com.ong.se.project.infrastructure.DonorRepository;
+import com.ong.se.support.PostgresIntegrationTest;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class ProjectIntegrationTest extends PostgresIntegrationTest {
+
+	private static final String PROJECTS = "/api/v1/projects";
+
+	@Autowired
+	private MockMvc mockMvc;
+	@Autowired
+	private OrganizationRepository organizationRepository;
+	@Autowired
+	private UserRepository userRepository;
+	@Autowired
+	private RoleRepository roleRepository;
+	@Autowired
+	private UserRoleAssignmentRepository assignmentRepository;
+	@Autowired
+	private PasswordEncoder passwordEncoder;
+	@Autowired
+	private DonorRepository donorRepository;
+
+	private AuthTestSupport support;
+	private String adminToken;
+	private Organization org;
+	private Donor donor;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+		var admin = support.newUserWithRole("ADMIN");
+		org = admin.getOrganization();
+		adminToken = login(admin.getEmail());
+		donor = donorRepository.save(new Donor(org, "DON-" + UUID.randomUUID().toString().substring(0, 6), "Bailleur Test"));
+	}
+
+	@Test
+	void createGetListUpdateProject() throws Exception {
+		String body = """
+				{"code":"PRJ-001","name":"Projet 1","description":"Desc","donorId":"%s","budget":1000.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-12-31","directHouseholdsTarget":10,"objectives":[{"type":"GENERAL","text":"Objectif"}]}
+				""".formatted(donor.getId());
+		String created = mockMvc.perform(post(PROJECTS).header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.code").value("PRJ-001"))
+				.andExpect(jsonPath("$.data.status").value("EN_PREPARATION"))
+				.andReturn().getResponse().getContentAsString();
+		String id = JsonPath.parse(created).read("$.data.id", String.class);
+
+		mockMvc.perform(get(PROJECTS + "/" + id).header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.name").value("Projet 1"))
+				.andExpect(jsonPath("$.data.objectives[0].text").value("Objectif"));
+
+		mockMvc.perform(get(PROJECTS).header("Authorization", "Bearer " + adminToken).param("q", "PRJ-001"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content[0].id").value(id));
+
+		mockMvc.perform(patch(PROJECTS + "/" + id).header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Projet 1 modifié\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.name").value("Projet 1 modifié"));
+	}
+
+	@Test
+	void workflowSubmitApproveSuspendResumeClose() throws Exception {
+		String id = createReadyProject("PRJ-WF");
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SOUMIS"));
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/approve").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("APPROUVE"));
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/suspend").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Pause\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUSPENDU"));
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/resume").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("EN_COURS"));
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/close").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"Fin\"}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("CLOTURE"));
+
+		mockMvc.perform(get(PROJECTS + "/" + id + "/history").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content.length()").value(6));
+	}
+
+	@Test
+	void submitRequiresMandatoryFields() throws Exception {
+		String body = "{\"code\":\"PRJ-MISS\",\"name\":\"Projet incomplet\"}";
+		String created = mockMvc.perform(post(PROJECTS).header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String id = JsonPath.parse(created).read("$.data.id", String.class);
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+	}
+
+	@Test
+	void unknownProjectReturns404() throws Exception {
+		mockMvc.perform(get(PROJECTS + "/" + UUID.randomUUID()).header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+	}
+
+	private String createReadyProject(String code) throws Exception {
+		String body = """
+				{"code":"%s","name":"Projet prêt","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","objectives":[{"type":"GENERAL","text":"Obj"}]}
+				""".formatted(code, donor.getId());
+		String created = mockMvc.perform(post(PROJECTS).header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		return JsonPath.parse(created).read("$.data.id", String.class);
+	}
+
+	private String login(String email) throws Exception {
+		String body = mockMvc.perform(post("/api/v1/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		return JsonPath.parse(body).read("$.data.accessToken", String.class);
+	}
+}
