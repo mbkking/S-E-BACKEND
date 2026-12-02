@@ -15,10 +15,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,11 +33,23 @@ import com.ong.se.common.api.PageRequestFactory;
 import com.ong.se.common.api.PageResponse;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.web.ClientInfo;
+import com.ong.se.project.api.dto.ActivityView;
+import com.ong.se.project.api.dto.AssignProjectTeamRequest;
+import com.ong.se.project.api.dto.CalendarItemView;
 import com.ong.se.project.api.dto.CloseProjectRequest;
+import com.ong.se.project.api.dto.ComponentView;
+import com.ong.se.project.api.dto.CreateComponentRequest;
+import com.ong.se.project.api.dto.CreateObjectiveRequest;
 import com.ong.se.project.api.dto.CreateProjectRequest;
+import com.ong.se.project.api.dto.ObjectiveView;
 import com.ong.se.project.api.dto.ProjectDetail;
 import com.ong.se.project.api.dto.ProjectHistoryView;
 import com.ong.se.project.api.dto.ProjectListItem;
+import com.ong.se.project.api.dto.ProjectSummaryView;
+import com.ong.se.project.api.dto.ProjectTeamView;
+import com.ong.se.project.api.dto.ProjectZoneView;
+import com.ong.se.project.api.dto.ReplaceCalendarRequest;
+import com.ong.se.project.api.dto.ReplaceProjectZonesRequest;
 import com.ong.se.project.api.dto.SuspendProjectRequest;
 import com.ong.se.project.api.dto.UpdateProjectRequest;
 import com.ong.se.project.application.ProjectService;
@@ -168,4 +182,112 @@ public class ProjectController {
 				.map(order -> order.getProperty() + "," + order.getDirection().name().toLowerCase(Locale.ROOT))
 				.collect(Collectors.joining(","));
 	}
+
+	@GetMapping("/{projectId}/zones")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lister les zones projet", description = "Droit: project:read.")
+	public ResponseEntity<ApiResponse<List<ProjectZoneView>>> listZones(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.listZones(principal, projectId)));
+	}
+
+	@PutMapping("/{projectId}/zones")
+	@PreAuthorize("hasAuthority('project:update')")
+	@Operation(summary = "Remplacer les zones projet", description = "Droit: project:update.")
+	public ResponseEntity<ApiResponse<List<ProjectZoneView>>> replaceZones(@PathVariable UUID projectId,
+			@Valid @RequestBody ReplaceProjectZonesRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.replaceZones(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@GetMapping("/{projectId}/team")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lister l'équipe projet", description = "Droit: project:read.")
+	public ResponseEntity<ApiResponse<List<ProjectTeamView>>> listTeam(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.listTeam(principal, projectId)));
+	}
+
+	@PostMapping("/{projectId}/team")
+	@PreAuthorize("hasAuthority('project:manage_team')")
+	@Operation(summary = "Affecter un membre à l'équipe projet", description = "Droit: project:manage_team.")
+	public ResponseEntity<ApiResponse<ProjectTeamView>> assignTeam(@PathVariable UUID projectId,
+			@Valid @RequestBody AssignProjectTeamRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		ProjectTeamView created = projectService.assignTeam(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.created(URI.create("/api/v1/projects/" + projectId + "/team/" + created.id())).body(responseFactory.ok(created));
+	}
+
+	@DeleteMapping("/{projectId}/team/{assignmentId}")
+	@PreAuthorize("hasAuthority('project:manage_team')")
+	@Operation(summary = "Retirer/historiser une affectation équipe", description = "Droit: project:manage_team.")
+	public ResponseEntity<ApiResponse<Void>> removeTeam(@PathVariable UUID projectId, @PathVariable UUID assignmentId,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		projectService.removeTeam(principal, projectId, assignmentId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.ok(responseFactory.ok(null));
+	}
+
+
+	@GetMapping("/{projectId}/components")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lister les composantes")
+	public ResponseEntity<ApiResponse<List<ComponentView>>> listComponents(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.listComponents(principal, projectId)));
+	}
+
+	@PostMapping("/{projectId}/components")
+	@PreAuthorize("hasAuthority('project:manage_structure')")
+	@Operation(summary = "Créer une composante")
+	public ResponseEntity<ApiResponse<ComponentView>> createComponent(@PathVariable UUID projectId, @Valid @RequestBody CreateComponentRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		ComponentView created = projectService.createComponent(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.created(URI.create("/api/v1/components/" + created.id())).body(responseFactory.ok(created));
+	}
+
+	@GetMapping("/{projectId}/activities")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lister les activités du projet")
+	public ResponseEntity<ApiResponse<PageResponse<ActivityView>>> listActivities(@PathVariable UUID projectId,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort),
+				com.ong.se.common.web.SortWhitelist.of("name", "startDate", "endDate", "status").withDefault("name", org.springframework.data.domain.Sort.Direction.ASC));
+		Page<ActivityView> result = projectService.listActivities(principal, projectId, pageable);
+		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
+	}
+
+	@GetMapping("/{projectId}/calendar")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Consulter le calendrier projet")
+	public ResponseEntity<ApiResponse<List<CalendarItemView>>> getCalendar(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.getCalendar(principal, projectId)));
+	}
+
+	@PutMapping("/{projectId}/calendar")
+	@PreAuthorize("hasAuthority('project:manage_structure')")
+	@Operation(summary = "Remplacer le calendrier projet")
+	public ResponseEntity<ApiResponse<List<CalendarItemView>>> replaceCalendar(@PathVariable UUID projectId, @Valid @RequestBody ReplaceCalendarRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.replaceCalendar(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@GetMapping("/{projectId}/objectives")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lister les objectifs projet")
+	public ResponseEntity<ApiResponse<List<ObjectiveView>>> listObjectives(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.listObjectives(principal, projectId)));
+	}
+
+	@PostMapping("/{projectId}/objectives")
+	@PreAuthorize("hasAuthority('project:manage_structure')")
+	@Operation(summary = "Créer un objectif projet")
+	public ResponseEntity<ApiResponse<ObjectiveView>> createObjective(@PathVariable UUID projectId, @Valid @RequestBody CreateObjectiveRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		ObjectiveView created = projectService.createObjective(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.created(URI.create("/api/v1/objectives/" + created.id())).body(responseFactory.ok(created));
+	}
+
+	@GetMapping("/{projectId}/summary")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Résumé projet")
+	public ResponseEntity<ApiResponse<ProjectSummaryView>> summary(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.summary(principal, projectId)));
+	}
+
 }
