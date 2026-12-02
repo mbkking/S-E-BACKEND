@@ -51,6 +51,12 @@
 | M3-E1 | Migrations/entités/repos/permissions M3 | `TESTÉ` | V20/V21, entités Indicator/Target/Disaggregation/Realisation, repos ; compile OK. |
 | M3-E2 | API indicateurs/cibles/désagrégations/réalisations/performance | `TESTÉ` | Endpoints M3, RBAC/scope/audit, contrôle chevauchement cibles, workflow réalisation, performance/history/export json ; compile OK, `IndicatorIntegrationTest` 1/1 PASS Docker. |
 | M3-E3 | Recette M3 | `TESTÉ` | Recette `docs/recette/M3_RECETTE_INVENTAIRE.md` ; résidus export csv/xlsx/pdf, N-09, tests négatifs. |
+| M4-E0 | Cadrage M4 formulaires/collecte/sync | `EN_COURS` | Branche `m4-formulaires-collecte-sync` ; cadrage + ADR-0018 créés (M4-V01..V06 à valider). |
+| M4-E1 | Migrations/entités/repos/permissions M4 | `LIVRÉ` | V22/V23, entités collection (forms/submissions/sync/attachments), repos ; compile OK. |
+| M4-E2 | API formulaires M4 | `LIVRÉ` | CRUD formulaires, questions draft JSONB, validate/publish/versions/offline-package, RBAC/audit ; compile OK. |
+| M4-E3 | API soumissions/workflow M4 | `LIVRÉ` | CRUD/list/detail, draft/submit/validate-supervisor/validate/reject/request-correction/corrections/history, séparation créateur/validateur final, motif requis ; compile OK. |
+| M4-E4 | Sync/attachments/imports MVP M4 | `TESTÉ` | POST /sync/batch idempotent, GET /sync/status, attachments upload-init/chunks/complete MVP, imports collections stub explicite ; compile OK. |
+| M4-E5 | Tests intégration et recette M4 | `TESTÉ` | `CollectionIntegrationTest` 1/1 PASS Docker ; recette `docs/recette/M4_RECETTE_INVENTAIRE.md`. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 
@@ -536,3 +542,5 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-01 | E7 | Consultation du journal d'audit : `GET /api/v1/audit` (filtres `actorId/action/entityType/outcome/from/to`, pagination, tri liste blanche `occurredAt,action,entityType,outcome`, défaut `occurredAt,desc`) et `GET /api/v1/audit/{eventId}` (404 si inconnu) ; RBAC `audit:read` ; DTO `AuditEventView` (minimisation D-05, aucun secret/PII ajouté) ; aucune écriture exposée (append-only V11 + `AuditService` MANDATORY) ; OpenAPI N-09 (résumé/params/codes/exemples, bearerAuth par défaut) ; ADR-0014. `mvnw verify` **184 tests** verts. | Agent |
 | 2026-12-01 | E7 | **Validation utilisateur de E7.** E8 autorisé. | Utilisateur |
 | 2026-12-01 | E8 | Démarrage E8 : inventaire endpoints/tests/OpenAPI (25 endpoints), ajout JaCoCo 0.8.14 (`prepare-agent` + `report` sur `verify`), création `docs/recette/E8_RECETTE_INVENTAIRE.md`. `mvnw verify` vert (184 tests). | Agent |
+| 2026-12-02 | M4-E0 | Cadrage M4 formulaires/collecte/sync : branche `m4-formulaires-collecte-sync`, cadrage `docs/cadrage/M4_FORMULAIRES_COLLECTE_SYNC_CADRAGE.md`, ADR-0018 (proposé), SUIVI mis à jour. Aucun code métier. | Agent |
+| 2026-12-02 | M4-E1..E5 | M4 formulaires/collecte/sync livré/testé : V22/V23, forms/questions/publish, submissions/workflow, sync batch idempotent, attachments/imports MVP, `CollectionIntegrationTest` 1/1 PASS Docker, recette M4. | Agent |
