@@ -53,12 +53,18 @@
 - `ProjectIntegrationTest` (E2) : écrit, non exécuté (Docker indisponible).
 - `ProjectStructureIntegrationTest` (E3) : écrit, non exécuté (Docker indisponible).
 
-## 4. Résidus / à valider
+## 4. Arbitrages et résidus
 
-- Exécuter tests intégration M1 sous Docker.
+### Arbitrages M1 (défaut appliqué, à revalider métier si besoin)
+- V02 Donor/Partner : modèle Donor simple (référence organisation) ; Partner non modélisé en CRUD dédié. **Arbitré par défaut**.
+- V03 Permissions/rôles : `project:read/create/update/submit/approve/suspend/close/manage_team/manage_structure` seedées V17, mapping DIR/COORD/CP/SE/SUP/AGENT/FIN/BAIL. **Arbitré par défaut**.
+- V04 Clôture BF-M1-10 : contrôles minimaux (statut non EN_PREPARATION, non déjà clôturé). **Arbitré par défaut**.
+- V05 Summary : compteurs structure + indicateurs vides tant que M3 absent. **Arbitré par défaut**.
+- V06 Historique : table `project_history` dédiée + audit technique `AuditService`. **Arbitré par défaut**.
+- V07 `POST /activities` racine avec `projectId` + `subcomponentId`. **Arbitré par défaut**.
+- V08 RG-31 partage bailleur/partenaire : hors lot M1. **Arbitré par défaut**.
+
+### Résidus ouverts
 - Compléter OpenAPI N-09 (exemples/codes réponse détaillés par endpoint).
-- Valider mapping permissions/rôles métier (V03).
-- Vérifier contrôles de clôture métier BF-M1-10 (V04).
-- Confirmer contenu summary avant M3 (V05).
-- Confirmer modèle historique projet vs audit (V06).
-- Décider RG-31 partage bailleur/partenaire (V08).
+- Ajouter tests négatifs/périmètre E3 plus exhaustifs.
+- Exécuter suite complète CI (verify) sous environnement stable.
