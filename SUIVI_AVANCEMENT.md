@@ -43,6 +43,10 @@
 | M1-E2 | CRUD projet + workflow statut + historique | `TESTÉ` | Endpoints M1 projet livrés ; `ProjectIntegrationTest` 4/4 PASS sous Docker (2026-12-02). |
 | M1-E3 | Structure projet (zones, équipe, composantes, activités, calendrier, objectifs, summary) | `TESTÉ` | Endpoints M1 structure livrés ; `ProjectStructureIntegrationTest` 1/1 PASS sous Docker (2026-12-02). |
 | M1-E4 | Durcissement, tests E3, OpenAPI baseline, recette | `TESTÉ` | `ProjectStructureIntegrationTest` ajouté ; recette `docs/recette/M1_RECETTE_INVENTAIRE.md` ; IT M1 exécutées avec Docker le 2026-12-02. |
+| M2-E0 | Cadrage M2 cadre logique | `TESTÉ` | Cadrage + ADR-0016 créés (V01-V05 défauts proposés). |
+| M2-E1 | Migrations/entités/repos/permissions M2 | `TESTÉ` | V18/V19, entités Logframe/Result/Assumption, repos ; compile OK. |
+| M2-E2 | API M2 cadre logique (CRUD, résultats, hypothèses, liens, validation/publication) | `TESTÉ` | Endpoints M2 livrés ; `LogframeIntegrationTest` 2/2 PASS Docker. |
+| M2-E3 | Durcissement, export stub, recette M2 | `TESTÉ` | Recette `docs/recette/M2_RECETTE_INVENTAIRE.md` ; tests ciblés PASS ; résidus export/pdf-xlsx et OpenAPI détaillé. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 
@@ -502,10 +506,10 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **M1 TESTÉ** sur `m1-projets-et-programmes` : E0-E4 livrés, 5/5 tests intégration M1 PASS sous Docker (2026-12-02).
+1. **M2 TESTÉ** sur `m2-cadre-logique-theorie-du-changement` : E0-E3 livrés, `LogframeIntegrationTest` 2/2 PASS Docker. Résidus : export pdf/xlsx, OpenAPI N-09 détaillé, tests négatifs/périmètre.
 2. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
 3. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, matrice permissions, stabilisation verify CI, arbitrages §9.
-4. **Après validation M1** : décider passage M2 (cadrage) ou traitement résidus E8/M1 ciblés.
+4. **Après cadrage M2** : implémenter M2-E1 (migrations/entités/repos/permissions) puis E2/E3.
 
 ---
 
