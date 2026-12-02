@@ -51,6 +51,7 @@
 | M3-E1 | Migrations/entités/repos/permissions M3 | `TESTÉ` | V20/V21, entités Indicator/Target/Disaggregation/Realisation, repos ; compile OK. |
 | M3-E2 | API indicateurs/cibles/désagrégations/réalisations/performance | `TESTÉ` | Endpoints M3, RBAC/scope/audit, contrôle chevauchement cibles, workflow réalisation, performance/history/export json ; compile OK, `IndicatorIntegrationTest` 1/1 PASS Docker. |
 | M3-E3 | Recette M3 | `TESTÉ` | Recette `docs/recette/M3_RECETTE_INVENTAIRE.md` ; résidus export csv/xlsx/pdf, N-09, tests négatifs. |
+| M4-E0 | Cadrage M4 formulaires/collecte/sync | `EN_COURS` | Branche `m4-formulaires-collecte-sync` ; cadrage + ADR-0018 créés (M4-V01..V06 à valider). |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 
@@ -536,3 +537,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-01 | E7 | Consultation du journal d'audit : `GET /api/v1/audit` (filtres `actorId/action/entityType/outcome/from/to`, pagination, tri liste blanche `occurredAt,action,entityType,outcome`, défaut `occurredAt,desc`) et `GET /api/v1/audit/{eventId}` (404 si inconnu) ; RBAC `audit:read` ; DTO `AuditEventView` (minimisation D-05, aucun secret/PII ajouté) ; aucune écriture exposée (append-only V11 + `AuditService` MANDATORY) ; OpenAPI N-09 (résumé/params/codes/exemples, bearerAuth par défaut) ; ADR-0014. `mvnw verify` **184 tests** verts. | Agent |
 | 2026-12-01 | E7 | **Validation utilisateur de E7.** E8 autorisé. | Utilisateur |
 | 2026-12-01 | E8 | Démarrage E8 : inventaire endpoints/tests/OpenAPI (25 endpoints), ajout JaCoCo 0.8.14 (`prepare-agent` + `report` sur `verify`), création `docs/recette/E8_RECETTE_INVENTAIRE.md`. `mvnw verify` vert (184 tests). | Agent |
+| 2026-12-02 | M4-E0 | Cadrage M4 formulaires/collecte/sync : branche `m4-formulaires-collecte-sync`, cadrage `docs/cadrage/M4_FORMULAIRES_COLLECTE_SYNC_CADRAGE.md`, ADR-0018 (proposé), SUIVI mis à jour. Aucun code métier. | Agent |
