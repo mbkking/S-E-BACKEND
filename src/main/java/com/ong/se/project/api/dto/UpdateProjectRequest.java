@@ -1,0 +1,54 @@
+// DTO UpdateProjectRequest du module M1 Projets et programmes.
+package com.ong.se.project.api.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+public class UpdateProjectRequest {
+	private String code;
+	private String name;
+	private String description;
+	private UUID donorId;
+	private BigDecimal budget;
+	private String currency;
+	private LocalDate startDate;
+	private LocalDate endDate;
+	private Integer directHouseholdsTarget;
+	private UUID managerId;
+	@JsonIgnore
+	private final Set<String> provided = new HashSet<>();
+	@JsonIgnore
+	private final Set<String> unknown = new HashSet<>();
+
+	@JsonAnySetter
+	public void anySetter(String name, Object value) { unknown.add(name); }
+
+	public String getCode() { return code; }
+	public void setCode(String code) { provided.add("code"); this.code = code; }
+	public String getName() { return name; }
+	public void setName(String name) { provided.add("name"); this.name = name; }
+	public String getDescription() { return description; }
+	public void setDescription(String description) { provided.add("description"); this.description = description; }
+	public UUID getDonorId() { return donorId; }
+	public void setDonorId(UUID donorId) { provided.add("donorId"); this.donorId = donorId; }
+	public BigDecimal getBudget() { return budget; }
+	public void setBudget(BigDecimal budget) { provided.add("budget"); this.budget = budget; }
+	public String getCurrency() { return currency; }
+	public void setCurrency(String currency) { provided.add("currency"); this.currency = currency; }
+	public LocalDate getStartDate() { return startDate; }
+	public void setStartDate(LocalDate startDate) { provided.add("startDate"); this.startDate = startDate; }
+	public LocalDate getEndDate() { return endDate; }
+	public void setEndDate(LocalDate endDate) { provided.add("endDate"); this.endDate = endDate; }
+	public Integer getDirectHouseholdsTarget() { return directHouseholdsTarget; }
+	public void setDirectHouseholdsTarget(Integer directHouseholdsTarget) { provided.add("directHouseholdsTarget"); this.directHouseholdsTarget = directHouseholdsTarget; }
+	public UUID getManagerId() { return managerId; }
+	public void setManagerId(UUID managerId) { provided.add("managerId"); this.managerId = managerId; }
+	public Set<String> getProvided() { return provided; }
+	public Set<String> getUnknown() { return unknown; }
+}
