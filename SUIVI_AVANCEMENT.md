@@ -53,6 +53,7 @@
 | M3-E3 | Recette M3 | `TESTÉ` | Recette `docs/recette/M3_RECETTE_INVENTAIRE.md` ; résidus export csv/xlsx/pdf, N-09, tests négatifs. |
 | M4-E0 | Cadrage M4 formulaires/collecte/sync | `EN_COURS` | Branche `m4-formulaires-collecte-sync` ; cadrage + ADR-0018 créés (M4-V01..V06 à valider). |
 | M4-E1 | Migrations/entités/repos/permissions M4 | `LIVRÉ` | V22/V23, entités collection (forms/submissions/sync/attachments), repos ; compile OK. |
+| M4-E2 | API formulaires M4 | `LIVRÉ` | CRUD formulaires, questions draft JSONB, validate/publish/versions/offline-package, RBAC/audit ; compile OK. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 
