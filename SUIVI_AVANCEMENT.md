@@ -502,12 +502,10 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **E2 accepté le 2026-11-30 ; E4 validé le 2026-12-01** (`5ee7036`, 108 tests) ; **E5 validé le 2026-12-01** (`cdef99f`, 129 tests). **E3** reste `TESTÉ` : revue en attente.
-2. **E5 accepté le 2026-12-01** (`cdef99f`, 129 tests verts) ; les points À VALIDER d'E5 (couverture projet/zone, 401-stale, `invalidate()`) sont arbitrés par cette validation — réouverrir uniquement si le métier conteste. **Revue E3 résiduelle :** SHA-256 sur refresh, 429 non archivés, `deviceInfo.label`, `docs/security/JWT_KEYS.md`.
-3. **E6 validé le 2026-12-01** (`feat(e6): administration utilisateurs roles permissions affectations`, commit `d13330b`, 176 tests, ADR-0013) : administration utilisateurs/rôles/permissions/affectations (15 endpoints), dernier admin B-10, appel de `invalidate()` à toute écriture d'`authz_version`, application de `@PreAuthorize` + `ScopeGuard` (aucune sonde en production), arbitrage lecture des référentiels géographiques non tranché (E6/E7). `PATCH /auth/me` reste reporté (E7/E9).
-4. **E7 validé le 2026-12-01** (commit `54c2b66`, 184 tests verts, ADR-0014) : consultation audit lecture seule, filtres/pagination, RBAC `audit:read`. **E8 démarré** (durcissement et recette du socle) : inventaire recette + instrumentation JaCoCo en cours. **E9 :** A-12 (sessions) reste hors lot.
-5. **E8 :** durcissement et recette (HIBP éventuel, SMTP de recette), validation métier de la matrice de permissions.
-6. **Ne pas démarrer** M1–M10 avant validation du socle (E8).
+1. **M1 TESTÉ** sur `m1-projets-et-programmes` : E0-E4 livrés, 5/5 tests intégration M1 PASS sous Docker (2026-12-02).
+2. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
+3. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, matrice permissions, stabilisation verify CI, arbitrages §9.
+4. **Après validation M1** : décider passage M2 (cadrage) ou traitement résidus E8/M1 ciblés.
 
 ---
 
