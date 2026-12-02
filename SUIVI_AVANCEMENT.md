@@ -47,7 +47,8 @@
 | M2-E1 | Migrations/entités/repos/permissions M2 | `TESTÉ` | V18/V19, entités Logframe/Result/Assumption, repos ; compile OK. |
 | M2-E2 | API M2 cadre logique (CRUD, résultats, hypothèses, liens, validation/publication) | `TESTÉ` | Endpoints M2 livrés ; `LogframeIntegrationTest` 2/2 PASS Docker. |
 | M2-E3 | Durcissement, export stub, recette M2 | `TESTÉ` | Recette `docs/recette/M2_RECETTE_INVENTAIRE.md` ; tests ciblés PASS ; résidus export/pdf-xlsx et OpenAPI détaillé. |
-| M3-E0 | Cadrage M3 indicateurs/cibles/réalisations | `EN_COURS` | Cadrage + ADR-0017 créés. |
+| M3-E0 | Cadrage M3 indicateurs/cibles/réalisations | `TESTÉ` | Cadrage + ADR-0017 créés. |
+| M3-E1 | Migrations/entités/repos/permissions M3 | `LIVRÉ` | V20/V21, entités Indicator/Target/Disaggregation/Realisation, repos ; compile OK. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 
@@ -507,7 +508,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **M3 en cours** sur `m3-indicateurs-cibles-realisations` : E0 cadrage/ADR-0017 créé. M2 reste TESTÉ (résidus export pdf/xlsx, OpenAPI N-09, tests négatifs/périmètre).
+1. **M3 en cours** sur `m3-indicateurs-cibles-realisations` : E0/E1 livrés (V20/V21, domaine/repos), compile OK. Prochain : E2 API indicateurs/cibles/désagrégations.
 2. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
 3. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, matrice permissions, stabilisation verify CI, arbitrages §9.
 4. **Après cadrage M2** : implémenter M2-E1 (migrations/entités/repos/permissions) puis E2/E3.
