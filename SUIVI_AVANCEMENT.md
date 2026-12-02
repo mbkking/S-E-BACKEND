@@ -42,6 +42,7 @@
 | M1-E1 | M1 migrations/entités/permissions socle projet | `TERMINÉ` | Extension additive `projects` V3, tables M1, permissions `project:*`, seeds rôles ; compile OK. |
 | M1-E2 | CRUD projet + workflow statut + historique | `LIVRÉ` | Endpoints M1 projet (list/create/get/patch/history/submit/approve/suspend/resume/close), audit, RBAC/périmètre, tests intégration écrits ; compile OK ; exécution tests bloquée env (Docker/Testcontainers indisponible). |
 | M1-E3 | Structure projet (zones, équipe, composantes, activités, calendrier, objectifs, summary) | `LIVRÉ` | Endpoints M1 structure livrés ; compile OK ; tests intégration à exécuter sous Docker. |
+| M1-E4 | Durcissement, tests E3, OpenAPI baseline, recette | `LIVRÉ` | `ProjectStructureIntegrationTest` ajouté ; compile/test-compile OK ; recette `docs/recette/M1_RECETTE_INVENTAIRE.md` ; exécution IT bloquée (Docker indisponible). |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
 
