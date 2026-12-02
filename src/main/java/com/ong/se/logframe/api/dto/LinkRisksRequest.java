@@ -1,0 +1,4 @@
+// DTO LinkRisksRequest du module M2.
+package com.ong.se.logframe.api.dto;
+import java.util.Set; import java.util.UUID;
+public record LinkRisksRequest(Set<UUID> riskIds) {}
