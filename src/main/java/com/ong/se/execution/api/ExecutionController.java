@@ -29,7 +29,6 @@ import com.ong.se.execution.api.dto.UpdateProgressRequest;
 import com.ong.se.execution.application.ExecutionService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse as OAResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,7 +49,7 @@ public class ExecutionController {
 
     @GetMapping("/projects/{projectId}/execution")
     @PreAuthorize("hasAuthority('execution:read')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Synthese execution projet")
     public ResponseEntity<ApiResponse<ExecutionSummaryView>> execution(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.projectExecution(principal, projectId)));
@@ -58,7 +57,7 @@ public class ExecutionController {
 
     @GetMapping("/activities/{activityId}/progress")
     @PreAuthorize("hasAuthority('progress:read')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Historique avancement activite")
     public ResponseEntity<ApiResponse<List<ProgressView>>> progressHistory(@PathVariable UUID activityId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.listProgress(principal, activityId)));
@@ -66,7 +65,7 @@ public class ExecutionController {
 
     @PostMapping("/activities/{activityId}/progress")
     @PreAuthorize("hasAuthority('progress:create')")
-    @ApiResponses({@OAResponse(responseCode = "201", description = "Créé"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Créé"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Creer avancement activite")
     public ResponseEntity<ApiResponse<ProgressView>> createProgress(@PathVariable UUID activityId, @Valid @RequestBody CreateProgressRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         ProgressView created = service.createProgress(principal, activityId, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -75,7 +74,7 @@ public class ExecutionController {
 
     @PatchMapping("/progress/{progressId}")
     @PreAuthorize("hasAuthority('progress:update')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Modifier avancement")
     public ResponseEntity<ApiResponse<ProgressView>> updateProgress(@PathVariable UUID progressId, @RequestBody UpdateProgressRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.updateProgress(principal, progressId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
@@ -83,7 +82,7 @@ public class ExecutionController {
 
     @PostMapping("/progress/{progressId}/validate")
     @PreAuthorize("hasAuthority('progress:validate')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Valider avancement")
     public ResponseEntity<ApiResponse<ProgressView>> validateProgress(@PathVariable UUID progressId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.validateProgress(principal, progressId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
@@ -91,7 +90,7 @@ public class ExecutionController {
 
     @GetMapping("/activities/{activityId}/timeline")
     @PreAuthorize("hasAuthority('progress:read')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Timeline activite")
     public ResponseEntity<ApiResponse<List<ProgressView>>> timeline(@PathVariable UUID activityId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.timeline(principal, activityId)));
@@ -99,7 +98,7 @@ public class ExecutionController {
 
     @GetMapping("/activities/overdue")
     @PreAuthorize("hasAuthority('execution:read')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Activites en retard")
     public ResponseEntity<ApiResponse<List<ExecutionSummaryView.ActivityExecutionView>>> overdue(@RequestParam(required = false) UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.overdue(principal, projectId)));
@@ -107,7 +106,7 @@ public class ExecutionController {
 
     @GetMapping("/projects/{projectId}/execution/variance")
     @PreAuthorize("hasAuthority('execution:read')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Ecarts planning realisation")
     public ResponseEntity<ApiResponse<List<ExecutionSummaryView.ActivityExecutionView>>> variance(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.variance(principal, projectId)));

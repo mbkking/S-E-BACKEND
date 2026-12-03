@@ -41,7 +41,6 @@ import com.ong.se.execution.api.dto.UpdateCorrectiveActionRequest;
 import com.ong.se.execution.application.ExecutionService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse as OAResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -65,7 +64,7 @@ public class CorrectiveActionController {
 
     @PostMapping
     @PreAuthorize("hasAuthority('corrective_action:create')")
-    @ApiResponses({@OAResponse(responseCode = "201", description = "Créé"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Créé"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Creer action corrective")
     public ResponseEntity<ApiResponse<CorrectiveActionView>> create(@Valid @RequestBody CreateCorrectiveActionRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         CorrectiveActionView created = service.createCorrectiveAction(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -74,7 +73,7 @@ public class CorrectiveActionController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('corrective_action:read')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Lister actions correctives")
     public ResponseEntity<ApiResponse<PageResponse<CorrectiveActionView>>> list(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String status, @RequestParam(required = false) UUID ownerId, @RequestParam(required = false) LocalDate dueBefore, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size, @RequestParam(required = false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
         Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort), SORT_WHITELIST);
@@ -85,7 +84,7 @@ public class CorrectiveActionController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('corrective_action:read')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Detail action corrective")
     public ResponseEntity<ApiResponse<Map<String, Object>>> get(@PathVariable UUID id, @AuthenticationPrincipal AuthenticatedUser principal) {
         Map<String, Object> out = new LinkedHashMap<>();
@@ -96,7 +95,7 @@ public class CorrectiveActionController {
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority('corrective_action:update')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Modifier action corrective")
     public ResponseEntity<ApiResponse<CorrectiveActionView>> update(@PathVariable UUID id, @RequestBody UpdateCorrectiveActionRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.updateCorrectiveAction(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
@@ -104,7 +103,7 @@ public class CorrectiveActionController {
 
     @PostMapping("/{id}/assign")
     @PreAuthorize("hasAuthority('corrective_action:assign')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Affecter action corrective")
     public ResponseEntity<ApiResponse<CorrectiveActionView>> assign(@PathVariable UUID id, @Valid @RequestBody AssignCorrectiveActionRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.assignCorrectiveAction(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
@@ -112,7 +111,7 @@ public class CorrectiveActionController {
 
     @PostMapping("/{id}/update-progress")
     @PreAuthorize("hasAuthority('corrective_action:update_progress')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Mettre a jour avancement action corrective")
     public ResponseEntity<ApiResponse<CorrectiveActionView>> updateProgress(@PathVariable UUID id, @RequestBody CorrectiveActionProgressRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.updateCorrectiveActionProgress(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
@@ -120,7 +119,7 @@ public class CorrectiveActionController {
 
     @PostMapping("/{id}/close")
     @PreAuthorize("hasAuthority('corrective_action:close')")
-    @ApiResponses({@OAResponse(responseCode = "200", description = "OK"), @OAResponse(responseCode = "400", description = "Requête invalide"), @OAResponse(responseCode = "401", description = "Non authentifié"), @OAResponse(responseCode = "403", description = "Interdit"), @OAResponse(responseCode = "404", description = "Introuvable"), @OAResponse(responseCode = "409", description = "Conflit")})
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
     @Operation(summary = "Cloturer action corrective")
     public ResponseEntity<ApiResponse<CorrectiveActionView>> close(@PathVariable UUID id, @RequestBody(required = false) CloseCorrectiveActionRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.closeCorrectiveAction(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
