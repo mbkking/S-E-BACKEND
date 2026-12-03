@@ -173,6 +173,41 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void agentCannotCloseCorrectiveAction() throws Exception {
+        String projectId = createProject("PRJ-M5-CA-RBAC");
+        String caBody = "{\"projectId\":\"" + projectId + "\",\"reason\":\"Retard\",\"actionDescription\":\"Action\",\"priority\":\"HIGH\"}";
+        String caCreated = mockMvc.perform(post("/api/v1/corrective-actions")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(caBody))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String caId = JsonPath.parse(caCreated).read("$.data.id", String.class);
+
+        var agent = support.newUserInOrganization(org, "AGENT");
+        String agentToken = login(agent.getEmail());
+        mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/close")
+                .header("Authorization", "Bearer " + agentToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"x\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void otherOrganizationCannotReadCorrectiveAction() throws Exception {
+        String projectId = createProject("PRJ-M5-CA-SCOPE");
+        String caBody = "{\"projectId\":\"" + projectId + "\",\"reason\":\"Retard\",\"actionDescription\":\"Action\",\"priority\":\"HIGH\"}";
+        String caCreated = mockMvc.perform(post("/api/v1/corrective-actions")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(caBody))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String caId = JsonPath.parse(caCreated).read("$.data.id", String.class);
+
+        var outsider = support.newUserWithRole("ADMIN");
+        String outsiderToken = login(outsider.getEmail());
+        mockMvc.perform(get("/api/v1/corrective-actions/" + caId)
+                .header("Authorization", "Bearer " + outsiderToken))
+                .andExpect(status().isNotFound());
+    }
+
     private String createProject(String code) throws Exception {
         String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M5\",\"budget\":100,\"currency\":\"XOF\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";
         String created = mockMvc.perform(post("/api/v1/projects").header("Authorization", "Bearer " + token)

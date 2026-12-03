@@ -18,11 +18,13 @@
 
 ## Vérification
 - `.\mvnw.cmd -DskipTests compile` : BUILD SUCCESS.
-- `.\mvnw.cmd "-Dtest=ExecutionIntegrationTest" test` : 4/4 PASS (Docker/Testcontainers).
+- `.\mvnw.cmd "-Dtest=ExecutionIntegrationTest" test` : 6/6 PASS (Docker/Testcontainers).
   - flux progress/corrective action
   - RBAC : AGENT ne peut pas valider un avancement (403)
   - scope : utilisateur autre organisation reçoit 404
   - validation : quantityCompleted manquant => 400
+  - RBAC corrective action : AGENT ne peut pas clôturer (403)
+  - scope corrective action : autre organisation reçoit 404
 
 ## Résidus / arbitrages à confirmer
 - M5-V01 appliqué en MVP : migration additive statuts activité, compatibilité à surveiller côté M1.
@@ -32,4 +34,4 @@
 - M5-V05 : preuves JSONB UUID (M10 non livré).
 - `GET /activities/overdue` sans `projectId` : balayage filtré par scope, à optimiser.
 - OpenAPI N-09 détaillé M5 restant.
-- Postman M5 non ajouté (fichier collection non suivi).
+- Postman M5 ajouté localement dans `postman-auth-collection.json` (fichier non suivi).
