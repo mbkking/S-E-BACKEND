@@ -51,14 +51,15 @@
 | M3-E1 | Migrations/entités/repos/permissions M3 | `TESTÉ` | V20/V21, entités Indicator/Target/Disaggregation/Realisation, repos ; compile OK. |
 | M3-E2 | API indicateurs/cibles/désagrégations/réalisations/performance | `TESTÉ` | Endpoints M3, RBAC/scope/audit, contrôle chevauchement cibles, workflow réalisation, performance/history/export json ; compile OK, `IndicatorIntegrationTest` 1/1 PASS Docker. |
 | M3-E3 | Recette M3 | `TESTÉ` | Recette `docs/recette/M3_RECETTE_INVENTAIRE.md` ; résidus export csv/xlsx/pdf, N-09, tests négatifs. |
-| M4-E0 | Cadrage M4 formulaires/collecte/sync | `EN_COURS` | Branche `m4-formulaires-collecte-sync` ; cadrage + ADR-0018 créés (M4-V01..V06 à valider). |
+| M4-E0 | Cadrage M4 formulaires/collecte/sync | `TESTÉ` | Branche `m4-formulaires-collecte-sync` ; cadrage + ADR-0018. |
 | M4-E1 | Migrations/entités/repos/permissions M4 | `LIVRÉ` | V22/V23, entités collection (forms/submissions/sync/attachments), repos ; compile OK. |
 | M4-E2 | API formulaires M4 | `LIVRÉ` | CRUD formulaires, questions draft JSONB, validate/publish/versions/offline-package, RBAC/audit ; compile OK. |
 | M4-E3 | API soumissions/workflow M4 | `LIVRÉ` | CRUD/list/detail, draft/submit/validate-supervisor/validate/reject/request-correction/corrections/history, séparation créateur/validateur final, motif requis ; compile OK. |
 | M4-E4 | Sync/attachments/imports MVP M4 | `TESTÉ` | POST /sync/batch idempotent, GET /sync/status, attachments upload-init/chunks/complete MVP, imports collections stub explicite ; compile OK. |
 | M4-E5 | Tests intégration et recette M4 | `TESTÉ` | `CollectionIntegrationTest` 1/1 PASS Docker ; recette `docs/recette/M4_RECETTE_INVENTAIRE.md`. |
+| M5-E0 | Cadrage M5 suivi exécution/actions correctives | `TESTÉ` | Branche `m5-suivi-execution-actions-correctives` ; cadrage `docs/cadrage/M5_SUIVI_EXECUTION_ACTIONS_CORRECTIVES_CADRAGE.md` + ADR-0019 (M5-V01..V05 à valider). |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
-| M1–M10 | Modules métier | `HORS LOT` | Interdit avant validation du socle. |
+| M5-M10 | Modules métier restants | `HORS LOT` | M5-E0 démarré ; M6-M10 interdits avant validation des lots précédents. |
 
 ---
 
