@@ -46,7 +46,9 @@ import com.ong.se.execution.domain.ProgressStatus;
 import com.ong.se.execution.infrastructure.ActivityProgressRepository;
 import com.ong.se.execution.infrastructure.CorrectiveActionRepository;
 import com.ong.se.execution.infrastructure.CorrectiveActionUpdateRepository;
+import com.ong.se.identity.domain.UserRoleAssignment;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
+import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 import com.ong.se.project.domain.ProjectActivity;
 import com.ong.se.project.domain.ProjectRef;
 import com.ong.se.project.infrastructure.ProjectActivityRepository;
@@ -63,17 +65,19 @@ public class ExecutionService {
     private final ProjectActivityRepository activityRepository;
     private final ProjectRefRepository projectRepository;
     private final UserRepository userRepository;
+    private final UserRoleAssignmentRepository assignmentRepository;
     private final ScopeGuard scopeGuard;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
-    public ExecutionService(ActivityProgressRepository progressRepository, CorrectiveActionRepository correctiveActionRepository, CorrectiveActionUpdateRepository correctiveActionUpdateRepository, ProjectActivityRepository activityRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper) {
+    public ExecutionService(ActivityProgressRepository progressRepository, CorrectiveActionRepository correctiveActionRepository, CorrectiveActionUpdateRepository correctiveActionUpdateRepository, ProjectActivityRepository activityRepository, ProjectRefRepository projectRepository, UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper) {
         this.progressRepository = progressRepository;
         this.correctiveActionRepository = correctiveActionRepository;
         this.correctiveActionUpdateRepository = correctiveActionUpdateRepository;
         this.activityRepository = activityRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.assignmentRepository = assignmentRepository;
         this.scopeGuard = scopeGuard;
         this.auditService = auditService;
         this.objectMapper = objectMapper;
@@ -174,18 +178,38 @@ public class ExecutionService {
 
     @Transactional(readOnly = true)
     public List<ExecutionSummaryView.ActivityExecutionView> overdue(AuthenticatedUser actor, UUID projectId) {
-        if (projectId != null) scopeGuard.requireProject(actor.userId(), projectId);
-        List<ProjectActivity> activities = projectId != null ? activityRepository.findByProjectId(projectId) : activityRepository.findAll();
+        List<ProjectActivity> activities;
+        if (projectId != null) {
+            scopeGuard.requireProject(actor.userId(), projectId);
+            activities = activityRepository.findByProjectId(projectId);
+        } else {
+            activities = activitiesAccessibleTo(actor.userId());
+        }
         List<ExecutionSummaryView.ActivityExecutionView> out = new ArrayList<>();
         for (ProjectActivity a : activities) {
-            if (projectId == null) {
-                try { scopeGuard.requireProject(actor.userId(), a.getProject().getId()); } catch (Exception e) { continue; }
-            }
             if (!isOverdue(a)) continue;
             List<ActivityProgress> progresses = progressRepository.findByActivityIdOrderByReportedAtDescCreatedAtDesc(a.getId());
             BigDecimal completed = sumCompleted(progresses);
             out.add(new ExecutionSummaryView.ActivityExecutionView(a.getId(), a.getName(), a.getStatus(), a.getQuantity(), completed, a.getUnit(), computeRate(a.getQuantity(), completed), true));
         }
+        return out;
+    }
+
+    private List<ProjectActivity> activitiesAccessibleTo(UUID userId) {
+        if (userId == null) return List.of();
+        List<UserRoleAssignment> assignments = assignmentRepository.findByUserId(userId);
+        java.util.Set<UUID> projectIds = new java.util.HashSet<>();
+        java.util.Set<UUID> orgIds = new java.util.HashSet<>();
+        for (UserRoleAssignment a : assignments) {
+            if (a.getProject() != null) projectIds.add(a.getProject().getId());
+            else if (a.getOrganization() != null) orgIds.add(a.getOrganization().getId());
+        }
+        for (UUID orgId : orgIds) {
+            for (ProjectRef p : projectRepository.findByOrganizationId(orgId)) projectIds.add(p.getId());
+        }
+        if (projectIds.isEmpty()) return List.of();
+        List<ProjectActivity> out = new ArrayList<>();
+        for (UUID pid : projectIds) out.addAll(activityRepository.findByProjectId(pid));
         return out;
     }
 

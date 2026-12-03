@@ -32,6 +32,6 @@
 - M5-V03 MVP : DRAFT/SUBMITTED/VALIDATED/REJECTED ; version corrective explicite non exposée par endpoint dédié.
 - M5-V04 : `riskId` référence souple (M9 non livré).
 - M5-V05 : preuves JSONB UUID (M10 non livré).
-- `GET /activities/overdue` sans `projectId` : balayage filtré par scope, à optimiser.
+- `GET /activities/overdue` sans `projectId` : optimisé via projets accessibles par affectations (org/projet), sans balayage global.
 - OpenAPI N-09 détaillé M5 restant.
 - Postman M5 ajouté localement dans `postman-auth-collection.json` (fichier non suivi).
