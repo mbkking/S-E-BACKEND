@@ -11,7 +11,7 @@ public class ProjectActivity {
  @Column(length = 50) private String code;
  @Column(nullable = false, length = 200) private String name;
  @Column(columnDefinition = "TEXT") private String description;
- @Column(nullable = false, length = 30) private String status = "PLANNED";
+ @Column(nullable = false, length = 30) private String status = "PLANIFIEE";
  @Column(name = "start_date") private LocalDate startDate;
  @Column(name = "end_date") private LocalDate endDate;
  @Column(precision = 19, scale = 2) private BigDecimal quantity;
