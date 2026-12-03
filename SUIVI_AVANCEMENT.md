@@ -57,9 +57,10 @@
 | M4-E3 | API soumissions/workflow M4 | `LIVRÉ` | CRUD/list/detail, draft/submit/validate-supervisor/validate/reject/request-correction/corrections/history, séparation créateur/validateur final, motif requis ; compile OK. |
 | M4-E4 | Sync/attachments/imports MVP M4 | `TESTÉ` | POST /sync/batch idempotent, GET /sync/status, attachments upload-init/chunks/complete MVP, imports collections stub explicite ; compile OK. |
 | M4-E5 | Tests intégration et recette M4 | `TESTÉ` | `CollectionIntegrationTest` 1/1 PASS Docker ; recette `docs/recette/M4_RECETTE_INVENTAIRE.md`. |
-| M5-E0 | Cadrage M5 suivi exécution/actions correctives | `TESTÉ` | Branche `m5-suivi-execution-actions-correctives` ; cadrage `docs/cadrage/M5_SUIVI_EXECUTION_ACTIONS_CORRECTIVES_CADRAGE.md` + ADR-0019 (M5-V01..V05 à valider). |
-| M5-E1 | Migrations/entités/repos/permissions M5 | `LIVRÉ` | V24/V25, entités ActivityProgress/CorrectiveAction/CorrectiveActionUpdate, repos, alignement statut activité PLANIFIEE, compile OK. |
-| M5-E2 | API M5 execution/progress/actions correctives | `LIVRÉ` | Endpoints Catalogue §6 (execution, progress, validate, timeline, overdue, variance, corrective-actions CRUD/workflow), compile OK. Test `ExecutionIntegrationTest` écrit mais non exécuté (Docker indisponible dans la session). |
+| M5-E0 | Cadrage M5 suivi exécution/actions correctives | `TESTÉ` | Branche `m5-suivi-execution-actions-correctives` ; cadrage + ADR-0019 (M5-V01..V05 validés). |
+| M5-E1 | Migrations/entités/repos/permissions M5 | `TESTÉ` | V24/V25, entités/repos, permissions, alignement statut activité PLANIFIEE ; compile OK. |
+| M5-E2 | API M5 execution/progress/actions correctives | `TESTÉ` | Endpoints Catalogue §6 (execution, progress, validate, timeline, overdue, variance, corrective-actions CRUD/workflow). `ExecutionIntegrationTest` 1/1 PASS (Docker/Testcontainers). Correctifs: mapping JSONB `@JdbcTypeCode(SqlTypes.JSON)`, validation accepte DRAFT/SUBMITTED. |
+| M5-E3 | Recette/inventaire M5 | `LIVRÉ` | `docs/recette/M5_RECETTE_INVENTAIRE.md` ; résidus M5-V01..V05, OpenAPI N-09, tests négatifs/RBAC, version corrective explicite à traiter. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M5-M10 | Modules métier restants | `HORS LOT` | M5-E0 démarré ; M6-M10 interdits avant validation des lots précédents. |
 

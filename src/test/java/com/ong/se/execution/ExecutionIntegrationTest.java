@@ -47,13 +47,12 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Autowired private RegionRepository regionRepository;
 
     private String token;
-    private Organization org;
 
     @BeforeEach
     void setUp() throws Exception {
         AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         var admin = support.newUserWithRole("ADMIN");
-        org = admin.getOrganization();
+        Organization org = admin.getOrganization();
         token = login(admin.getEmail());
         donorRepository.save(new Donor(org, "D-" + UUID.randomUUID().toString().substring(0, 6), "Donor"));
         regionRepository.save(new Region("R-" + UUID.randomUUID().toString().substring(0, 4), "Region"));
@@ -77,9 +76,9 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(patch("/api/v1/progress/" + progressId)
                 .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Avancement corrigé\"}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Avancement corrige\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.comment").value("Avancement corrigé"));
+                .andExpect(jsonPath("$.data.comment").value("Avancement corrige"));
 
         mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
                 .header("Authorization", "Bearer " + token))
@@ -114,7 +113,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/close")
                 .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Terminé\"}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Termine\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("DONE"));
 

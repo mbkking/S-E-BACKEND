@@ -21,6 +21,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "activity_progress")
@@ -52,6 +54,7 @@ public class ActivityProgress {
     private User validatedBy;
     @Column(name = "validated_at")
     private Instant validatedAt;
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "evidence_document_ids", columnDefinition = "jsonb")
     private String evidenceDocumentIds;
     @ManyToOne(fetch = FetchType.LAZY)

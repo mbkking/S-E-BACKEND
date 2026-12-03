@@ -155,7 +155,7 @@ public class ExecutionService {
     @Transactional
     public ProgressView validateProgress(AuthenticatedUser actor, UUID progressId, String ip, String ua) {
         ActivityProgress p = requireProgress(actor, progressId);
-        if (p.getStatus() != ProgressStatus.SUBMITTED) throw new ConflictException("Seul un avancement soumis peut être validé.");
+        if (p.getStatus() != ProgressStatus.SUBMITTED && p.getStatus() != ProgressStatus.DRAFT) throw new ConflictException("Seul un avancement brouillon ou soumis peut être validé.");
         p.setStatus(ProgressStatus.VALIDATED);
         p.setValidatedBy(userRepository.findById(actor.userId()).orElse(null));
         p.setValidatedAt(Instant.now());
