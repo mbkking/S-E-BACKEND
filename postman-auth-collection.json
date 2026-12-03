@@ -1,0 +1,2585 @@
+{
+  "info": {
+    "_postman_id": "6f683fc4-5c0e-4eaf-85dd-c32ca7ac4b3b",
+    "name": "S&E Backend - Authentification",
+    "description": "Collection de test des API d'authentification du backend S&E. Utiliser uniquement avec la base locale de test. Envoyer d'abord une requête de connexion; le script enregistre automatiquement accessToken et refreshToken pour les requêtes protégées. Les requêtes de changement/réinitialisation de mot de passe modifient réellement le compte. L'API ne redirige pas selon le rôle: le frontend utilise les rôles renvoyés par /login ou /me.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 - Connexion (choisir un compte)",
+      "description": "Envoyer une seule des requêtes ci-dessous. Identifiants de test fournis : le même mot de passe est utilisé pour les neuf comptes. Le jeton du dernier compte connecté remplace les variables de session.",
+      "item": [
+        {
+          "name": "Connexion - admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Compte de test ADMIN."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "  pm.collectionVariables.set('accountEmail', 'admin@test.local');",
+                  "  pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles));",
+                  "  console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - dir",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"dir@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'dir@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - coord",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"coord@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'coord@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - cp",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cp@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'cp@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - se",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"se@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'se@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - sup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"sup@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'sup@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - agent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"agent@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'agent@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - fin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"fin@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'fin@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion - bail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bail@test.local\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Connexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('accountEmail', 'bail@test.local'); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); console.log('Connecté:', data.user.fullName, 'Rôles:', data.user.roles); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - Session",
+      "item": [
+        {
+          "name": "Voir mon profil et mes rôles",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/me",
+            "description": "Réponse utile pour voir roles[].code, permissions et mustChangePassword. La redirection par rôle est à implémenter dans le frontend, pas dans cette API."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Profil récupéré (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const user = pm.response.json().data; pm.collectionVariables.set('userRoles', JSON.stringify(user.roles.map(function (role) { return role.code; }))); console.log('Rôles:', user.roles.map(function (role) { return role.code; }), 'mustChangePassword:', user.mustChangePassword); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Changer mon mot de passe",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{testPassword}}\",\n  \"newPassword\": \"NewTestPassword-ChangeThis!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/change-password",
+            "description": "ATTENTION : modifie réellement le mot de passe du compte actuellement connecté. Après le premier test réussi, mettez à jour testPassword pour ce compte. Le nouveau mot de passe doit comporter au moins 12 caractères."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mot de passe changé (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('testPassword', 'NewTestPassword-ChangeThis!'); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Se déconnecter",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/logout",
+            "description": "Révoque la session courante. L'access token est supprimé des variables locales après succès."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Déconnexion réussie (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.unset('accessToken'); pm.collectionVariables.unset('refreshToken'); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 - Jetons",
+      "item": [
+        {
+          "name": "Rafraîchir les jetons",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "description": "Le refresh token ne peut être utilisé qu'une fois. Ne testez pas plusieurs fois l'ancien jeton : sa réutilisation révoque la session."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Jetons renouvelés (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { const data = pm.response.json().data; pm.collectionVariables.set('accessToken', data.accessToken); pm.collectionVariables.set('refreshToken', data.refreshToken); pm.collectionVariables.set('userRoles', JSON.stringify(data.user.roles)); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 - Récupération du mot de passe",
+      "description": "Ces requêtes ne sont pas incluses dans un enchaînement automatique : elles dépendent de la configuration email et d'un jeton reçu par email.",
+      "item": [
+        {
+          "name": "Demander un lien de réinitialisation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{accountEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password",
+            "description": "Envoi disponible uniquement si le service email est configuré. En développement, un 503 peut être normal si MAIL_ENABLED=false."
+          }
+        },
+        {
+          "name": "Réinitialiser avec le jeton reçu par email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NewTestPassword-ChangeThis!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/reset-password",
+            "description": "Avant l'envoi, remplacer la variable resetToken par le jeton à usage unique reçu par email. Révoque toutes les sessions du compte."
+          }
+        }
+      ]
+    },
+    {
+      "name": "M0 - Socle",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/health"
+          }
+        },
+        {
+          "name": "Lister utilisateurs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users"
+          }
+        },
+        {
+          "name": "Créer utilisateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nouveau@test.local\",\n  \"firstName\": \"Nouveau\",\n  \"lastName\": \"User\",\n  \"password\": \"Password123!\",\n  \"organizationId\": \"{{organizationId}}\",\n  \"roleCodes\": [\n    \"AGENT\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/users"
+          }
+        },
+        {
+          "name": "Détail utilisateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Modifier utilisateur",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"PrenomModif\",\n  \"lastName\": \"NomModif\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Activer utilisateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/{{userId}}/activate"
+          }
+        },
+        {
+          "name": "Désactiver utilisateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/{{userId}}/deactivate"
+          }
+        },
+        {
+          "name": "Déverrouiller utilisateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/{{userId}}/unlock"
+          }
+        },
+        {
+          "name": "Lister rôles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/roles"
+          }
+        },
+        {
+          "name": "Créer rôle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ROLE_DEMO\",\n  \"name\": \"R\\u00f4le d\\u00e9mo\",\n  \"description\": \"Role de test\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/roles"
+          }
+        },
+        {
+          "name": "Détail rôle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/roles/{{roleId}}"
+          }
+        },
+        {
+          "name": "Modifier rôle",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"R\\u00f4le modifi\\u00e9\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/roles/{{roleId}}"
+          }
+        },
+        {
+          "name": "Lister permissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/permissions"
+          }
+        },
+        {
+          "name": "Lister audit",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/audit"
+          }
+        },
+        {
+          "name": "Détail audit",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/audit/{{auditEventId}}"
+          }
+        },
+        {
+          "name": "Référentiel - régions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/referentials/regions"
+          }
+        },
+        {
+          "name": "Référentiel - départements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/referentials/departments"
+          }
+        },
+        {
+          "name": "Référentiel - communes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/referentials/communes"
+          }
+        },
+        {
+          "name": "Référentiel - villages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/referentials/villages"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M1 - Projets et programmes",
+      "item": [
+        {
+          "name": "Lister projets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        },
+        {
+          "name": "Créer projet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PRJ-PM\",\n  \"name\": \"Projet Postman\",\n  \"description\": \"Cr\\u00e9\\u00e9 via Postman\",\n  \"donorId\": \"{{donorId}}\",\n  \"budget\": 100000,\n  \"currency\": \"XOF\",\n  \"startDate\": \"2026-01-01\",\n  \"endDate\": \"2026-12-31\",\n  \"directHouseholdsTarget\": 100,\n  \"objectives\": [\n    {\n      \"type\": \"GENERAL\",\n      \"text\": \"Objectif g\\u00e9n\\u00e9ral\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        },
+        {
+          "name": "Détail projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Modifier projet",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Projet Postman modifi\\u00e9\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Historique projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/history"
+          }
+        },
+        {
+          "name": "Soumettre projet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/submit"
+          }
+        },
+        {
+          "name": "Approuver projet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/approve"
+          }
+        },
+        {
+          "name": "Suspendre projet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Pause\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/suspend"
+          }
+        },
+        {
+          "name": "Reprendre projet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/resume"
+          }
+        },
+        {
+          "name": "Clôturer projet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Cl\\u00f4ture\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/close"
+          }
+        },
+        {
+          "name": "Zones projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/zones"
+          }
+        },
+        {
+          "name": "Définir zones projet",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zoneIds\": [],\n  \"zones\": [\n    {\n      \"villageId\": \"{{villageId}}\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/zones"
+          }
+        },
+        {
+          "name": "Équipe projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/team"
+          }
+        },
+        {
+          "name": "Ajouter membre équipe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"roleLabel\": \"Chef de projet\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/team"
+          }
+        },
+        {
+          "name": "Composantes projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/components"
+          }
+        },
+        {
+          "name": "Créer composante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"C1\",\n  \"name\": \"Composante 1\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/components"
+          }
+        },
+        {
+          "name": "Activités projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/activities"
+          }
+        },
+        {
+          "name": "Calendrier projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/calendar"
+          }
+        },
+        {
+          "name": "Objectifs projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/objectives"
+          }
+        },
+        {
+          "name": "Ajouter objectif",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SPECIFIC\",\n  \"text\": \"Objectif sp\\u00e9cifique\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/objectives"
+          }
+        },
+        {
+          "name": "Synthèse projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/summary"
+          }
+        },
+        {
+          "name": "Créer activité",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"subcomponentId\": \"{{subcomponentId}}\",\n  \"code\": \"A1\",\n  \"name\": \"Activit\\u00e9 1\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/activities"
+          }
+        },
+        {
+          "name": "Détail activité",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/activities/{{activityId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M2 - Cadre logique et théorie du changement",
+      "item": [
+        {
+          "name": "Lister logframes projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/logframes"
+          }
+        },
+        {
+          "name": "Créer logframe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cadre logique v1\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/logframes"
+          }
+        },
+        {
+          "name": "Détail logframe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}"
+          }
+        },
+        {
+          "name": "Modifier logframe",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cadre logique modifi\\u00e9\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}"
+          }
+        },
+        {
+          "name": "Ajouter résultat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"IMPACT\",\n  \"code\": \"IMP1\",\n  \"title\": \"Impact\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}/results"
+          }
+        },
+        {
+          "name": "Modifier résultat",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"R\\u00e9sultat modifi\\u00e9\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/results/{{resultId}}"
+          }
+        },
+        {
+          "name": "Supprimer résultat",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/results/{{resultId}}"
+          }
+        },
+        {
+          "name": "Ajouter hypothèse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Hypoth\\u00e8se\",\n  \"likelihood\": \"MEDIUM\",\n  \"impact\": \"HIGH\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/results/{{resultId}}/assumptions"
+          }
+        },
+        {
+          "name": "Lister hypothèses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/results/{{resultId}}/assumptions"
+          }
+        },
+        {
+          "name": "Lier activités",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activityIds\": [\n    \"{{activityId}}\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/results/{{resultId}}/activities"
+          }
+        },
+        {
+          "name": "Lier indicateurs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"indicatorIds\": [\n    \"{{indicatorId}}\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/results/{{resultId}}/indicators"
+          }
+        },
+        {
+          "name": "Lier risques",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"riskIds\": [\n    \"{{riskId}}\"\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/results/{{resultId}}/risks"
+          }
+        },
+        {
+          "name": "Diagramme logframe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}/diagram"
+          }
+        },
+        {
+          "name": "Valider logframe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}/validate"
+          }
+        },
+        {
+          "name": "Publier logframe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}/publish"
+          }
+        },
+        {
+          "name": "Versions logframe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}/versions"
+          }
+        },
+        {
+          "name": "Exporter logframe",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/logframes/{{logframeId}}/export?format=json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M3 - Indicateurs, cibles et réalisations",
+      "item": [
+        {
+          "name": "Lister indicateurs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators?projectId={{projectId}}"
+          }
+        },
+        {
+          "name": "Créer indicateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"code\": \"IND-PM-1\",\n  \"title\": \"Indicateur Postman\",\n  \"unit\": \"%\",\n  \"direction\": \"INCREASE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/indicators"
+          }
+        },
+        {
+          "name": "Détail indicateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}"
+          }
+        },
+        {
+          "name": "Modifier indicateur",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Indicateur modifi\\u00e9\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}"
+          }
+        },
+        {
+          "name": "Lister cibles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/targets"
+          }
+        },
+        {
+          "name": "Créer cible",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodType\": \"YEAR\",\n  \"periodStart\": \"2026-01-01\",\n  \"periodEnd\": \"2026-12-31\",\n  \"targetValue\": 100\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/targets"
+          }
+        },
+        {
+          "name": "Modifier cible",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodType\": \"YEAR\",\n  \"periodStart\": \"2026-01-01\",\n  \"periodEnd\": \"2026-12-31\",\n  \"targetValue\": 120\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/targets/{{targetId}}"
+          }
+        },
+        {
+          "name": "Désactiver cible",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/targets/{{targetId}}"
+          }
+        },
+        {
+          "name": "Lister désagrégations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/disaggregations"
+          }
+        },
+        {
+          "name": "Ajouter désagrégation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dimension\": \"sexe\",\n  \"valuesJson\": \"[\\\"H\\\",\\\"F\\\"]\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/disaggregations"
+          }
+        },
+        {
+          "name": "Créer réalisation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 50,\n  \"periodStart\": \"2026-01-01\",\n  \"periodEnd\": \"2026-03-31\",\n  \"source\": \"manuel\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/realisations"
+          }
+        },
+        {
+          "name": "Lister réalisations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/realisations"
+          }
+        },
+        {
+          "name": "Détail réalisation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/realisations/{{realisationId}}"
+          }
+        },
+        {
+          "name": "Valider réalisation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/realisations/{{realisationId}}/validate"
+          }
+        },
+        {
+          "name": "Rejeter réalisation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Donn\\u00e9e incoh\\u00e9rente\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/realisations/{{realisationId}}/reject"
+          }
+        },
+        {
+          "name": "Recalculer performance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/recalculate"
+          }
+        },
+        {
+          "name": "Performance indicateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/performance?periodStart=2026-01-01&periodEnd=2026-12-31"
+          }
+        },
+        {
+          "name": "Historique indicateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/history"
+          }
+        },
+        {
+          "name": "Exporter indicateur",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/indicators/{{indicatorId}}/export?format=json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M4 - Formulaires, collecte et synchronisation",
+      "item": [
+        {
+          "name": "Lister formulaires",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/forms?projectId={{projectId}}"
+          }
+        },
+        {
+          "name": "Créer formulaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"code\": \"FORM-PM-1\",\n  \"title\": \"Formulaire Postman\",\n  \"description\": \"Formulaire de test\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/forms"
+          }
+        },
+        {
+          "name": "Détail formulaire",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/forms/{{formId}}"
+          }
+        },
+        {
+          "name": "Modifier formulaire",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Formulaire modifi\\u00e9\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/forms/{{formId}}"
+          }
+        },
+        {
+          "name": "Ajouter question",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionId\": \"q1\",\n  \"type\": \"TEXTE\",\n  \"label\": \"Nom\",\n  \"required\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/forms/{{formId}}/questions"
+          }
+        },
+        {
+          "name": "Valider formulaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/forms/{{formId}}/validate"
+          }
+        },
+        {
+          "name": "Publier formulaire",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/forms/{{formId}}/publish"
+          }
+        },
+        {
+          "name": "Versions formulaire",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/forms/{{formId}}/versions"
+          }
+        },
+        {
+          "name": "Package offline formulaire",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/forms/{{formId}}/offline-package"
+          }
+        },
+        {
+          "name": "Lister soumissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/submissions?projectId={{projectId}}"
+          }
+        },
+        {
+          "name": "Créer soumission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"formId\": \"{{formId}}\",\n  \"clientUuid\": \"{{clientUuid}}\",\n  \"formVersionId\": \"{{formVersionId}}\",\n  \"payloadJson\": \"{\\\"answers\\\":[{\\\"questionId\\\":\\\"q1\\\",\\\"value\\\":\\\"ok\\\"}]}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/submissions"
+          }
+        },
+        {
+          "name": "Détail soumission",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}"
+          }
+        },
+        {
+          "name": "Modifier brouillon soumission",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payloadJson\": \"{\\\"answers\\\":[{\\\"questionId\\\":\\\"q1\\\",\\\"value\\\":\\\"modifi\\u00e9\\\"}]}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/draft"
+          }
+        },
+        {
+          "name": "Soumettre soumission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/submit"
+          }
+        },
+        {
+          "name": "Valider superviseur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/validate-supervisor"
+          }
+        },
+        {
+          "name": "Valider finale",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/validate"
+          }
+        },
+        {
+          "name": "Rejeter soumission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Motif de rejet\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/reject"
+          }
+        },
+        {
+          "name": "Demander correction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Merci de corriger\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/request-correction"
+          }
+        },
+        {
+          "name": "Créer correction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payloadJson\": \"{\\\"answers\\\":[{\\\"questionId\\\":\\\"q1\\\",\\\"value\\\":\\\"corrig\\u00e9\\\"}]}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/corrections"
+          }
+        },
+        {
+          "name": "Historique soumission",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/history"
+          }
+        },
+        {
+          "name": "Sync batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\",\n  \"items\": [\n    {\n      \"clientUuid\": \"{{syncClientUuid}}\",\n      \"formId\": \"{{formId}}\",\n      \"formVersionId\": \"{{formVersionId}}\",\n      \"projectId\": \"{{projectId}}\",\n      \"payloadJson\": \"{\\\"answers\\\":[]}\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/sync/batch"
+          }
+        },
+        {
+          "name": "Sync status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/sync/status?deviceId={{deviceId}}"
+          }
+        },
+        {
+          "name": "Attachment upload init",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"photo.jpg\",\n  \"contentType\": \"image/jpeg\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/attachments/upload-init"
+          }
+        },
+        {
+          "name": "Attachment complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sha256\": \"\",\n  \"sizeBytes\": 12345\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/attachments/{{attachmentId}}/complete"
+          }
+        },
+        {
+          "name": "Import collections (stub MVP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/imports/collections"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M5 - Suivi exécution et actions correctives",
+      "item": [
+        {
+          "name": "Synthèse exécution projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/execution"
+          }
+        },
+        {
+          "name": "Historique avancement activité",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/activities/{{activityId}}/progress"
+          }
+        },
+        {
+          "name": "Créer avancement activité",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantityCompleted\": 4,\n  \"unit\": \"sessions\",\n  \"reportedAt\": \"2026-12-01\",\n  \"comment\": \"Avancement Postman\",\n  \"evidenceDocumentIds\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/activities/{{activityId}}/progress"
+          }
+        },
+        {
+          "name": "Modifier avancement",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Avancement corrigé\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/progress/{{progressId}}"
+          }
+        },
+        {
+          "name": "Valider avancement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/progress/{{progressId}}/validate"
+          }
+        },
+        {
+          "name": "Créer version corrective avancement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantityCompleted\": 3,\n  \"unit\": \"sessions\",\n  \"reportedAt\": \"2026-12-02\",\n  \"comment\": \"Version corrective\",\n  \"evidenceDocumentIds\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/progress/{{progressId}}/corrective"
+          }
+        },
+        {
+          "name": "Timeline activité",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/activities/{{activityId}}/timeline"
+          }
+        },
+        {
+          "name": "Activités en retard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/activities/overdue?projectId={{projectId}}"
+          }
+        },
+        {
+          "name": "Variance exécution projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/execution/variance"
+          }
+        },
+        {
+          "name": "Créer action corrective",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"activityId\": \"{{activityId}}\",\n  \"riskId\": null,\n  \"reason\": \"Retard constaté\",\n  \"actionDescription\": \"Renforcer l'équipe\",\n  \"ownerId\": null,\n  \"dueDate\": \"2026-12-20\",\n  \"priority\": \"HIGH\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/corrective-actions"
+          }
+        },
+        {
+          "name": "Lister actions correctives",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/corrective-actions?projectId={{projectId}}"
+          }
+        },
+        {
+          "name": "Détail action corrective",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/corrective-actions/{{correctiveActionId}}"
+          }
+        },
+        {
+          "name": "Modifier action corrective",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"CRITICAL\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/corrective-actions/{{correctiveActionId}}"
+          }
+        },
+        {
+          "name": "Affecter action corrective",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": \"{{userId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/corrective-actions/{{correctiveActionId}}/assign"
+          }
+        },
+        {
+          "name": "Mettre à jour avancement action corrective",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"progressComment\": \"Avancement en cours\",\n  \"progressPercent\": 50,\n  \"status\": \"IN_PROGRESS\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/corrective-actions/{{correctiveActionId}}/update-progress"
+          }
+        },
+        {
+          "name": "Clôturer action corrective",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Action terminée\",\n  \"evidenceDocumentIds\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/corrective-actions/{{correctiveActionId}}/close"
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testPassword",
+      "value": "Password123!",
+      "type": "string"
+    },
+    {
+      "key": "accountEmail",
+      "value": "admin@test.local",
+      "type": "string"
+    },
+    {
+      "key": "resetToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userRoles",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "organizationId",
+      "value": "ba87d698-d989-4382-962d-a3bc68ebe89e",
+      "type": "string"
+    },
+    {
+      "key": "projectId",
+      "value": "66666666-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "donorId",
+      "value": "55555555-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "logframeId",
+      "value": "12121212-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "resultId",
+      "value": "13131313-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "indicatorId",
+      "value": "15151515-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "targetId",
+      "value": "17171717-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "realisationId",
+      "value": "19191919-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "activityId",
+      "value": "bbbbbbbb-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "subcomponentId",
+      "value": "aaaaaaaa-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "componentId",
+      "value": "99999999-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "2e7ed653-a4d1-4119-9f81-2a6209f6dc9d",
+      "type": "string"
+    },
+    {
+      "key": "roleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "auditEventId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "villageId",
+      "value": "44444444-0000-0000-0000-000000000002",
+      "type": "string"
+    },
+    {
+      "key": "riskId",
+      "value": "16161616-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "formId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "formVersionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "submissionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientUuid",
+      "value": "ecc904ca-58ce-4b4e-bfa7-687e23f2a425",
+      "type": "string"
+    },
+    {
+      "key": "syncClientUuid",
+      "value": "d43a08a0-fe7b-497d-aa29-1d8c8adea577",
+      "type": "string"
+    },
+    {
+      "key": "deviceId",
+      "value": "48d257ab-ee52-4acb-bf35-ce90b9927a2e",
+      "type": "string"
+    },
+    {
+      "key": "attachmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "progressId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "correctiveActionId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

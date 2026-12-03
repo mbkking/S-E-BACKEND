@@ -170,6 +170,30 @@ public class ExecutionService {
         return toProgressView(p);
     }
 
+    @Transactional
+    public ProgressView createCorrectiveProgress(AuthenticatedUser actor, UUID progressId, CreateProgressRequest req, String ip, String ua) {
+        ActivityProgress source = requireProgress(actor, progressId);
+        if (source.getStatus() != ProgressStatus.VALIDATED && source.getStatus() != ProgressStatus.REJECTED)
+            throw new ConflictException("Une version corrective nécessite un avancement validé ou rejeté.");
+        if (req.quantityCompleted() == null) throw new ValidationException("quantityCompleted", "requis");
+        if (req.reportedAt() == null) throw new ValidationException("reportedAt", "requis");
+        ProjectActivity activity = source.getActivity();
+        ActivityProgress p = new ActivityProgress(activity.getProject(), activity, req.reportedAt());
+        p.setQuantityCompleted(req.quantityCompleted());
+        p.setUnit(req.unit() != null ? req.unit().trim() : activity.getUnit());
+        p.setComment(trimToNull(req.comment()));
+        p.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
+        p.setReportedBy(userRepository.findById(actor.userId()).orElse(null));
+        p.setStatus(ProgressStatus.DRAFT);
+        p.setCorrectiveOf(source);
+        p.setVersionNumber(source.getVersionNumber() + 1);
+        progressRepository.save(p);
+        touchActivityStatus(activity);
+        activityRepository.save(activity);
+        audit(actor, "ACTIVITY_PROGRESS_CORRECTIVE_CREATED", "ACTIVITY_PROGRESS", p.getId().toString(), ip, ua);
+        return toProgressView(p);
+    }
+
     @Transactional(readOnly = true)
     public List<ProgressView> timeline(AuthenticatedUser actor, UUID activityId) {
         requireActivity(actor, activityId);

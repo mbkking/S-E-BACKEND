@@ -208,6 +208,34 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void correctiveProgressCreatesNewVersion() throws Exception {
+        String projectId = createProject("PRJ-M5-CORR");
+        String componentId = createComponent(projectId, "C1");
+        String subId = createSubcomponent(componentId, "SC1");
+        String activityId = createActivity(projectId, subId, "Act CORR");
+
+        String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityCompleted\":2,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-01\",\"comment\":\"initial\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String progressId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/corrective")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityCompleted\":3,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-02\",\"comment\":\"correctif\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("DRAFT"))
+                .andExpect(jsonPath("$.data.correctiveOfProgressId").value(progressId))
+                .andExpect(jsonPath("$.data.versionNumber").value(2));
+    }
+
     private String createProject(String code) throws Exception {
         String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M5\",\"budget\":100,\"currency\":\"XOF\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";
         String created = mockMvc.perform(post("/api/v1/projects").header("Authorization", "Bearer " + token)

@@ -88,6 +88,15 @@ public class ExecutionController {
         return ResponseEntity.ok(responseFactory.ok(service.validateProgress(principal, progressId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
 
+    @PostMapping("/progress/{progressId}/corrective")
+    @PreAuthorize("hasAuthority('progress:create')")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Créé"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
+    @Operation(summary = "Créer version corrective d'avancement")
+    public ResponseEntity<ApiResponse<ProgressView>> createCorrectiveProgress(@PathVariable UUID progressId, @Valid @RequestBody CreateProgressRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        ProgressView created = service.createCorrectiveProgress(principal, progressId, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
+        return ResponseEntity.created(URI.create("/api/v1/progress/" + created.id())).body(responseFactory.ok(created));
+    }
+
     @GetMapping("/activities/{activityId}/timeline")
     @PreAuthorize("hasAuthority('progress:read')")
     @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OK"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requête invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Interdit"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Introuvable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conflit")})
