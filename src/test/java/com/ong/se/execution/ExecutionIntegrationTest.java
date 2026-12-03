@@ -47,12 +47,14 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Autowired private RegionRepository regionRepository;
 
     private String token;
+    private AuthTestSupport support;
+    private Organization org;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+        support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         var admin = support.newUserWithRole("ADMIN");
-        Organization org = admin.getOrganization();
+        org = admin.getOrganization();
         token = login(admin.getEmail());
         donorRepository.save(new Donor(org, "D-" + UUID.randomUUID().toString().substring(0, 6), "Donor"));
         regionRepository.save(new Region("R-" + UUID.randomUUID().toString().substring(0, 4), "Region"));
@@ -122,6 +124,53 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.action.id").value(caId))
                 .andExpect(jsonPath("$.data.updates.length()").value(1));
+    }
+
+    @Test
+    void agentCannotValidateProgressButCanCreate() throws Exception {
+        String projectId = createProject("PRJ-M5-RBAC");
+        String componentId = createComponent(projectId, "C1");
+        String subId = createSubcomponent(componentId, "SC1");
+        String activityId = createActivity(projectId, subId, "Act RBAC");
+        var agent = support.newUserInOrganization(org, "AGENT");
+        String agentToken = login(agent.getEmail());
+
+        String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
+                .header("Authorization", "Bearer " + agentToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityCompleted\":2,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-01\",\"comment\":\"Agent\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String progressId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void otherOrganizationCannotAccessProjectExecution() throws Exception {
+        String projectId = createProject("PRJ-M5-SCOPE");
+        var outsider = support.newUserWithRole("ADMIN");
+        String outsiderToken = login(outsider.getEmail());
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution")
+                .header("Authorization", "Bearer " + outsiderToken))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createProgressRejectsMissingQuantity() throws Exception {
+        String projectId = createProject("PRJ-M5-VAL");
+        String componentId = createComponent(projectId, "C1");
+        String subId = createSubcomponent(componentId, "SC1");
+        String activityId = createActivity(projectId, subId, "Act VAL");
+
+        mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reportedAt\":\"2026-12-01\",\"comment\":\"missing\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     private String createProject(String code) throws Exception {

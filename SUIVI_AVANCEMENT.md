@@ -60,7 +60,7 @@
 | M5-E0 | Cadrage M5 suivi exécution/actions correctives | `TESTÉ` | Branche `m5-suivi-execution-actions-correctives` ; cadrage + ADR-0019 (M5-V01..V05 validés). |
 | M5-E1 | Migrations/entités/repos/permissions M5 | `TESTÉ` | V24/V25, entités/repos, permissions, alignement statut activité PLANIFIEE ; compile OK. |
 | M5-E2 | API M5 execution/progress/actions correctives | `TESTÉ` | Endpoints Catalogue §6 (execution, progress, validate, timeline, overdue, variance, corrective-actions CRUD/workflow). `ExecutionIntegrationTest` 1/1 PASS (Docker/Testcontainers). Correctifs: mapping JSONB `@JdbcTypeCode(SqlTypes.JSON)`, validation accepte DRAFT/SUBMITTED. |
-| M5-E3 | Recette/inventaire M5 | `LIVRÉ` | `docs/recette/M5_RECETTE_INVENTAIRE.md` ; résidus M5-V01..V05, OpenAPI N-09, tests négatifs/RBAC, version corrective explicite à traiter. |
+| M5-E3 | Recette/inventaire M5 + tests négatifs/RBAC | `TESTÉ` | `ExecutionIntegrationTest` 4/4 PASS (flux, RBAC validate 403, scope inter-org 404, validation 400). Recette `docs/recette/M5_RECETTE_INVENTAIRE.md`. Résidus: OpenAPI N-09 détaillé, version corrective explicite, optimisation overdue sans projectId, Postman non commité. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
 | M5-M10 | Modules métier restants | `HORS LOT` | M5-E0 démarré ; M6-M10 interdits avant validation des lots précédents. |
 
