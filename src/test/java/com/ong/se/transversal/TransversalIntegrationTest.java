@@ -94,6 +94,17 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
 
 
     @Test
+    void geoImportCsvFlow() throws Exception {
+        MockMultipartFile regions = new MockMultipartFile("file", "regions.csv", "text/csv", "code,name\nR1,Region 1\n".getBytes());
+        mockMvc.perform(multipart("/api/v1/imports/regions").file(regions).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUCCESS")).andExpect(jsonPath("$.data.acceptedRows").value(1));
+
+        MockMultipartFile deps = new MockMultipartFile("file", "departments.csv", "text/csv", "regionCode,code,name\nR1,D1,Dep 1\n".getBytes());
+        mockMvc.perform(multipart("/api/v1/imports/departments").file(deps).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUCCESS")).andExpect(jsonPath("$.data.acceptedRows").value(1));
+    }
+
+    @Test
     void settingsRequirePermission() throws Exception {
         String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
         mockMvc.perform(get("/api/v1/settings").header("Authorization", "Bearer " + noPermToken))

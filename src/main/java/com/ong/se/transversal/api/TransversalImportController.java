@@ -39,6 +39,26 @@ public class TransversalImportController {
     @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Job import cree"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Fichier invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<ImportJobView>> importIndicators(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "INDICATORS", file, http))); }
 
+    @PostMapping(value = "/regions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('reference:manage')")
+    @Operation(summary = "Importer regions CSV")
+    public ResponseEntity<ApiResponse<ImportJobView>> importRegions(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "REGIONS", file, http))); }
+
+    @PostMapping(value = "/departments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('reference:manage')")
+    @Operation(summary = "Importer departements CSV")
+    public ResponseEntity<ApiResponse<ImportJobView>> importDepartments(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "DEPARTMENTS", file, http))); }
+
+    @PostMapping(value = "/communes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('reference:manage')")
+    @Operation(summary = "Importer communes CSV")
+    public ResponseEntity<ApiResponse<ImportJobView>> importCommunes(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "COMMUNES", file, http))); }
+
+    @PostMapping(value = "/villages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('reference:manage')")
+    @Operation(summary = "Importer villages CSV")
+    public ResponseEntity<ApiResponse<ImportJobView>> importVillages(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "VILLAGES", file, http))); }
+
     @GetMapping("/{jobId}")
     @PreAuthorize("hasAuthority('import:read')")
     @Operation(summary = "Statut import", description = "Retourne le statut et compteurs du job import. Droit: import:read.")

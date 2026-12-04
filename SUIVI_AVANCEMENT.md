@@ -610,3 +610,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | Correctif | Fix compile A2.8/A2.4/A2.1b (imports DTO ménage, audit FormService, deps géo TransversalService) ; compile OK. | Agent |
 | 2026-12-04 | A2.3 tests | Fix mapping jsonb ActivityMilestone + test intégration A2.3 (ProjectIntegrationTest) PASS. | Agent |
 | 2026-12-04 | Tests annexes | Tests intégration dédiés A2.3/A2.4/A2.8/A2.9/A1.5 PASS (Docker). | Agent |
+| 2026-12-04 | A2.1b tests | Endpoints imports géo exposés + test intégration TransversalIntegrationTest PASS. | Agent |
