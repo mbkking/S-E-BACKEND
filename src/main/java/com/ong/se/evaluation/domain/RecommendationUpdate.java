@@ -1,0 +1,23 @@
+// Entite JPA RecommendationUpdate du module M7.
+package com.ong.se.evaluation.domain;
+import java.time.Instant; import java.util.UUID;
+import com.ong.se.identity.domain.User;
+import jakarta.persistence.*;
+@Entity @Table(name="recommendation_updates")
+public class RecommendationUpdate {
+ @Id private UUID id;
+ @ManyToOne(fetch=FetchType.LAZY, optional=false) @JoinColumn(name="recommendation_id", nullable=false) private Recommendation recommendation;
+ @Column(name="progress_comment", columnDefinition="TEXT") private String progressComment;
+ @Column(name="progress_percent") private Integer progressPercent;
+ @Enumerated(EnumType.STRING) @Column(length=30) private RecommendationStatus status;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="created_by") private User createdBy;
+ @Column(name="created_at", nullable=false) private Instant createdAt;
+ protected RecommendationUpdate() {}
+ public RecommendationUpdate(Recommendation recommendation){ this.recommendation=recommendation; }
+ @PrePersist void prePersist(){ if(id==null) id=UUID.randomUUID(); if(createdAt==null) createdAt=Instant.now(); }
+ public UUID getId(){return id;} public Recommendation getRecommendation(){return recommendation;}
+ public String getProgressComment(){return progressComment;} public void setProgressComment(String progressComment){this.progressComment=progressComment;}
+ public Integer getProgressPercent(){return progressPercent;} public void setProgressPercent(Integer progressPercent){this.progressPercent=progressPercent;}
+ public RecommendationStatus getStatus(){return status;} public void setStatus(RecommendationStatus status){this.status=status;}
+ public User getCreatedBy(){return createdBy;} public void setCreatedBy(User createdBy){this.createdBy=createdBy;} public Instant getCreatedAt(){return createdAt;}
+}
