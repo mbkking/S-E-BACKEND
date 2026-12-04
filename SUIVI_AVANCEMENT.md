@@ -93,6 +93,7 @@
 | H5 | Tests négatifs RBAC M1/M3/M4/M6/M7 | `TESTÉ` | Mergé sur main ; 403 sans permission ajoutés sur projets/indicateurs/formulaires/dashboards/évaluations ; tests ciblés PASS. |
 | H6 | Tests négatifs RBAC M2/M5 | `TESTÉ` | Branche `hardening-residuals` ; 403 sans permission ajoutés sur logframe/execution ; tests ciblés PASS. |
 | H7 | Durcissement imports M11 | `TESTÉ` | Branche `hardening-residuals` ; validation en-têtes CSV par type (projects/beneficiaries/indicators) + rapport erreurs ; `TransversalIntegrationTest` PASS. |
+| A2.1 | CRUD référentiels géographiques (regions/departments/communes/villages) | `LIVRÉ` | POST/PATCH ajoutés (`reference:manage`), service commande + DTOs ; compile OK ; test intégration non exécuté (Docker indisponible dans session). |
 
 ---
 
@@ -592,3 +593,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | H1-H5 | Merge `hardening-transversal` -> `main` (RBAC/scope tests, OpenAPI N-09 M10/M11, risk-matrix M9). | Agent |
 | 2026-12-04 | H6 | Durcissement transversal : tests négatifs RBAC 403 M2/M5 sur `hardening-residuals`. | Agent |
 | 2026-12-04 | H7 | Durcissement M11 imports : validation en-têtes CSV par type sur `hardening-residuals`. | Agent |
+| 2026-12-04 | A2.1 | Ajout CRUD référentiels géographiques (POST/PATCH, reference:manage) ; compile OK, test Docker indisponible. | Agent |

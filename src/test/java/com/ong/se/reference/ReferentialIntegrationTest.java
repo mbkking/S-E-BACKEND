@@ -2,11 +2,14 @@
 package com.ong.se.reference;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -147,5 +150,17 @@ class ReferentialIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isOk())
 				.andReturn().getResponse().getContentAsString();
 		return com.jayway.jsonpath.JsonPath.parse(body).read("$.data.accessToken", String.class);
+	}
+
+	@Test
+	void adminCanCreateAndUpdateRegion() throws Exception {
+		String token = login(support.newUserWithRole("ADMIN").getEmail());
+		String created = mockMvc.perform(post(REGIONS).header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"BF-02\",\"name\":\"Cascades\",\"active\":true}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.code").value("BF-02")).andReturn().getResponse().getContentAsString();
+		String id = JsonPath.parse(created).read("$.data.id", String.class);
+		mockMvc.perform(patch(REGIONS + "/" + id).header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Cascades Updated\",\"active\":false}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("Cascades Updated")).andExpect(jsonPath("$.data.active").value(false));
 	}
 }

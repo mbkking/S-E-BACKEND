@@ -12,7 +12,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,11 +25,17 @@ import com.ong.se.common.api.ApiResponseFactory;
 import com.ong.se.common.api.PageResponse;
 import com.ong.se.common.error.NotFoundException;
 import com.ong.se.common.api.PageRequestFactory;
+import com.ong.se.reference.api.dto.CommuneRequest;
 import com.ong.se.reference.api.dto.CommuneView;
+import com.ong.se.reference.api.dto.DepartmentRequest;
 import com.ong.se.reference.api.dto.DepartmentView;
+import com.ong.se.reference.api.dto.RegionRequest;
 import com.ong.se.reference.api.dto.RegionView;
+import com.ong.se.reference.api.dto.VillageRequest;
 import com.ong.se.reference.api.dto.VillageView;
+import com.ong.se.reference.application.ReferentialCommandService;
 import com.ong.se.reference.application.ReferentialQueryService;
+import jakarta.validation.Valid;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,14 +49,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ReferentialController {
 
 	private final ReferentialQueryService service;
+	private final ReferentialCommandService commandService;
 
 	private final PageRequestFactory pageRequestFactory;
 
 	private final ApiResponseFactory responseFactory;
 
-	public ReferentialController(ReferentialQueryService service, PageRequestFactory pageRequestFactory,
+	public ReferentialController(ReferentialQueryService service, ReferentialCommandService commandService, PageRequestFactory pageRequestFactory,
 			ApiResponseFactory responseFactory) {
 		this.service = service;
+		this.commandService = commandService;
 		this.pageRequestFactory = pageRequestFactory;
 		this.responseFactory = responseFactory;
 	}
@@ -173,6 +184,109 @@ public class ReferentialController {
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Village inconnu (NOT_FOUND)") })
 	public ResponseEntity<ApiResponse<VillageView>> getVillage(@PathVariable UUID villageId) {
 		return ResponseEntity.ok(responseFactory.ok(service.getVillage(villageId)));
+	}
+
+	@PostMapping("/regions")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Creer region", description = "Cree une region geographique. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Region creee"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse") })
+	public ResponseEntity<ApiResponse<RegionView>> createRegion(@Valid @RequestBody RegionRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.createRegion(request)));
+	}
+
+	@PatchMapping("/regions/{regionId}")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Modifier region", description = "Modifie une region geographique. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Region modifiee"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve") })
+	public ResponseEntity<ApiResponse<RegionView>> updateRegion(@PathVariable UUID regionId, @RequestBody RegionRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.updateRegion(regionId, request)));
+	}
+
+	@PostMapping("/departments")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Creer departement", description = "Cree un departement. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Departement cree"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Region non trouvee") })
+	public ResponseEntity<ApiResponse<DepartmentView>> createDepartment(@Valid @RequestBody DepartmentRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.createDepartment(request)));
+	}
+
+	@PatchMapping("/departments/{departmentId}")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Modifier departement", description = "Modifie un departement. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Departement modifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve") })
+	public ResponseEntity<ApiResponse<DepartmentView>> updateDepartment(@PathVariable UUID departmentId, @RequestBody DepartmentRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.updateDepartment(departmentId, request)));
+	}
+
+	@PostMapping("/communes")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Creer commune", description = "Cree une commune. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Commune creee"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Departement non trouve") })
+	public ResponseEntity<ApiResponse<CommuneView>> createCommune(@Valid @RequestBody CommuneRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.createCommune(request)));
+	}
+
+	@PatchMapping("/communes/{communeId}")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Modifier commune", description = "Modifie une commune. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Commune modifiee"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve") })
+	public ResponseEntity<ApiResponse<CommuneView>> updateCommune(@PathVariable UUID communeId, @RequestBody CommuneRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.updateCommune(communeId, request)));
+	}
+
+	@PostMapping("/villages")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Creer village", description = "Cree un village. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Village cree"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Commune non trouvee") })
+	public ResponseEntity<ApiResponse<VillageView>> createVillage(@Valid @RequestBody VillageRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.createVillage(request)));
+	}
+
+	@PatchMapping("/villages/{villageId}")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Modifier village", description = "Modifie un village. Droit: reference:manage (ADMIN).")
+	@ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Village modifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve") })
+	public ResponseEntity<ApiResponse<VillageView>> updateVillage(@PathVariable UUID villageId, @RequestBody VillageRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.updateVillage(villageId, request)));
 	}
 
 	private Pageable pageable(Integer page, Integer size, String sort) {
