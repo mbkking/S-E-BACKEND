@@ -99,6 +99,7 @@
 | A2.3 | Activités : cancel/complete, progress-method, poids, jalons (A2.3) | `LIVRÉ` | V40 milestones/progress_method/weight/cancel fields ; endpoints complete/cancel/progress-method + milestones CRUD/complete ; compile OK ; test intégration non exécuté (Docker indisponible). |
 | A2.8 | Scission ménage / transfert membre / lignage (A2.8) | `LIVRÉ` | V41 household_lineage ; endpoints split/transfer-member/lineage ; compile OK ; test intégration non exécuté (Docker indisponible). |
 | A2.9 | CRUD éléments d'évaluation + recommandations transversales (A2.9) | `LIVRÉ` | GET/PATCH/DELETE questions/methods/findings/evidence ; GET /recommendations transversal (projectId requis, scope) ; compile OK ; test intégration non exécuté (Docker indisponible). |
+| A1.5 | Planification des missions agent (A1.5) | `LIVRÉ` | V42 field_missions + CRUD minimal (liste projet, détail, création, MAJ, statut) ; RBAC `project:manage_structure/read` (HYPOTHÈSE) ; compile OK ; test Docker indisponible. |
 
 ---
 
@@ -605,3 +606,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.8 | Scission ménage, transfert membre, lignage (V41) ; compile OK, test Docker indisponible. | Agent |
 | 2026-12-04 | A2.9 | CRUD éléments évaluation et recommandations transversales ; compile OK, test Docker indisponible. | Agent |
 | 2026-12-04 | A2.1b | Imports géographiques CSV MVP dans M11 (validation + upsert) ; compile OK. | Agent |
+| 2026-12-04 | A1.5 | Missions agent terrain MVP (V42, CRUD/statut) ; compile OK. | Agent |
