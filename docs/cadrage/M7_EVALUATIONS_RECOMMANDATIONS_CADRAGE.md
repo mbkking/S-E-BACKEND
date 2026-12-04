@@ -5,7 +5,7 @@
 - Module : M7 — Évaluations et recommandations
 - Source : Catalogue API §8 p.26-28
 - Branche : `m7-evaluations-recommandations`
-- Statut : LIVRÉ (E0 cadrage, en attente validation arbitrages)
+- Statut : MVP testé sur branche (E0-E3)
 - Date : 2026-12-04
 
 ## Périmètre Catalogue (§8)

@@ -2,7 +2,7 @@
 # ADR-0021 — Modèle M7 évaluations et recommandations
 
 ## Statut
-Proposé (2026-12-04) — en attente validation M7-V01..V05.
+Accepté (2026-12-04) — M7-V01..V05 validés, MVP implémenté/testé.
 
 ## Contexte
 Catalogue §8 définit évaluations, critères OCDE-CAD, questions, méthodes, constats, preuves, recommandations et workflow de publication.
