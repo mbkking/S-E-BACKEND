@@ -24,5 +24,7 @@ public class ExportController {
 
     @GetMapping("/{jobId}")
     @PreAuthorize("hasAuthority('export:read')")
+    @Operation(summary = "Statut export", description = "Retourne le statut export et lien de telechargement. Droit: export:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Statut export"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<ApiResponse<ExportStatusView>> get(@PathVariable UUID jobId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.getExportStatus(principal, jobId))); }
 }

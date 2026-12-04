@@ -9,6 +9,8 @@ import com.ong.se.common.error.ApiException; import com.ong.se.common.error.Erro
 import com.ong.se.common.security.AuthenticatedUser; import com.ong.se.common.web.ClientInfo;
 import com.ong.se.transversal.api.dto.ImportJobErrorsView; import com.ong.se.transversal.api.dto.ImportJobView;
 import com.ong.se.transversal.application.TransversalService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -21,22 +23,32 @@ public class TransversalImportController {
 
     @PostMapping(value = "/projects", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('import:project')")
+    @Operation(summary = "Importer projets", description = "Import CSV/XLSX projets (MVP borne). Droit: import:project.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Job import cree"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Fichier invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<ImportJobView>> importProjects(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "PROJECTS", file, http))); }
 
     @PostMapping(value = "/beneficiaries", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('import:beneficiary')")
+    @Operation(summary = "Importer beneficiaires", description = "Import CSV/XLSX beneficiaires (MVP borne). Droit: import:beneficiary.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Job import cree"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Fichier invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<ImportJobView>> importBeneficiaries(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "BENEFICIARIES", file, http))); }
 
     @PostMapping(value = "/indicators", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('import:indicator')")
+    @Operation(summary = "Importer indicateurs/realisations", description = "Import CSV/XLSX indicateurs/realisations (MVP borne). Droit: import:indicator.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Job import cree"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Fichier invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<ImportJobView>> importIndicators(@RequestParam("file") MultipartFile file, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) { return ResponseEntity.ok(responseFactory.ok(doImport(principal, "INDICATORS", file, http))); }
 
     @GetMapping("/{jobId}")
     @PreAuthorize("hasAuthority('import:read')")
+    @Operation(summary = "Statut import", description = "Retourne le statut et compteurs du job import. Droit: import:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Statut import"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<ApiResponse<ImportJobView>> get(@PathVariable UUID jobId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.getImport(principal, jobId))); }
 
     @GetMapping("/{jobId}/errors")
     @PreAuthorize("hasAuthority('import:read')")
+    @Operation(summary = "Erreurs import", description = "Retourne le rapport d erreurs ligne par ligne. Droit: import:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Erreurs import"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<ApiResponse<ImportJobErrorsView>> errors(@PathVariable UUID jobId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.getImportErrors(principal, jobId))); }
 
     private ImportJobView doImport(AuthenticatedUser principal, String type, MultipartFile file, HttpServletRequest http) {

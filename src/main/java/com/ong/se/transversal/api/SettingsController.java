@@ -31,20 +31,28 @@ public class SettingsController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('setting:read')")
+    @Operation(summary = "Lire parametres", description = "Retourne les parametres non secrets autorises. Droit: setting:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Parametres"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<List<SettingView>>> getSettings() { return ResponseEntity.ok(responseFactory.ok(service.getSettings())); }
 
     @PatchMapping
     @PreAuthorize("hasAuthority('setting:update')")
+    @Operation(summary = "Modifier parametres", description = "Met a jour les parametres configurables. Droit: setting:update.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Parametres mis a jour"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<List<SettingView>>> patchSettings(@RequestBody SettingsPatchRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.patchSettings(principal, request == null ? java.util.Map.of() : request.settings(), ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
 
     @GetMapping("/risk-matrix")
     @PreAuthorize("hasAuthority('setting:read')")
+    @Operation(summary = "Lire matrice risque", description = "Retourne echelle et seuils de criticite. Droit: setting:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Matrice risque"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<RiskMatrixView>> getRiskMatrix() { return ResponseEntity.ok(responseFactory.ok(service.getRiskMatrix())); }
 
     @PutMapping("/risk-matrix")
     @PreAuthorize("hasAuthority('setting:update')")
+    @Operation(summary = "Configurer matrice risque", description = "Met a jour echelle et seuils de criticite. Droit: setting:update.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Matrice mise a jour"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<RiskMatrixView>> putRiskMatrix(@RequestBody RiskMatrixView request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.putRiskMatrix(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
