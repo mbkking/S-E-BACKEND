@@ -10,10 +10,6 @@ public class ImportController {
  public ImportController(ApiResponseFactory responseFactory){ this.responseFactory=responseFactory; }
  @PostMapping("/api/v1/imports/collections") @PreAuthorize("hasAuthority('import:collections')") @Operation(summary="Importer collectes (MVP stub)")
  public ResponseEntity<ApiResponse<Map<String,Object>>> importCollections(){
-  throw new ApiException(ErrorCode.BAD_REQUEST, "Import Excel/CSV collections non implémenté dans ce lot MVP.");
- }
- @GetMapping("/api/v1/imports/{jobId}") @PreAuthorize("hasAuthority('import:collections')") @Operation(summary="Statut import")
- public ResponseEntity<ApiResponse<Map<String,Object>>> importStatus(@PathVariable UUID jobId){
-  throw new ApiException(ErrorCode.NOT_FOUND, "Job d'import introuvable (import MVP non implémenté).");
+  throw new ApiException(ErrorCode.BAD_REQUEST, "Import Excel/CSV collections non implementé dans ce lot MVP.");
  }
 }
