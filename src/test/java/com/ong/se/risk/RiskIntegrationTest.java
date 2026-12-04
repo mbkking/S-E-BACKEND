@@ -35,10 +35,11 @@ class RiskIntegrationTest extends PostgresIntegrationTest {
     @Autowired private UserRoleAssignmentRepository assignmentRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     private String token;
+    private AuthTestSupport support;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+        support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         token = login(support.newUserWithRole("ADMIN").getEmail());
     }
 
@@ -70,6 +71,26 @@ class RiskIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(get("/api/v1/risks/heatmap?projectId=" + projectId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.cells").isArray());
+    }
+
+
+    @Test
+    void riskReadRequiresPermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/risks").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void riskOutOfScopeReturnsNotFound() throws Exception {
+        String projectId = createProject("PRJ-M9-SCOPE");
+        String risk = mockMvc.perform(post("/api/v1/risks").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"projectId\":\"" + projectId + "\",\"code\":\"RISK-S\",\"title\":\"Scope\",\"category\":\"LOGISTIQUE\",\"probability\":2,\"impact\":2,\"status\":\"OPEN\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String riskId = com.jayway.jsonpath.JsonPath.parse(risk).read("$.data.id", String.class);
+        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        mockMvc.perform(get("/api/v1/risks/" + riskId).header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isNotFound());
     }
 
     private String createProject(String code) throws Exception {

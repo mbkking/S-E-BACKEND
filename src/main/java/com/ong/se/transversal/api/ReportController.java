@@ -9,6 +9,8 @@ import com.ong.se.common.api.ApiResponse; import com.ong.se.common.api.ApiRespon
 import com.ong.se.common.security.AuthenticatedUser; import com.ong.se.common.web.ClientInfo; import com.ong.se.common.web.SortWhitelist;
 import com.ong.se.transversal.api.dto.GenerateReportRequest; import com.ong.se.transversal.api.dto.ReportJobView;
 import com.ong.se.transversal.application.TransversalService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest; import jakarta.validation.Valid;
 
@@ -22,6 +24,8 @@ public class ReportController {
 
     @PostMapping("/generate")
     @PreAuthorize("hasAuthority('report:create')")
+    @Operation(summary = "Generer rapport", description = "Lance la generation d un rapport (MVP synchrone borne). Droit: report:create.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Rapport cree"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Projet non trouve")})
     public ResponseEntity<ApiResponse<ReportJobView>> generate(@Valid @RequestBody GenerateReportRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         ReportJobView job = service.generateReport(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
         return ResponseEntity.created(URI.create("/api/v1/reports/" + job.id())).body(responseFactory.ok(job));
@@ -29,6 +33,8 @@ public class ReportController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('report:read')")
+    @Operation(summary = "Lister rapports", description = "Liste paginee des rapports. Droit: report:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Page rapports"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
     public ResponseEntity<ApiResponse<PageResponse<ReportJobView>>> list(@RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
         Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort), SORT);
         Page<ReportJobView> result = service.listReports(principal, pageable);
@@ -38,10 +44,14 @@ public class ReportController {
 
     @GetMapping("/{reportId}")
     @PreAuthorize("hasAuthority('report:read')")
+    @Operation(summary = "Obtenir rapport", description = "Metadonnees du rapport. Hors perimetre: 404. Droit: report:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Rapport"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<ApiResponse<ReportJobView>> get(@PathVariable UUID reportId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.getReport(principal, reportId))); }
 
     @GetMapping("/{reportId}/download")
     @PreAuthorize("hasAuthority('report:read')")
+    @Operation(summary = "Telecharger rapport", description = "Telecharge l artefact rapport controle. Droit: report:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Fichier"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<byte[]> download(@PathVariable UUID reportId, @AuthenticationPrincipal AuthenticatedUser principal) {
         TransversalService.LoadedArtifact a = service.downloadReport(principal, reportId);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(a.contentType())).header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + a.fileName().replace("\"", "") + "\"").body(a.bytes());
@@ -49,6 +59,8 @@ public class ReportController {
 
     @PostMapping("/{reportId}/publish")
     @PreAuthorize("hasAuthority('report:publish')")
+    @Operation(summary = "Publier rapport", description = "Fige le rapport publie avec date extraction. Droit: report:publish.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Rapport publie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Etat non publiable")})
     public ResponseEntity<ApiResponse<ReportJobView>> publish(@PathVariable UUID reportId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.publishReport(principal, reportId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }

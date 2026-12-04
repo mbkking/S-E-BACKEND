@@ -41,10 +41,11 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private String token;
+    private AuthTestSupport support;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+        support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         var admin = support.newUserWithRole("ADMIN");
         token = login(admin.getEmail());
     }
@@ -109,5 +110,12 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.data.accessToken", String.class);
+    }
+
+    @Test
+    void evaluationListRequiresPermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/evaluations").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
     }
 }

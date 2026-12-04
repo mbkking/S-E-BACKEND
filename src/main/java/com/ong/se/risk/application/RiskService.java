@@ -4,6 +4,7 @@ package com.ong.se.risk.application;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -21,6 +22,10 @@ import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.security.ScopeGuard;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
+import com.ong.se.transversal.domain.OrganizationSetting;
+import com.ong.se.transversal.infrastructure.OrganizationSettingRepository;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.ong.se.risk.api.dto.AssessmentRequest;
 import com.ong.se.risk.api.dto.AssessmentView;
 import com.ong.se.risk.api.dto.CloseRiskRequest;
@@ -57,8 +62,10 @@ public class RiskService {
     private final UserRepository userRepository;
     private final ScopeGuard scopeGuard;
     private final AuditService auditService;
+    private final OrganizationSettingRepository settingRepository;
+    private final ObjectMapper objectMapper;
 
-    public RiskService(RiskRepository riskRepository, RiskAssessmentRepository assessmentRepository, RiskMitigationRepository mitigationRepository, RiskMitigationUpdateRepository mitigationUpdateRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService) {
+    public RiskService(RiskRepository riskRepository, RiskAssessmentRepository assessmentRepository, RiskMitigationRepository mitigationRepository, RiskMitigationUpdateRepository mitigationUpdateRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, OrganizationSettingRepository settingRepository, ObjectMapper objectMapper) {
         this.riskRepository = riskRepository;
         this.assessmentRepository = assessmentRepository;
         this.mitigationRepository = mitigationRepository;
@@ -67,6 +74,8 @@ public class RiskService {
         this.userRepository = userRepository;
         this.scopeGuard = scopeGuard;
         this.auditService = auditService;
+        this.settingRepository = settingRepository;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional(readOnly = true)
@@ -250,7 +259,38 @@ public class RiskService {
     private static void validateScore(int p, int i) { if (p < 1 || p > 5 || i < 1 || i > 5) throw new ValidationException("probability/impact", "doit etre entre 1 et 5"); }
     private static RiskStatus parseStatus(String v) { try { return RiskStatus.valueOf(v.trim().toUpperCase()); } catch (Exception e) { throw new ValidationException("status", "invalide"); } }
     private static MitigationStatus parseMitigationStatus(String v) { try { return MitigationStatus.valueOf(v.trim().toUpperCase()); } catch (Exception e) { throw new ValidationException("status", "invalide"); } }
-    private static String severityFor(int criticality) { if (criticality <= 4) return "LOW"; if (criticality <= 9) return "MEDIUM"; if (criticality <= 15) return "HIGH"; return "CRITICAL"; }
+    private String severityFor(int criticality) {
+        try {
+            OrganizationSetting s = settingRepository.findBySettingKey("risk-matrix").orElse(null);
+            if (s != null && s.getSettingValue() != null && !s.getSettingValue().isBlank()) {
+                Map<String, Object> value = objectMapper.readValue(s.getSettingValue(), new TypeReference<Map<String, Object>>() {});
+                Object thresholdsObj = value.get("thresholds");
+                if (thresholdsObj instanceof Map<?, ?> thresholds) {
+                    int low = thresholdMax(thresholds, "LOW", 4);
+                    int medium = thresholdMax(thresholds, "MEDIUM", 9);
+                    int high = thresholdMax(thresholds, "HIGH", 15);
+                    if (criticality <= low) return "LOW";
+                    if (criticality <= medium) return "MEDIUM";
+                    if (criticality <= high) return "HIGH";
+                    return "CRITICAL";
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if (criticality <= 4) return "LOW";
+        if (criticality <= 9) return "MEDIUM";
+        if (criticality <= 15) return "HIGH";
+        return "CRITICAL";
+    }
+
+    private static int thresholdMax(Map<?, ?> thresholds, String key, int def) {
+        Object v = thresholds.get(key);
+        if (v instanceof Map<?, ?> m) {
+            Object max = m.get("max");
+            if (max instanceof Number n) return n.intValue();
+        }
+        return def;
+    }
     private static void applySeverity(List<Predicate> ps, jakarta.persistence.criteria.CriteriaBuilder cb, jakarta.persistence.criteria.Path<Integer> path, String severity) {
         String s = severity.trim().toUpperCase();
         switch (s) {
