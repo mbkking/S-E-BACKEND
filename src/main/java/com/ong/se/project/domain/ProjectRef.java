@@ -65,6 +65,9 @@ public class ProjectRef {
 	@Column(name = "direct_households_target")
 	private Integer directHouseholdsTarget;
 
+	@Column(name = "progress_method", nullable = false, length = 40)
+	private String progressMethod = "QUANTITY_RATIO";
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "manager_user_id")
 	private User manager;
@@ -154,6 +157,9 @@ public class ProjectRef {
 	public void setStatus(ProjectStatus status) { this.status = status; }
 	public Integer getDirectHouseholdsTarget() { return directHouseholdsTarget; }
 	public void setDirectHouseholdsTarget(Integer directHouseholdsTarget) { this.directHouseholdsTarget = directHouseholdsTarget; }
+
+	public String getProgressMethod() { return progressMethod; }
+	public void setProgressMethod(String progressMethod) { this.progressMethod = progressMethod; }
 	public User getManager() { return manager; }
 	public void setManager(User manager) { this.manager = manager; }
 	public Instant getSubmittedAt() { return submittedAt; }

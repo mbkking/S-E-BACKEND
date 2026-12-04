@@ -4,4 +4,5 @@ import java.math.BigDecimal; import java.time.LocalDate; import java.util.UUID;
 import jakarta.validation.constraints.NotBlank; import jakarta.validation.constraints.NotNull; import jakarta.validation.constraints.Size;
 public record CreateActivityRequest(@NotNull UUID projectId, @NotNull UUID subcomponentId, @Size(max=50) String code,
  @NotBlank @Size(max=200) String name, @Size(max=5000) String description, @Size(max=30) String status,
- LocalDate startDate, LocalDate endDate, BigDecimal quantity, @Size(max=50) String unit, UUID responsibleId) {}
+ LocalDate startDate, LocalDate endDate, BigDecimal quantity, @Size(max=50) String unit, UUID responsibleId,
+ BigDecimal weight) {}

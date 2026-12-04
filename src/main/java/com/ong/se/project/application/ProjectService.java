@@ -84,6 +84,13 @@ import com.ong.se.project.infrastructure.ProjectRefRepository;
 import com.ong.se.project.infrastructure.ProjectSubcomponentRepository;
 import com.ong.se.project.infrastructure.ProjectTeamAssignmentRepository;
 import com.ong.se.project.infrastructure.ProjectZoneRepository;
+import com.ong.se.project.domain.ActivityMilestone;
+import com.ong.se.project.infrastructure.ActivityMilestoneRepository;
+import com.ong.se.project.api.dto.ActivityLifecycleRequest;
+import com.ong.se.project.api.dto.CompleteMilestoneRequest;
+import com.ong.se.project.api.dto.MilestoneRequest;
+import com.ong.se.project.api.dto.MilestoneView;
+import com.ong.se.project.api.dto.ProjectProgressMethodRequest;
 import com.ong.se.reference.domain.Commune;
 import com.ong.se.reference.domain.Department;
 import com.ong.se.reference.domain.Region;
@@ -116,6 +123,7 @@ public class ProjectService {
 	private final ProjectActivityAssignmentRepository activityAssignmentRepository;
 	private final ProjectCalendarItemRepository calendarItemRepository;
 	private final ProjectHistoryRepository historyRepository;
+	private final ActivityMilestoneRepository milestoneRepository;
 	private final RegionRepository regionRepository;
 	private final DepartmentRepository departmentRepository;
 	private final CommuneRepository communeRepository;
@@ -130,6 +138,7 @@ public class ProjectService {
 			ProjectComponentRepository componentRepository, ProjectSubcomponentRepository subcomponentRepository,
 			ProjectActivityRepository activityRepository, ProjectActivityAssignmentRepository activityAssignmentRepository,
 			ProjectCalendarItemRepository calendarItemRepository, ProjectHistoryRepository historyRepository,
+			ActivityMilestoneRepository milestoneRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
 			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard, AuditService auditService) {
 		this.projectRepository = projectRepository;
@@ -146,6 +155,7 @@ public class ProjectService {
 		this.activityAssignmentRepository = activityAssignmentRepository;
 		this.calendarItemRepository = calendarItemRepository;
 		this.historyRepository = historyRepository;
+		this.milestoneRepository = milestoneRepository;
 		this.regionRepository = regionRepository;
 		this.departmentRepository = departmentRepository;
 		this.communeRepository = communeRepository;
@@ -434,7 +444,8 @@ public class ProjectService {
 				.map(o -> new ProjectDetail.ProjectObjectiveView(o.getId(), o.getType().name(), o.getText(), o.getSortOrder())).toList();
 		return new ProjectDetail(p.getId(), p.getCode(), p.getName(), p.getDescription(), p.getStatus().name(),
 				p.getOrganization().getId(), p.getDonor() == null ? null : p.getDonor().getId(), p.getBudgetAmount(), p.getCurrency(),
-				p.getStartDate(), p.getEndDate(), p.getDirectHouseholdsTarget(), p.getManager() == null ? null : p.getManager().getId(),
+				p.getStartDate(), p.getEndDate(), p.getDirectHouseholdsTarget(), p.getProgressMethod(),
+				p.getManager() == null ? null : p.getManager().getId(),
 				p.getSubmittedAt(), p.getApprovedAt(), p.getSuspendedAt(), p.getClosedAt(), p.getSuspensionReason(), p.getClosureNote(),
 				p.getCreatedAt(), p.getUpdatedAt(), p.getVersion(), objectives);
 	}
@@ -661,6 +672,7 @@ public class ProjectService {
 		if (request.quantity() != null && request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity", "doit être >= 0");
 		a.setQuantity(request.quantity()); a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUser(request.responsibleId()));
+		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
 		activityRepository.save(a);
 		audit(actor.userId(), "PROJECT_ACTIVITY_CREATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toActivityView(a);
@@ -688,6 +700,7 @@ public class ProjectService {
 		if (request.quantity() != null) { if (request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity","doit être >= 0"); a.setQuantity(request.quantity()); }
 		if (request.unit() != null) a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUser(request.responsibleId()));
+		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
 		activityRepository.save(a);
 		audit(actor.userId(), "PROJECT_ACTIVITY_UPDATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toActivityView(a);
@@ -799,7 +812,135 @@ public class ProjectService {
 
 	private ComponentView toComponentView(ProjectComponent c) { return new ComponentView(c.getId(), c.getProject().getId(), c.getCode(), c.getName(), c.getDescription(), c.getSortOrder()); }
 	private SubcomponentView toSubcomponentView(ProjectSubcomponent s) { return new SubcomponentView(s.getId(), s.getComponent().getId(), s.getCode(), s.getName(), s.getDescription(), s.getSortOrder()); }
-	private ActivityView toActivityView(ProjectActivity a) { return new ActivityView(a.getId(), a.getProject().getId(), a.getSubcomponent().getId(), a.getCode(), a.getName(), a.getDescription(), a.getStatus(), a.getStartDate(), a.getEndDate(), a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId()); }
+
+	@Transactional
+	public ActivityView completeActivity(AuthenticatedUser actor, UUID activityId, ActivityLifecycleRequest request, String ip, String userAgent) {
+		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, a.getProject().getId());
+		requireNotClosed(project);
+		a.setStatus("TERMINEE");
+		a.setCompletedAt(Instant.now());
+		a.setCancelledReason(null);
+		activityRepository.save(a);
+		audit(actor.userId(), "PROJECT_ACTIVITY_COMPLETED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
+		return toActivityView(a);
+	}
+
+	@Transactional
+	public ActivityView cancelActivity(AuthenticatedUser actor, UUID activityId, ActivityLifecycleRequest request, String ip, String userAgent) {
+		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, a.getProject().getId());
+		requireNotClosed(project);
+		a.setStatus("ANNULEE");
+		a.setCancelledReason(request == null ? null : trimToNull(request.reason()));
+		activityRepository.save(a);
+		audit(actor.userId(), "PROJECT_ACTIVITY_CANCELLED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
+		return toActivityView(a);
+	}
+
+	@Transactional
+	public ProjectDetail updateProjectProgressMethod(AuthenticatedUser actor, UUID projectId, ProjectProgressMethodRequest request, String ip, String userAgent) {
+		ProjectRef project = requireProject(actor, projectId);
+		requireNotClosed(project);
+		String method = requireNonBlank(request.progressMethod(), "progressMethod").toUpperCase(Locale.ROOT);
+		if (!method.equals("QUANTITY_RATIO") && !method.equals("MILESTONES")) {
+			throw new ValidationException("progressMethod", "valeur invalide");
+		}
+		project.setProgressMethod(method);
+		projectRepository.save(project);
+		audit(actor.userId(), "PROJECT_PROGRESS_METHOD_UPDATED", null, "{\"progressMethod\":\""+method+"\"}", project.getId().toString(), ip, userAgent);
+		return toDetail(project);
+	}
+
+	@Transactional(readOnly = true)
+	public List<MilestoneView> listMilestones(AuthenticatedUser actor, UUID activityId) {
+		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		requireProject(actor, a.getProject().getId());
+		return milestoneRepository.findByActivityIdAndActiveTrueOrderByPlannedDateAscCreatedAtAsc(activityId).stream().map(this::toMilestoneView).toList();
+	}
+
+	@Transactional
+	public MilestoneView createMilestone(AuthenticatedUser actor, UUID activityId, MilestoneRequest request, String ip, String userAgent) {
+		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, a.getProject().getId());
+		requireNotClosed(project);
+		ActivityMilestone m = new ActivityMilestone(a, requireNonBlank(request.title(), "title"));
+		m.setPlannedDate(request.plannedDate());
+		if (request.weight() != null && request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0");
+		m.setWeight(request.weight());
+		m.setDeliverable(trimToNull(request.deliverable()));
+		m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
+		milestoneRepository.save(m);
+		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_CREATED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
+		return toMilestoneView(m);
+	}
+
+	@Transactional
+	public MilestoneView updateMilestone(AuthenticatedUser actor, UUID activityId, UUID milestoneId, MilestoneRequest request, String ip, String userAgent) {
+		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, a.getProject().getId());
+		requireNotClosed(project);
+		ActivityMilestone m = milestoneRepository.findByIdAndActivityId(milestoneId, activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		if (request.title() != null && !request.title().isBlank()) m.setTitle(request.title().trim());
+		m.setPlannedDate(request.plannedDate());
+		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); m.setWeight(request.weight()); }
+		if (request.deliverable() != null) m.setDeliverable(trimToNull(request.deliverable()));
+		if (request.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
+		milestoneRepository.save(m);
+		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_UPDATED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
+		return toMilestoneView(m);
+	}
+
+	@Transactional
+	public MilestoneView completeMilestone(AuthenticatedUser actor, UUID activityId, UUID milestoneId, CompleteMilestoneRequest request, String ip, String userAgent) {
+		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, a.getProject().getId());
+		requireNotClosed(project);
+		ActivityMilestone m = milestoneRepository.findByIdAndActivityId(milestoneId, activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		m.setCompletedAt(Instant.now());
+		m.setCompletedComment(request == null ? null : trimToNull(request.comment()));
+		if (request != null && request.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
+		milestoneRepository.save(m);
+		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_COMPLETED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
+		return toMilestoneView(m);
+	}
+
+	@Transactional
+	public void deleteMilestone(AuthenticatedUser actor, UUID activityId, UUID milestoneId, String ip, String userAgent) {
+		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, a.getProject().getId());
+		requireNotClosed(project);
+		ActivityMilestone m = milestoneRepository.findByIdAndActivityId(milestoneId, activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		m.setActive(false);
+		milestoneRepository.save(m);
+		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_DELETED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
+	}
+
+	private MilestoneView toMilestoneView(ActivityMilestone m) {
+		return new MilestoneView(m.getId(), m.getActivity().getId(), m.getTitle(), m.getPlannedDate(), m.getWeight(), m.getDeliverable(), m.getCompletedAt(), m.getCompletedComment(), parseJsonIds(m.getEvidenceDocumentIds()), m.isActive());
+	}
+
+	private static String toJsonIds(List<UUID> ids) {
+		if (ids == null || ids.isEmpty()) return "[]";
+		StringBuilder sb = new StringBuilder("[");
+		for (int i = 0; i < ids.size(); i++) { if (i > 0) sb.append(','); sb.append('"').append(ids.get(i)).append('"'); }
+		return sb.append(']').toString();
+	}
+
+	private static List<UUID> parseJsonIds(String json) {
+		if (json == null || json.isBlank() || "[]".equals(json.trim())) return List.of();
+		String cleaned = json.trim();
+		if (cleaned.startsWith("[")) cleaned = cleaned.substring(1);
+		if (cleaned.endsWith("]")) cleaned = cleaned.substring(0, cleaned.length() - 1);
+		if (cleaned.isBlank()) return List.of();
+		java.util.ArrayList<UUID> out = new java.util.ArrayList<>();
+		for (String part : cleaned.split(",")) {
+			String v = part.trim().replace("\"", "");
+			if (!v.isBlank()) out.add(UUID.fromString(v));
+		}
+		return out;
+	}
+	private ActivityView toActivityView(ProjectActivity a) { return new ActivityView(a.getId(), a.getProject().getId(), a.getSubcomponent().getId(), a.getCode(), a.getName(), a.getDescription(), a.getStatus(), a.getStartDate(), a.getEndDate(), a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId(), a.getWeight(), a.getCompletedAt(), a.getCancelledReason()); }
 	private ActivityAssignmentView toActivityAssignmentView(ProjectActivityAssignment a) { return new ActivityAssignmentView(a.getId(), a.getActivity().getId(), a.getUser().getId(), a.getRoleLabel(), a.getZone() == null ? null : a.getZone().getId(), a.getStartDate(), a.getEndDate(), a.isActive()); }
 	private CalendarItemView toCalendarView(ProjectCalendarItem i) { return new CalendarItemView(i.getId(), i.getLabel(), i.getDescription(), i.getStartDate(), i.getEndDate(), i.isMilestone(), i.getSortOrder()); }
 	private ObjectiveView toObjectiveView(ProjectObjective o) { return new ObjectiveView(o.getId(), o.getType().name(), o.getText(), o.getSortOrder()); }

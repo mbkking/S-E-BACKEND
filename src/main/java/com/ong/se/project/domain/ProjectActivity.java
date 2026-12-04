@@ -17,6 +17,9 @@ public class ProjectActivity {
  @Column(precision = 19, scale = 2) private BigDecimal quantity;
  @Column(length = 50) private String unit;
  @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "responsible_user_id") private User responsible;
+ @Column(precision = 10, scale = 2) private BigDecimal weight;
+ @Column(name = "completed_at") private Instant completedAt;
+ @Column(name = "cancelled_reason", columnDefinition = "TEXT") private String cancelledReason;
  @Column(name = "created_at", nullable = false) private Instant createdAt;
  @Column(name = "updated_at", nullable = false) private Instant updatedAt;
  @Version @Column(nullable = false) private long version;
@@ -34,5 +37,8 @@ public class ProjectActivity {
  public BigDecimal getQuantity() { return quantity; } public void setQuantity(BigDecimal quantity) { this.quantity = quantity; }
  public String getUnit() { return unit; } public void setUnit(String unit) { this.unit = unit; }
  public User getResponsible() { return responsible; } public void setResponsible(User responsible) { this.responsible = responsible; }
+ public BigDecimal getWeight() { return weight; } public void setWeight(BigDecimal weight) { this.weight = weight; }
+ public Instant getCompletedAt() { return completedAt; } public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
+ public String getCancelledReason() { return cancelledReason; } public void setCancelledReason(String cancelledReason) { this.cancelledReason = cancelledReason; }
  public Instant getCreatedAt() { return createdAt; } public Instant getUpdatedAt() { return updatedAt; } public long getVersion() { return version; }
 }

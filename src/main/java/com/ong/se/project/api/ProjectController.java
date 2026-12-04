@@ -48,6 +48,7 @@ import com.ong.se.project.api.dto.ProjectListItem;
 import com.ong.se.project.api.dto.ProjectSummaryView;
 import com.ong.se.project.api.dto.ProjectTeamView;
 import com.ong.se.project.api.dto.ProjectZoneView;
+import com.ong.se.project.api.dto.ProjectProgressMethodRequest;
 import com.ong.se.project.api.dto.ReplaceCalendarRequest;
 import com.ong.se.project.api.dto.ReplaceProjectZonesRequest;
 import com.ong.se.project.api.dto.SuspendProjectRequest;
@@ -290,4 +291,12 @@ public class ProjectController {
 		return ResponseEntity.ok(responseFactory.ok(projectService.summary(principal, projectId)));
 	}
 
+
+	@PatchMapping("/{projectId}/progress-method")
+	@PreAuthorize("hasAuthority('project:manage_structure')")
+	@Operation(summary = "Definir la methode de calcul d avancement")
+	public ResponseEntity<ApiResponse<ProjectDetail>> updateProgressMethod(@PathVariable UUID projectId, @Valid @RequestBody ProjectProgressMethodRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.updateProjectProgressMethod(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
 }

@@ -11,6 +11,7 @@ public record ProjectDetail(
 		UUID id, String code, String name, String description, String status,
 		UUID organizationId, UUID donorId, BigDecimal budget, String currency,
 		LocalDate startDate, LocalDate endDate, Integer directHouseholdsTarget,
+		String progressMethod,
 		UUID managerId, Instant submittedAt, Instant approvedAt, Instant suspendedAt, Instant closedAt,
 		String suspensionReason, String closureNote, Instant createdAt, Instant updatedAt, long version,
 		List<ProjectObjectiveView> objectives
