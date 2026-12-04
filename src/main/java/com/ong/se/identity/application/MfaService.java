@@ -16,7 +16,7 @@ public class MfaService {
         var user = userRepository.findById(actor.userId()).orElseThrow(() -> new NotFoundException("Ressource introuvable."));
         UserMfa mfa = repository.findByUserId(user.getId()).orElse(null);
         String secret = totpService.generateSecret();
-        if (mfa == null) { mfa = new UserMfa(user, secret); }
+        if (mfa == null) { mfa = new UserMfa(user.getId(), secret); }
         else { if (mfa.isEnabled()) throw new ApiException(ErrorCode.CONFLICT, "MFA deja active"); mfa.setSecret(secret); }
         repository.save(mfa);
         auditService.record(AuditService.ACTOR_USER, actor.userId(), "MFA_ENROLL_STARTED", AuditService.OUTCOME_SUCCESS, null, "UserMfa", actor.userId().toString(), ip, ua);
