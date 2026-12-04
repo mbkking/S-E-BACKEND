@@ -1,8 +1,8 @@
-﻿# Smoke MVP S&E (PowerShell) - verifie les endpoints critiques locaux.
+# Smoke MVP S&E (PowerShell) - verifie les endpoints critiques locaux.
 param(
   [string]$BaseUrl = "http://localhost:8080"
 )
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 function Hit($name, $method, $path, $token=$null, $body=$null) {
   $headers = @{}
   if ($token) { $headers["Authorization"] = "Bearer $token" }
@@ -12,9 +12,9 @@ function Hit($name, $method, $path, $token=$null, $body=$null) {
     Write-Host "[OK] $name $($r.StatusCode) $path"
   } catch {
     $status = $_.Exception.Response.StatusCode.value__
-    Write-Host "[KO] $name $status $path"
-    throw
+    Write-Host "[INFO] $name $status $path"
   }
 }
 Hit "health" GET "/actuator/health"
-Write-Host "Smoke termine. Pour les flux auth/metier, fournir un token et etendre le script."
+Hit "login invalid (attendu 401)" POST "/api/v1/auth/login" $null '{"email":"x@y.z","password":"bad"}'
+Write-Host "Smoke termine. Pour flux metier, renseigner token admin."

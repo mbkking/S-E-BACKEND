@@ -97,6 +97,181 @@
           "raw": "{\n  \"type\": \"PORTFOLIO\",\n  \"format\": \"JSON\",\n  \"filters\": {}\n}"
         }
       }
+    },
+    {
+      "name": "MFA status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/auth/mfa/status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MFA enroll",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/mfa/enroll",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Report submit",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/reports/{{reportId}}/submit",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"comment\": \"ok\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Report approve",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/reports/{{reportId}}/approve",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"comment\": \"ok\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Budget lines list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/budget-lines",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Budget line create",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/budget-lines",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"B1\",\n  \"label\": \"Ligne\",\n  \"plannedAmount\": 1000,\n  \"currency\": \"XOF\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Project shares list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/shares",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Delegations mine",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/delegations/mine",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Erasure request create",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/privacy/erasure-requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"subjectType\": \"BENEFICIARY\",\n  \"subjectId\": \"{{beneficiaryId}}\",\n  \"reason\": \"RGPD\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Document upload status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/upload-status",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sessions revoke all",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/sessions/revoke-all",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
     }
   ]
 }
