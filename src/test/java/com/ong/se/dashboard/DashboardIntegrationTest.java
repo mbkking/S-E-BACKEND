@@ -46,10 +46,11 @@ class DashboardIntegrationTest extends PostgresIntegrationTest {
     @Autowired private RegionRepository regionRepository;
 
     private String token;
+    private AuthTestSupport support;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+        support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         var admin = support.newUserWithRole("ADMIN");
         Organization org = admin.getOrganization();
         token = login(admin.getEmail());
@@ -113,5 +114,12 @@ class DashboardIntegrationTest extends PostgresIntegrationTest {
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.data.accessToken", String.class);
+    }
+
+    @Test
+    void dashboardRequiresPermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/dashboards/portfolio").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
     }
 }

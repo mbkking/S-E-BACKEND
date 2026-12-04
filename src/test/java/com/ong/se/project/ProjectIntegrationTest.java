@@ -159,4 +159,11 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 				.andReturn().getResponse().getContentAsString();
 		return JsonPath.parse(body).read("$.data.accessToken", String.class);
 	}
+
+	@Test
+	void projectListRequiresPermission() throws Exception {
+		String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+		mockMvc.perform(get("/api/v1/projects").header("Authorization", "Bearer " + noPermToken))
+				.andExpect(status().isForbidden());
+	}
 }

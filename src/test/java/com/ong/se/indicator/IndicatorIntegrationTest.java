@@ -42,11 +42,12 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 	@Autowired private ProjectRefRepository projectRepository;
 
 	private String token;
+	private AuthTestSupport support;
 	private ProjectRef project;
 
 	@BeforeEach
 	void setUp() throws Exception {
-		AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+		support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
 		var admin = support.newUserWithRole("ADMIN");
 		Organization org = admin.getOrganization();
 		token = login(admin.getEmail());
@@ -124,5 +125,12 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 				.content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
 				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		return JsonPath.parse(body).read("$.data.accessToken", String.class);
+	}
+
+	@Test
+	void indicatorListRequiresPermission() throws Exception {
+		String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+		mockMvc.perform(get("/api/v1/indicators").header("Authorization", "Bearer " + noPermToken))
+				.andExpect(status().isForbidden());
 	}
 }

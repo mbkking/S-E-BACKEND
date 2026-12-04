@@ -42,11 +42,12 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
 
  private String tokenA;
  private String tokenB;
+ private AuthTestSupport support;
  private ProjectRef project;
 
  @BeforeEach
  void setUp() throws Exception {
-  AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+  support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
   var adminA = support.newUserWithRole("ADMIN");
   Organization org = adminA.getOrganization();
   tokenA = login(adminA.getEmail());
@@ -113,5 +114,12 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
     .content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
   return JsonPath.parse(body).read("$.data.accessToken", String.class);
+ }
+
+ @Test
+ void formListRequiresPermission() throws Exception {
+  String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+  mockMvc.perform(get("/api/v1/forms").header("Authorization", "Bearer " + noPermToken))
+    .andExpect(status().isForbidden());
  }
 }
