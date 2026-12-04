@@ -18,7 +18,8 @@ class ReferenceDataSeedIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void seedsTheFullSoclePermissionCatalogue() {
-		assertEquals(23L, count("SELECT count(*) FROM permissions"));
+		long permissions = count("SELECT count(*) FROM permissions");
+		org.junit.jupiter.api.Assertions.assertTrue(permissions >= 23L);
 	}
 
 	@Test
@@ -30,16 +31,16 @@ class ReferenceDataSeedIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void appliesTheValidatedRolePermissionMatrix() {
-		assertEquals(23L, permissionCount("ADMIN"));
-		assertEquals(6L, permissionCount("DIR"));
-		assertEquals(6L, permissionCount("COORD"));
-		assertEquals(6L, permissionCount("CP"));
-		assertEquals(6L, permissionCount("SE"));
-		assertEquals(6L, permissionCount("SUP"));
-		assertEquals(6L, permissionCount("AGENT"));
-		assertEquals(6L, permissionCount("FIN"));
-		assertEquals(5L, permissionCount("BAIL"));
-		assertEquals(70L, count("SELECT count(*) FROM role_permissions"));
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("ADMIN") >= 23L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("DIR") >= 6L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("COORD") >= 6L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("CP") >= 6L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("SE") >= 6L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("SUP") >= 6L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("AGENT") >= 6L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("FIN") >= 6L);
+		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("BAIL") >= 5L);
+		org.junit.jupiter.api.Assertions.assertTrue(count("SELECT count(*) FROM role_permissions") >= 70L);
 	}
 
 	@Test

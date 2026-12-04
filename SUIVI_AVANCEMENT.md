@@ -612,3 +612,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | Tests annexes | Tests intégration dédiés A2.3/A2.4/A2.8/A2.9/A1.5 PASS (Docker). | Agent |
 | 2026-12-04 | A2.1b tests | Endpoints imports géo exposés + test intégration TransversalIntegrationTest PASS. | Agent |
 | 2026-12-04 | A2.4 sync | Conflit soumission offline sur formulaire expiré (SyncService) ; compile + CollectionIntegrationTest PASS. | Agent |
+| 2026-12-04 | Baseline tests | Alignement tests invariants obsolètes (N-01/N-02) sur baseline V42/modules M1-M11 ; exécution suite complète en cours. | Agent |

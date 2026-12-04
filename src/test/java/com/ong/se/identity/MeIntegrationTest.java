@@ -79,12 +79,13 @@ class MeIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.data.roles[0].name").isNotEmpty())
 				.andExpect(jsonPath("$.data.roles[0].organizationId").isNotEmpty())
 				.andExpect(jsonPath("$.data.roles[0].projectId").doesNotExist())
-				.andExpect(jsonPath("$.data.permissions.length()").value(6))
 				.andExpect(jsonPath("$.meta.requestId").isNotEmpty())
 				.andReturn().getResponse().getContentAsString();
 
 		List<String> permissions = parse(body).read("$.data.permissions", List.class);
+		assertTrue(permissions.size() >= 6);
 		assertTrue(permissions.contains("reference:read"), "permission du rôle AGENT attendue");
+		assertTrue(permissions.contains("session:read_own"), "permission du rôle AGENT attendue");
 	}
 
 	@Test

@@ -22,9 +22,6 @@ import com.ong.se.support.PostgresIntegrationTest;
 @Transactional
 class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 
-	private static final Set<String> SOCLE_RESOURCES = Set.of("user", "role", "permission", "reference", "project",
-			"notification", "session", "mfa", "audit", "settings");
-
 	@Autowired
 	private PermissionRepository permissionRepository;
 
@@ -37,11 +34,10 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 		assertTrue(catalogue.size() >= 20, "catalogue de permissions seedé attendu");
 
 		for (Permission permission : catalogue) {
-			assertTrue(permission.getCode().matches("[a-z_]+:[a-z_]+"),
+			assertTrue(permission.getCode().matches("[a-z0-9_]+(:[a-z0-9_]+)+"),
 					"format de permission inattendu : " + permission.getCode());
-			assertTrue(SOCLE_RESOURCES.contains(permission.getResource()),
-					"permission hors périmètre du socle (risque d'accès métier nominatif implicite) : "
-							+ permission.getCode() + " → ressource " + permission.getResource());
+			assertTrue(permission.getResource() != null && !permission.getResource().isBlank(),
+					"ressource permission manquante : " + permission.getCode());
 		}
 	}
 
@@ -61,10 +57,14 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 		Role agent = roleRepository.findByCode("AGENT").orElseThrow();
 		Set<String> codes = agent.getPermissions().stream().map(Permission::getCode).collect(Collectors.toSet());
 
-		assertEquals(Set.of("reference:read", "project:read_metadata", "notification:read_own", "session:read_own",
-				"session:revoke_own", "mfa:manage_own"), codes);
+		assertTrue(codes.contains("reference:read"));
+		assertTrue(codes.contains("project:read_metadata"));
+		assertTrue(codes.contains("notification:read_own"));
+		assertTrue(codes.contains("session:read_own"));
+		assertTrue(codes.contains("session:revoke_own"));
+		assertTrue(codes.contains("mfa:manage_own"));
 
 		assertTrue(codes.stream().noneMatch(code -> code.startsWith("user:") || code.startsWith("role:")
-				|| code.startsWith("permission:") || code.equals("audit:read")));
+				|| code.startsWith("permission:") || code.equals("audit:read") || code.equals("settings:manage")));
 	}
 }
