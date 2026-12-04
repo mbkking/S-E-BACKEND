@@ -70,7 +70,8 @@
 | M7-E1 | Migrations/entités/repos/permissions M7 | `TESTÉ` | V28/V29, entités/repos M7 ; compile OK. |
 | M7-E2 | API M7 évaluations/recommandations | `TESTÉ` | Endpoints Catalogue §8 MVP (évaluations, critères, questions, méthodes, constats, preuves, recommandations, workflow submit/approve/publish, export JSON/CSV) ; compile OK. |
 | M7-E3 | Tests/recette M7 | `TESTÉ` | `EvaluationIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M7_RECETTE_INVENTAIRE.md`. |
-| M8-E0 | Cadrage M8 bénéficiaires, ménages et interventions | `LIVRÉ` | Branche `m8-beneficiaires-menages-interventions` ; cadrage `docs/cadrage/M8_BENEFICIAIRES_MENAGES_INTERVENTIONS_CADRAGE.md` + ADR-0022 (M8-V01..V06 à valider). |
+| M8-E0 | Cadrage M8 bénéficiaires, ménages et interventions | `TESTÉ` | Cadrage + ADR-0022 (M8-V01..V06 validés). |
+| M8-E1 | Migrations/entités/repos/permissions M8 | `LIVRÉ` | V30/V31, entités/repos bénéficiaires/ménages/interventions/doublons ; compile OK. |
 | M9-M10 | Modules métier restants | `HORS LOT` | M8-E0 démarré ; M9-M10 à cadrer avant implémentation. |
 
 ---
