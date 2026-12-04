@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** M9 — Risques et mesures d’atténuation (MVP testé sur branche, en attente merge).
+**Lot courant :** M9 — Risques et mesures d’atténuation (MVP testé, mergé sur main).
 **Dernière mise à jour :** 2026-12-03
-**Statut global :** M0-M8 testés/mergés sur main ; M9 MVP testé sur branche `m9-risques-mesures-attenuation`.
+**Statut global :** M0-M9 testés/mergés sur main.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -78,7 +78,7 @@
 | M9-E1 | Migrations/entités/repos/permissions M9 | `TESTÉ` | V32/V33, entités/repos risques/évaluations/mesures ; compile OK. |
 | M9-E2 | API M9 risques/mitigations/heatmap | `TESTÉ` | Endpoints Catalogue §10 MVP ; compile OK. |
 | M9-E3 | Tests/recette M9 | `TESTÉ` | `RiskIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M9_RECETTE_INVENTAIRE.md`. |
-| M10 | Gestion documentaire | `HORS LOT` | M9 MVP testé sur branche ; M10 à cadrer avant implémentation. |
+| M10 | Gestion documentaire | `HORS LOT` | M9 MVP livré/testé/mergé ; M10 à cadrer avant implémentation. |
 
 ---
 
