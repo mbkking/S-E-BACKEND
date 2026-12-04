@@ -227,6 +227,118 @@ public class EvaluationService {
         return new EvidenceView(ev.getId(), f.getId(), ev.getDocumentId(), ev.getNote());
     }
 
+    @Transactional(readOnly = true)
+    public List<QuestionView> listQuestions(AuthenticatedUser actor, UUID evaluationId) {
+        Evaluation e = requireEvaluation(actor, evaluationId);
+        return questionRepository.findByEvaluationId(e.getId()).stream().map(q -> new QuestionView(q.getId(), e.getId(), q.getQuestionText(), q.getCriterion() == null ? null : q.getCriterion().name())).toList();
+    }
+
+    @Transactional
+    public QuestionView updateQuestion(AuthenticatedUser actor, UUID questionId, QuestionRequest req, String ip, String ua) {
+        EvaluationQuestion q = questionRepository.findById(questionId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, q.getEvaluation().getId());
+        if (req.questionText() != null && !req.questionText().isBlank()) q.setQuestionText(req.questionText().trim());
+        if (req.criterion() != null && !req.criterion().isBlank()) q.setCriterion(parseCriterion(req.criterion()));
+        questionRepository.save(q);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "EVALUATION_QUESTION_UPDATED", AuditService.OUTCOME_SUCCESS, null, "EvaluationQuestion", q.getId().toString(), ip, ua);
+        return new QuestionView(q.getId(), q.getEvaluation().getId(), q.getQuestionText(), q.getCriterion() == null ? null : q.getCriterion().name());
+    }
+
+    @Transactional
+    public void deleteQuestion(AuthenticatedUser actor, UUID questionId, String ip, String ua) {
+        EvaluationQuestion q = questionRepository.findById(questionId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, q.getEvaluation().getId());
+        questionRepository.delete(q);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "EVALUATION_QUESTION_DELETED", AuditService.OUTCOME_SUCCESS, null, "EvaluationQuestion", questionId.toString(), ip, ua);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MethodView> listMethods(AuthenticatedUser actor, UUID evaluationId) {
+        Evaluation e = requireEvaluation(actor, evaluationId);
+        return methodRepository.findByEvaluationId(e.getId()).stream().map(m -> new MethodView(m.getId(), e.getId(), m.getMethod(), m.getSampling())).toList();
+    }
+
+    @Transactional
+    public MethodView updateMethod(AuthenticatedUser actor, UUID methodId, MethodRequest req, String ip, String ua) {
+        EvaluationMethod m = methodRepository.findById(methodId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, m.getEvaluation().getId());
+        if (req.method() != null && !req.method().isBlank()) m.setMethod(req.method().trim());
+        if (req.sampling() != null) m.setSampling(req.sampling());
+        methodRepository.save(m);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "EVALUATION_METHOD_UPDATED", AuditService.OUTCOME_SUCCESS, null, "EvaluationMethod", m.getId().toString(), ip, ua);
+        return new MethodView(m.getId(), m.getEvaluation().getId(), m.getMethod(), m.getSampling());
+    }
+
+    @Transactional
+    public void deleteMethod(AuthenticatedUser actor, UUID methodId, String ip, String ua) {
+        EvaluationMethod m = methodRepository.findById(methodId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, m.getEvaluation().getId());
+        methodRepository.delete(m);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "EVALUATION_METHOD_DELETED", AuditService.OUTCOME_SUCCESS, null, "EvaluationMethod", methodId.toString(), ip, ua);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FindingView> listFindings(AuthenticatedUser actor, UUID evaluationId) {
+        Evaluation e = requireEvaluation(actor, evaluationId);
+        return findingRepository.findByEvaluationId(e.getId()).stream().map(this::toFindingView).toList();
+    }
+
+    @Transactional
+    public FindingView updateFinding(AuthenticatedUser actor, UUID findingId, FindingRequest req, String ip, String ua) {
+        EvaluationFinding f = findingRepository.findById(findingId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, f.getEvaluation().getId());
+        if (req.findingText() != null && !req.findingText().isBlank()) f.setFindingText(req.findingText().trim());
+        if (req.criterion() != null && !req.criterion().isBlank()) f.setCriterion(parseCriterion(req.criterion()));
+        if (req.questionId() != null) {
+            EvaluationQuestion q = questionRepository.findById(req.questionId()).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+            if (!q.getEvaluation().getId().equals(f.getEvaluation().getId())) throw new ApiException(ErrorCode.BAD_REQUEST, "Question hors evaluation");
+            f.setQuestion(q);
+        }
+        findingRepository.save(f);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "EVALUATION_FINDING_UPDATED", AuditService.OUTCOME_SUCCESS, null, "EvaluationFinding", f.getId().toString(), ip, ua);
+        return toFindingView(f);
+    }
+
+    @Transactional
+    public void deleteFinding(AuthenticatedUser actor, UUID findingId, String ip, String ua) {
+        EvaluationFinding f = findingRepository.findById(findingId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, f.getEvaluation().getId());
+        findingRepository.delete(f);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "EVALUATION_FINDING_DELETED", AuditService.OUTCOME_SUCCESS, null, "EvaluationFinding", findingId.toString(), ip, ua);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EvidenceView> listEvidence(AuthenticatedUser actor, UUID findingId) {
+        EvaluationFinding f = findingRepository.findById(findingId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, f.getEvaluation().getId());
+        return evidenceRepository.findByFindingId(f.getId()).stream().map(ev -> new EvidenceView(ev.getId(), f.getId(), ev.getDocumentId(), ev.getNote())).toList();
+    }
+
+    @Transactional
+    public void deleteEvidence(AuthenticatedUser actor, UUID evidenceId, String ip, String ua) {
+        EvaluationFindingEvidence ev = evidenceRepository.findById(evidenceId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireEvaluation(actor, ev.getFinding().getEvaluation().getId());
+        evidenceRepository.delete(ev);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "EVALUATION_EVIDENCE_DELETED", AuditService.OUTCOME_SUCCESS, null, "EvaluationFindingEvidence", evidenceId.toString(), ip, ua);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RecommendationView> listRecommendationsTransversal(AuthenticatedUser actor, UUID projectId, String status) {
+        List<Recommendation> items;
+        if (projectId != null) {
+            scopeGuard.requireProject(actor.userId(), projectId);
+            items = recommendationRepository.findByEvaluation_Project_Id(projectId);
+        } else {
+            // limit to actor-scoped projects via evaluations is not directly available; return empty unless projectId provided
+            items = List.of();
+        }
+        if (status != null && !status.isBlank()) {
+            RecommendationStatus st = parseRecommendationStatus(status);
+            items = items.stream().filter(r -> r.getStatus() == st).toList();
+        }
+        return items.stream().map(this::toRecommendationView).toList();
+    }
+
     @Transactional
     public RecommendationView createRecommendation(AuthenticatedUser actor, UUID evaluationId, CreateRecommendationRequest req, String ip, String ua) {
         Evaluation e = requireEvaluation(actor, evaluationId);

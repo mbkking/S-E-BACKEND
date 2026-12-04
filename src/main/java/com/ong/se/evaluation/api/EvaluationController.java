@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -248,5 +249,93 @@ public class EvaluationController {
         MediaType mediaType = "csv".equals(fmt) ? MediaType.parseMediaType("text/csv") : MediaType.APPLICATION_JSON;
         String filename = "evaluation-" + evaluationId + "." + ("csv".equals(fmt) ? "csv" : "json");
         return ResponseEntity.ok().contentType(mediaType).header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"").body(body);
+    }
+
+    @GetMapping("/evaluations/{evaluationId}/questions")
+    @PreAuthorize("hasAuthority('evaluation:read')")
+    @Operation(summary = "Lister questions evaluation")
+    public ResponseEntity<ApiResponse<List<QuestionView>>> listQuestions(@PathVariable UUID evaluationId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listQuestions(principal, evaluationId)));
+    }
+
+    @PatchMapping("/evaluation-questions/{questionId}")
+    @PreAuthorize("hasAuthority('evaluation:update')")
+    @Operation(summary = "Modifier question evaluation")
+    public ResponseEntity<ApiResponse<QuestionView>> updateQuestion(@PathVariable UUID questionId, @RequestBody QuestionRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.updateQuestion(principal, questionId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @DeleteMapping("/evaluation-questions/{questionId}")
+    @PreAuthorize("hasAuthority('evaluation:update')")
+    @Operation(summary = "Supprimer question evaluation")
+    public ResponseEntity<Void> deleteQuestion(@PathVariable UUID questionId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        service.deleteQuestion(principal, questionId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/evaluations/{evaluationId}/methods")
+    @PreAuthorize("hasAuthority('evaluation:read')")
+    @Operation(summary = "Lister methodes evaluation")
+    public ResponseEntity<ApiResponse<List<MethodView>>> listMethods(@PathVariable UUID evaluationId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listMethods(principal, evaluationId)));
+    }
+
+    @PatchMapping("/evaluation-methods/{methodId}")
+    @PreAuthorize("hasAuthority('evaluation:update')")
+    @Operation(summary = "Modifier methode evaluation")
+    public ResponseEntity<ApiResponse<MethodView>> updateMethod(@PathVariable UUID methodId, @RequestBody MethodRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.updateMethod(principal, methodId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @DeleteMapping("/evaluation-methods/{methodId}")
+    @PreAuthorize("hasAuthority('evaluation:update')")
+    @Operation(summary = "Supprimer methode evaluation")
+    public ResponseEntity<Void> deleteMethod(@PathVariable UUID methodId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        service.deleteMethod(principal, methodId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/evaluations/{evaluationId}/findings")
+    @PreAuthorize("hasAuthority('evaluation:read')")
+    @Operation(summary = "Lister constats evaluation")
+    public ResponseEntity<ApiResponse<List<FindingView>>> listFindings(@PathVariable UUID evaluationId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listFindings(principal, evaluationId)));
+    }
+
+    @PatchMapping("/evaluation-findings/{findingId}")
+    @PreAuthorize("hasAuthority('evaluation:update')")
+    @Operation(summary = "Modifier constat evaluation")
+    public ResponseEntity<ApiResponse<FindingView>> updateFinding(@PathVariable UUID findingId, @RequestBody FindingRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.updateFinding(principal, findingId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @DeleteMapping("/evaluation-findings/{findingId}")
+    @PreAuthorize("hasAuthority('evaluation:update')")
+    @Operation(summary = "Supprimer constat evaluation")
+    public ResponseEntity<Void> deleteFinding(@PathVariable UUID findingId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        service.deleteFinding(principal, findingId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/findings/{findingId}/evidence")
+    @PreAuthorize("hasAuthority('evaluation:read')")
+    @Operation(summary = "Lister preuves constat")
+    public ResponseEntity<ApiResponse<List<EvidenceView>>> listEvidence(@PathVariable UUID findingId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listEvidence(principal, findingId)));
+    }
+
+    @DeleteMapping("/evaluation-evidence/{evidenceId}")
+    @PreAuthorize("hasAuthority('evaluation:update')")
+    @Operation(summary = "Supprimer preuve constat")
+    public ResponseEntity<Void> deleteEvidence(@PathVariable UUID evidenceId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        service.deleteEvidence(principal, evidenceId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/recommendations")
+    @PreAuthorize("hasAuthority('recommendation:read')")
+    @Operation(summary = "Lister recommandations transversales")
+    public ResponseEntity<ApiResponse<List<RecommendationView>>> listRecommendationsTransversal(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String status, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listRecommendationsTransversal(principal, projectId, status)));
     }
 }
