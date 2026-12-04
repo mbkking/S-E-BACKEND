@@ -5,7 +5,7 @@
 - Module : M11 — Services transversaux
 - Source : Catalogue API §12 p.37-38 ; entités transversales §13.1 p.39 (Notification, Report, ImportJob, AuditEvent, OrganizationSetting)
 - Branche : `m11-services-transversaux`
-- Statut : E0 cadrage (arbitrages à valider)
+- Statut : E0-E3 MVP livré sur branche (arbitrages M11-V01..V06 validés)
 - Date : 2026-12-04
 
 ## Périmètre Catalogue (§12)
@@ -42,7 +42,7 @@ Complète les modules M1-M10 pour traitements lourds, rapports versionnés, impo
 ## Contrats JSON de référence (SOURCE)
 - Aucun bloc "Contrats JSON de référence" explicite dans la section §12 extraite ; les champs cités dans le tableau sont traités comme SOURCE minimale. À VALIDER : schémas détaillés request/response avant E2.
 
-## Arbitrages proposés (à valider avant M11-E1)
+## Arbitrages validés (M11-V01..V06)
 - **M11-V01 (périmètre MVP)** : livrer d'abord socle jobs async + paramètres + préférences notifications + exports job status unifié ; reports/imports en MVP fonctionnel borné (formats/volumes limités), génération lourde différée si nécessaire. À VALIDER.
 - **M11-V02 (modèle jobs)** : tables génériques `async_jobs`/`import_jobs`/`report_jobs` ou équivalent minimal avec statut `PENDING/RUNNING/SUCCESS/FAILED/CANCELLED`, progression, erreurs ligne, artifact ref. Réutiliser pattern M6 `dashboard_export_jobs` où pertinent. À VALIDER.
 - **M11-V03 (stockage artifacts)** : réutiliser abstraction stockage M10 (`ObjectStorageService`) pour fichiers rapports/exports/import-errors ; URLs/tokens contrôlés courte durée, pas de bucket public. À VALIDER.

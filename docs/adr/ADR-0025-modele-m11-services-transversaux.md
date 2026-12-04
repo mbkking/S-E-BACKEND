@@ -2,12 +2,12 @@
 # ADR-0025 — Modèle M11 services transversaux
 
 ## Statut
-Proposé (2026-12-04) — en attente validation M11-V01..V06.
+Accepté (2026-12-04) — M11-V01..V06 validés par utilisateur.
 
 ## Contexte
 Catalogue §12 p.37-38 définit reporting, imports, exports, paramètres et préférences notifications avec règles d'async job, figement rapport publié, respect périmètre/confidentialité, bilan import ligne par ligne, et notifications sans PII sensible. §13.1 p.39 identifie entités transversales Notification, Report, ImportJob, AuditEvent, OrganizationSetting.
 
-## Décisions proposées
+## Décisions
 - **M11-V01** : MVP borné par socle jobs async + settings + préférences notifications + statut exports ; reports/imports fonctionnels bornés.
 - **M11-V02** : modèle job persistant avec statut/progression/erreurs/artifact.
 - **M11-V03** : artifacts via abstraction stockage M10, accès contrôlé courte durée.

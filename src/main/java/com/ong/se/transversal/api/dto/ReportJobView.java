@@ -1,0 +1,4 @@
+// DTO ReportJobView du module M11.
+package com.ong.se.transversal.api.dto;
+import java.time.Instant; import java.util.UUID;
+public record ReportJobView(UUID id, String type, UUID projectId, String format, String status, String fileName, String downloadUrl, Instant publishedAt, Instant extractionDate, Instant createdAt, Instant completedAt, String errorMessage) {}

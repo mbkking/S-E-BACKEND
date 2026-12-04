@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** M11 — Services transversaux (E0 cadrage).
+**Lot courant :** M11 — Services transversaux (E1-E3 MVP livrés sur branche, en attente merge).
 **Dernière mise à jour :** 2026-12-04
-**Statut global :** M0-M10 testés/mergés sur main ; M11-E0 cadrage démarré sur branche `m11-services-transversaux`.
+**Statut global :** M0-M10 testés/mergés sur main ; M11 testé sur branche `m11-services-transversaux` (en attente merge).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -82,8 +82,10 @@
 | M10-E1 | Migrations/entités/repos/permissions M10 | `TESTÉ` | V34/V35, entités/repos document/document_versions/download_tokens, permissions `document:*` ; compile OK ; mergé sur main. |
 | M10-E2 | API M10 gestion documentaire MVP | `TESTÉ` | Endpoints Catalogue §11 MVP ; compile OK ; mergé sur main. |
 | M10-E3 | Tests/recette M10 | `TESTÉ` | `DocumentIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M10_RECETTE_INVENTAIRE.md` ; mergé sur main. |
-| M11-E0 | Cadrage services transversaux (reporting/imports/exports/paramètres) | `LIVRÉ` | Branche `m11-services-transversaux` ; cadrage `docs/cadrage/M11_SERVICES_TRANSVERSAUX_CADRAGE.md` + ADR-0025 (M11-V01..V06 à valider). |
-| M11-E1..E3 | Implémentation services transversaux | `À FAIRE` | Après validation cadrage M11. |
+| M11-E0 | Cadrage services transversaux (reporting/imports/exports/paramètres) | `TESTÉ` | Branche `m11-services-transversaux` ; cadrage + ADR-0025 acceptés (M11-V01..V06 validés). |
+| M11-E1 | Migrations/entités/repos/permissions M11 | `TESTÉ` | V36/V37, entités/repos settings/preferences/reports/imports, permissions M11 ; compile OK. |
+| M11-E2 | API M11 services transversaux MVP | `TESTÉ` | Endpoints Catalogue §12 MVP (reports, imports, settings/risk-matrix, notification preferences, exports status) ; compatibilité stub M4 import status retiré ; compile OK. |
+| M11-E3 | Tests/recette M11 | `TESTÉ` | `TransversalIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M11_RECETTE_INVENTAIRE.md`. |
 
 ---
 
@@ -572,3 +574,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | M10 | M10 gestion documentaire MVP sur `m10-gestion-documentaire` : V34/V35, domaine/repos/services/storage local abstrait, API Catalogue §11 (upload-init/content/finalize, versions, preview/download token, archive/restore, search, integrity, delete logique), RBAC/scope/confidentialité/audit, SecurityConfig permit download token. `DocumentIntegrationTest` 1/1 PASS Docker/Testcontainers ; recette `docs/recette/M10_RECETTE_INVENTAIRE.md` ; ADR-0024 accepté. | Agent |
 | 2026-12-04 | M10 | Merge `m10-gestion-documentaire` -> `main` (M10-E0..E3). | Agent |
 | 2026-12-04 | M11-E0 | Cadrage services transversaux Catalogue §12 p.37-38 : branche `m11-services-transversaux`, cadrage + ADR-0025 (M11-V01..V06 proposés), SUIVI mis à jour. | Agent |
+| 2026-12-04 | M11 | M11 services transversaux MVP sur `m11-services-transversaux` : V36/V37, settings/risk-matrix, preferences notifications, reports/imports/exports status, compat M4 import stub, `TransversalIntegrationTest` 1/1 PASS Docker/Testcontainers, recette/ADR-0025 acceptés. | Agent |

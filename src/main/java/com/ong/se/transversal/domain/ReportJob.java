@@ -1,0 +1,38 @@
+// Entite JPA ReportJob du module M11.
+package com.ong.se.transversal.domain;
+import java.time.Instant; import java.time.LocalDate; import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode; import org.hibernate.type.SqlTypes;
+import com.ong.se.identity.domain.User; import com.ong.se.project.domain.ProjectRef;
+import jakarta.persistence.*;
+@Entity @Table(name="report_jobs")
+public class ReportJob {
+ @Id private UUID id;
+ @Column(name="report_type", nullable=false, length=80) private String reportType;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="project_id") private ProjectRef project;
+ @JdbcTypeCode(SqlTypes.JSON) @Column(name="filters", columnDefinition="jsonb", nullable=false) private String filters = "{}";
+ @Column(name="period_start") private LocalDate periodStart;
+ @Column(name="period_end") private LocalDate periodEnd;
+ @Column(nullable=false, length=20) private String format;
+ @Enumerated(EnumType.STRING) @Column(nullable=false, length=30) private JobStatus status = JobStatus.PENDING;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="requested_by") private User requestedBy;
+ @Column(name="file_name", length=255) private String fileName;
+ @Column(name="content_type", length=120) private String contentType;
+ @Column(name="storage_key", length=500) private String storageKey;
+ @Column(name="error_message", columnDefinition="TEXT") private String errorMessage;
+ @Column(name="published_at") private Instant publishedAt;
+ @Column(name="extraction_date") private Instant extractionDate;
+ @Column(name="calculation_version", length=80) private String calculationVersion;
+ @Column(name="created_at", nullable=false) private Instant createdAt;
+ @Column(name="completed_at") private Instant completedAt;
+ protected ReportJob() {}
+ public ReportJob(String reportType, String format){ this.reportType=reportType; this.format=format; }
+ @PrePersist void prePersist(){ if(id==null) id=UUID.randomUUID(); if(createdAt==null) createdAt=Instant.now(); }
+ public UUID getId(){return id;} public String getReportType(){return reportType;} public ProjectRef getProject(){return project;} public void setProject(ProjectRef project){this.project=project;}
+ public String getFilters(){return filters;} public void setFilters(String filters){this.filters=filters;} public LocalDate getPeriodStart(){return periodStart;} public void setPeriodStart(LocalDate periodStart){this.periodStart=periodStart;}
+ public LocalDate getPeriodEnd(){return periodEnd;} public void setPeriodEnd(LocalDate periodEnd){this.periodEnd=periodEnd;} public String getFormat(){return format;} public JobStatus getStatus(){return status;} public void setStatus(JobStatus status){this.status=status;}
+ public User getRequestedBy(){return requestedBy;} public void setRequestedBy(User requestedBy){this.requestedBy=requestedBy;} public String getFileName(){return fileName;} public void setFileName(String fileName){this.fileName=fileName;}
+ public String getContentType(){return contentType;} public void setContentType(String contentType){this.contentType=contentType;} public String getStorageKey(){return storageKey;} public void setStorageKey(String storageKey){this.storageKey=storageKey;}
+ public String getErrorMessage(){return errorMessage;} public void setErrorMessage(String errorMessage){this.errorMessage=errorMessage;} public Instant getPublishedAt(){return publishedAt;} public void setPublishedAt(Instant publishedAt){this.publishedAt=publishedAt;}
+ public Instant getExtractionDate(){return extractionDate;} public void setExtractionDate(Instant extractionDate){this.extractionDate=extractionDate;} public String getCalculationVersion(){return calculationVersion;} public void setCalculationVersion(String calculationVersion){this.calculationVersion=calculationVersion;}
+ public Instant getCreatedAt(){return createdAt;} public Instant getCompletedAt(){return completedAt;} public void setCompletedAt(Instant completedAt){this.completedAt=completedAt;}
+}
