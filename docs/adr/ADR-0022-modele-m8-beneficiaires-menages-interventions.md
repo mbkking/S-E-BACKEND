@@ -2,7 +2,7 @@
 # ADR-0022 — Modèle M8 bénéficiaires, ménages et interventions
 
 ## Statut
-Proposé (2026-12-04) — en attente validation M8-V01..V06.
+Accepté (2026-12-04) — M8-V01..V06 validés, MVP implémenté/testé.
 
 ## Contexte
 Catalogue §9 définit individus/ménages, doublons, interventions, qualification direct/indirect, comptage unique et contraintes de sensibilité des données nominatives.

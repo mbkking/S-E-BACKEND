@@ -5,7 +5,7 @@
 - Module : M8 — Bénéficiaires, ménages et interventions
 - Source : Catalogue API §9 p.29-31
 - Branche : `m8-beneficiaires-menages-interventions`
-- Statut : E0 cadrage (arbitrages à valider)
+- Statut : MVP testé sur branche (E0-E3)
 - Date : 2026-12-04
 
 ## Périmètre Catalogue (§9)

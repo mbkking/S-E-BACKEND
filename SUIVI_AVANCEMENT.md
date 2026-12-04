@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** M8 — Bénéficiaires, ménages et interventions (E0 cadrage).
+**Lot courant :** M8 — Bénéficiaires, ménages et interventions (MVP testé sur branche, en attente merge).
 **Dernière mise à jour :** 2026-12-03
-**Statut global :** M0-M7 testés/mergés sur main ; M8-E0 cadrage démarré.
+**Statut global :** M0-M7 testés/mergés sur main ; M8 MVP testé sur branche `m8-beneficiaires-menages-interventions`.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -71,8 +71,10 @@
 | M7-E2 | API M7 évaluations/recommandations | `TESTÉ` | Endpoints Catalogue §8 MVP (évaluations, critères, questions, méthodes, constats, preuves, recommandations, workflow submit/approve/publish, export JSON/CSV) ; compile OK. |
 | M7-E3 | Tests/recette M7 | `TESTÉ` | `EvaluationIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M7_RECETTE_INVENTAIRE.md`. |
 | M8-E0 | Cadrage M8 bénéficiaires, ménages et interventions | `TESTÉ` | Cadrage + ADR-0022 (M8-V01..V06 validés). |
-| M8-E1 | Migrations/entités/repos/permissions M8 | `LIVRÉ` | V30/V31, entités/repos bénéficiaires/ménages/interventions/doublons ; compile OK. |
-| M9-M10 | Modules métier restants | `HORS LOT` | M8-E0 démarré ; M9-M10 à cadrer avant implémentation. |
+| M8-E1 | Migrations/entités/repos/permissions M8 | `TESTÉ` | V30/V31, entités/repos bénéficiaires/ménages/interventions/doublons ; compile OK. |
+| M8-E2 | API M8 bénéficiaires/ménages/interventions | `TESTÉ` | Endpoints Catalogue §9 MVP (bénéficiaires, ménages, membres, inscriptions projet, interventions, doublons, stats uniques) ; compile OK. |
+| M8-E3 | Tests/recette M8 | `TESTÉ` | `BeneficiaryIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M8_RECETTE_INVENTAIRE.md`. |
+| M9-M10 | Modules métier restants | `HORS LOT` | M8 MVP testé sur branche ; M9-M10 à cadrer avant implémentation. |
 
 ---
 
