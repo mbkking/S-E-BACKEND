@@ -42,3 +42,6 @@ logs/
 *.log
 Thumbs.db
 .DS_Store
+
+# Local document storage (M10 MVP)
+storage/

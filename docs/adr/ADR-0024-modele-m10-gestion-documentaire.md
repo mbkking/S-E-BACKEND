@@ -2,12 +2,12 @@
 # ADR-0024 — Modèle M10 gestion documentaire
 
 ## Statut
-Proposé (2026-12-04) — en attente validation M10-V01..V06.
+Accepté (2026-12-04) — M10-V01..V06 validés par utilisateur.
 
 ## Contexte
 Catalogue §11 exige stockage objet privé, versionnage immuable SHA-256, contrôles fichier/antivirus, URLs signées, confidentialité et audit téléchargements.
 
-## Décisions proposées
+## Décisions
 - **M10-V01** : abstraction stockage objet ; implémentation locale privée MVP.
 - **M10-V02** : flow upload/init/content/finalize ; download via token court contrôlé MVP.
 - **M10-V03** : contrôles taille/extension/MIME/SHA-256 ; antivirus par hook.

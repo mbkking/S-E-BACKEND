@@ -1,0 +1,280 @@
+// Service applicatif M10 : gestion documentaire MVP.
+package com.ong.se.document.application;
+
+import java.io.InputStream;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ong.se.audit.AuditService;
+import com.ong.se.common.error.ApiException;
+import com.ong.se.common.error.ErrorCode;
+import com.ong.se.common.error.NotFoundException;
+import com.ong.se.common.error.ValidationException;
+import com.ong.se.common.security.AuthenticatedUser;
+import com.ong.se.common.security.PermissionEvaluator;
+import com.ong.se.common.security.ScopeGuard;
+import com.ong.se.document.api.dto.CreateDocumentRequest;
+import com.ong.se.document.api.dto.DocumentView;
+import com.ong.se.document.api.dto.DownloadUrlView;
+import com.ong.se.document.api.dto.FinalizeRequest;
+import com.ong.se.document.api.dto.MetadataRequest;
+import com.ong.se.document.api.dto.ReasonRequest;
+import com.ong.se.document.api.dto.UploadInitResponse;
+import com.ong.se.document.api.dto.VersionView;
+import com.ong.se.document.domain.AntivirusStatus;
+import com.ong.se.document.domain.Document;
+import com.ong.se.document.domain.DocumentConfidentiality;
+import com.ong.se.document.domain.DocumentDownloadToken;
+import com.ong.se.document.domain.DocumentStatus;
+import com.ong.se.document.domain.DocumentVersion;
+import com.ong.se.document.domain.DownloadTokenPurpose;
+import com.ong.se.document.infrastructure.DocumentDownloadTokenRepository;
+import com.ong.se.document.infrastructure.DocumentRepository;
+import com.ong.se.document.infrastructure.DocumentVersionRepository;
+import com.ong.se.identity.infrastructure.persistence.UserRepository;
+import com.ong.se.project.infrastructure.ProjectRefRepository;
+
+import jakarta.persistence.criteria.Predicate;
+
+@Service
+public class DocumentService {
+    private static final String NOT_FOUND = "Ressource introuvable.";
+    private static final long MAX_SIZE = 20L * 1024 * 1024;
+    private final DocumentRepository documentRepository;
+    private final DocumentVersionRepository versionRepository;
+    private final DocumentDownloadTokenRepository tokenRepository;
+    private final ProjectRefRepository projectRepository;
+    private final UserRepository userRepository;
+    private final ScopeGuard scopeGuard;
+    private final AuditService auditService;
+    private final ObjectStorageService storageService;
+    private final PermissionEvaluator permissionEvaluator;
+
+    public DocumentService(DocumentRepository documentRepository, DocumentVersionRepository versionRepository, DocumentDownloadTokenRepository tokenRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectStorageService storageService, PermissionEvaluator permissionEvaluator) {
+        this.documentRepository = documentRepository; this.versionRepository = versionRepository; this.tokenRepository = tokenRepository; this.projectRepository = projectRepository; this.userRepository = userRepository; this.scopeGuard = scopeGuard; this.auditService = auditService; this.storageService = storageService; this.permissionEvaluator = permissionEvaluator;
+    }
+
+    @Transactional
+    public DocumentView create(AuthenticatedUser actor, CreateDocumentRequest req, String ip, String ua) {
+        validateFile(req.fileName(), req.contentType(), req.sizeBytes());
+        Document d = new Document(req.title().trim());
+        if (req.projectId() != null) { scopeGuard.requireProject(actor.userId(), req.projectId()); d.setProject(projectRepository.findById(req.projectId()).orElseThrow(() -> new NotFoundException(NOT_FOUND))); }
+        d.setOwner(userRepository.findById(actor.userId()).orElse(null));
+        d.setCategory(req.category()); d.setConfidentiality(parseConf(req.confidentiality()));
+        d.setRelatedEntityType(req.relatedEntityType()); d.setRelatedEntityId(req.relatedEntityId());
+        documentRepository.save(d);
+        DocumentVersion v = new DocumentVersion(d, 1, req.fileName(), req.contentType(), req.sizeBytes());
+        v.setUploadSessionId(UUID.randomUUID().toString());
+        v.setCreatedBy(userRepository.findById(actor.userId()).orElse(null));
+        versionRepository.save(v);
+        d.setCurrentVersion(v);
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_CREATED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return toView(d);
+    }
+
+    @Transactional
+    public UploadInitResponse uploadInit(AuthenticatedUser actor, UUID documentId, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        DocumentVersion v = latestVersion(d.getId());
+        if (v.isFinalized()) throw new ApiException(ErrorCode.CONFLICT, "Version deja finalisee");
+        if (v.getUploadSessionId() == null) v.setUploadSessionId(UUID.randomUUID().toString());
+        versionRepository.save(v);
+        return new UploadInitResponse(d.getId(), v.getId(), v.getUploadSessionId(), "/api/v1/documents/" + d.getId() + "/content");
+    }
+
+    @Transactional
+    public void uploadContent(AuthenticatedUser actor, UUID documentId, InputStream content, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        DocumentVersion v = latestVersion(d.getId());
+        if (v.isFinalized()) throw new ApiException(ErrorCode.CONFLICT, "Version deja finalisee");
+        String key = "doc-" + d.getId() + "/v" + v.getVersionNumber() + "-" + UUID.randomUUID();
+        try { storageService.store(key, content, v.getSizeBytes()); }
+        catch (Exception e) { throw new ApiException(ErrorCode.INTERNAL_ERROR, "Echec stockage document"); }
+        v.setStorageKey(key);
+        versionRepository.save(v);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_CONTENT_UPLOADED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+    }
+
+    @Transactional
+    public DocumentView finalize(AuthenticatedUser actor, UUID documentId, FinalizeRequest req, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        DocumentVersion v = latestVersion(d.getId());
+        if (v.isFinalized()) return toView(d);
+        if (v.getStorageKey() == null) throw new ApiException(ErrorCode.BAD_REQUEST, "Contenu manquant");
+        String sha = computeSha256(v.getStorageKey());
+        if (req != null && req.sha256() != null && !req.sha256().isBlank() && !req.sha256().equalsIgnoreCase(sha))
+            throw new ApiException(ErrorCode.CONFLICT, "Empreinte SHA-256 invalide");
+        v.setSha256(sha);
+        v.setFinalized(true);
+        v.setAntivirusStatus(AntivirusStatus.SKIPPED);
+        versionRepository.save(v);
+        d.setStatus(DocumentStatus.ACTIVE);
+        d.setCurrentVersion(v);
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_FINALIZED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return toView(d);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<DocumentView> list(AuthenticatedUser actor, UUID projectId, String category, String confidentiality, String q, Pageable pageable) {
+        if (projectId != null) scopeGuard.requireProject(actor.userId(), projectId);
+        Specification<Document> spec = (root, query, cb) -> {
+            List<Predicate> ps = new ArrayList<>();
+            ps.add(cb.notEqual(root.get("status"), DocumentStatus.DELETED));
+            if (projectId != null) ps.add(cb.equal(root.get("project").get("id"), projectId));
+            if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
+            if (confidentiality != null && !confidentiality.isBlank()) ps.add(cb.equal(root.get("confidentiality"), parseConf(confidentiality)));
+            if (q != null && !q.isBlank()) ps.add(cb.like(cb.lower(root.get("title")), "%" + q.toLowerCase().trim() + "%"));
+            return cb.and(ps.toArray(new Predicate[0]));
+        };
+        return documentRepository.findAll(spec, pageable).map(this::toView);
+    }
+
+    @Transactional(readOnly = true)
+    public DocumentView get(AuthenticatedUser actor, UUID documentId) { return toView(requireDocument(actor, documentId)); }
+
+    @Transactional(readOnly = true)
+    public List<VersionView> versions(AuthenticatedUser actor, UUID documentId) {
+        requireDocument(actor, documentId);
+        return versionRepository.findByDocumentIdOrderByVersionNumberDesc(documentId).stream().map(this::toVersionView).toList();
+    }
+
+    @Transactional
+    public DocumentView addVersion(AuthenticatedUser actor, UUID documentId, CreateDocumentRequest req, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        validateFile(req.fileName(), req.contentType(), req.sizeBytes());
+        DocumentVersion latest = latestVersion(d.getId());
+        DocumentVersion v = new DocumentVersion(d, latest.getVersionNumber() + 1, req.fileName(), req.contentType(), req.sizeBytes());
+        v.setUploadSessionId(UUID.randomUUID().toString());
+        v.setCreatedBy(userRepository.findById(actor.userId()).orElse(null));
+        versionRepository.save(v);
+        d.setCurrentVersion(v);
+        d.setStatus(DocumentStatus.DRAFT);
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_VERSION_CREATED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return toView(d);
+    }
+
+    @Transactional
+    public DownloadUrlView downloadUrl(AuthenticatedUser actor, UUID documentId, UUID versionId, DownloadTokenPurpose purpose, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        requireSensitiveAccess(actor, d);
+        DocumentVersion v = versionId == null ? latestVersion(d.getId()) : versionRepository.findById(versionId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        if (!v.getDocument().getId().equals(d.getId()) || !v.isFinalized() || v.getStorageKey() == null) throw new ApiException(ErrorCode.BAD_REQUEST, "Version non disponible");
+        String token = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
+        Instant exp = Instant.now().plus(10, ChronoUnit.MINUTES);
+        DocumentDownloadToken t = new DocumentDownloadToken(d, v, token, purpose, exp);
+        t.setCreatedBy(userRepository.findById(actor.userId()).orElse(null));
+        tokenRepository.save(t);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), purpose == DownloadTokenPurpose.PREVIEW ? "DOCUMENT_PREVIEW_URL" : "DOCUMENT_DOWNLOAD_URL", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return new DownloadUrlView("/api/v1/documents/download?token=" + token, exp);
+    }
+
+    @Transactional
+    public LoadedDocument loadByToken(String token, String ip, String ua) {
+        DocumentDownloadToken t = tokenRepository.findByToken(token).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        if (t.getExpiresAt().isBefore(Instant.now())) throw new ApiException(ErrorCode.UNAUTHENTICATED, "Token expire");
+        t.setUsedAt(Instant.now());
+        tokenRepository.save(t);
+        DocumentVersion v = t.getVersion();
+        try {
+            InputStream in = storageService.load(v.getStorageKey());
+            return new LoadedDocument(v.getFileName(), v.getContentType(), in);
+        } catch (Exception e) { throw new ApiException(ErrorCode.INTERNAL_ERROR, "Echec lecture document"); }
+    }
+
+    @Transactional
+    public DocumentView updateMetadata(AuthenticatedUser actor, UUID documentId, MetadataRequest req, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        if (req.title() != null && !req.title().isBlank()) d.setTitle(req.title().trim());
+        if (req.category() != null) d.setCategory(req.category());
+        if (req.confidentiality() != null && !req.confidentiality().isBlank()) d.setConfidentiality(parseConf(req.confidentiality()));
+        if (req.relatedEntityType() != null) d.setRelatedEntityType(req.relatedEntityType());
+        if (req.relatedEntityId() != null) d.setRelatedEntityId(req.relatedEntityId());
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_METADATA_UPDATED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return toView(d);
+    }
+
+    @Transactional
+    public DocumentView archive(AuthenticatedUser actor, UUID documentId, ReasonRequest req, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        d.setStatus(DocumentStatus.ARCHIVED); d.setArchivedReason(req == null ? null : req.reason());
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_ARCHIVED", AuditService.OUTCOME_SUCCESS, d.getArchivedReason(), "Document", d.getId().toString(), ip, ua);
+        return toView(d);
+    }
+
+    @Transactional
+    public DocumentView restore(AuthenticatedUser actor, UUID documentId, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        d.setStatus(DocumentStatus.ACTIVE); d.setArchivedReason(null);
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_RESTORED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return toView(d);
+    }
+
+    @Transactional
+    public void deleteLogical(AuthenticatedUser actor, UUID documentId, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        d.setStatus(DocumentStatus.DELETED);
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_DELETED_LOGICAL", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+    }
+
+    @Transactional(readOnly = true)
+    public VersionView integrity(AuthenticatedUser actor, UUID documentId) {
+        Document d = requireDocument(actor, documentId);
+        DocumentVersion v = latestVersion(d.getId());
+        return toVersionView(v);
+    }
+
+    public record LoadedDocument(String fileName, String contentType, InputStream content) {}
+
+    private Document requireDocument(AuthenticatedUser actor, UUID documentId) {
+        Document d = documentRepository.findById(documentId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        if (d.getProject() != null) scopeGuard.requireProject(actor.userId(), d.getProject().getId());
+        if (d.getConfidentiality() == DocumentConfidentiality.CONFIDENTIAL || d.getConfidentiality() == DocumentConfidentiality.RESTRICTED) {
+            if (!permissionEvaluator.hasPermission(actor.userId(), "document:read_sensitive")) throw new ApiException(ErrorCode.ACCESS_DENIED, "Document sensible");
+        }
+        return d;
+    }
+    private void requireSensitiveAccess(AuthenticatedUser actor, Document d) {
+        if ((d.getConfidentiality() == DocumentConfidentiality.CONFIDENTIAL || d.getConfidentiality() == DocumentConfidentiality.RESTRICTED)
+                && !permissionEvaluator.hasPermission(actor.userId(), "document:read_sensitive")) {
+            throw new ApiException(ErrorCode.ACCESS_DENIED, "Document sensible");
+        }
+    }
+    private DocumentVersion latestVersion(UUID documentId) { return versionRepository.findTopByDocumentIdOrderByVersionNumberDesc(documentId).orElseThrow(() -> new NotFoundException(NOT_FOUND)); }
+    private DocumentView toView(Document d) { return new DocumentView(d.getId(), d.getProject() == null ? null : d.getProject().getId(), d.getTitle(), d.getCategory(), d.getConfidentiality().name(), d.getRelatedEntityType(), d.getRelatedEntityId(), d.getStatus().name(), d.getCurrentVersion() == null ? null : d.getCurrentVersion().getId(), d.getCreatedAt()); }
+    private VersionView toVersionView(DocumentVersion v) { return new VersionView(v.getId(), v.getVersionNumber(), v.getFileName(), v.getContentType(), v.getSizeBytes(), v.getSha256(), v.isFinalized(), v.getAntivirusStatus().name(), v.getCreatedAt()); }
+    private static DocumentConfidentiality parseConf(String v) { if (v == null || v.isBlank()) return DocumentConfidentiality.PROJECT; try { return DocumentConfidentiality.valueOf(v.trim().toUpperCase()); } catch (Exception e) { throw new ValidationException("confidentiality", "invalide"); } }
+    private static void validateFile(String fileName, String contentType, Long size) {
+        if (fileName == null || fileName.isBlank()) throw new ValidationException("fileName", "requis");
+        if (contentType == null || contentType.isBlank()) throw new ValidationException("contentType", "requis");
+        if (size == null || size <= 0 || size > MAX_SIZE) throw new ValidationException("sizeBytes", "invalide");
+        String lower = fileName.toLowerCase();
+        if (!(lower.endsWith(".pdf") || lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".docx") || lower.endsWith(".xlsx") || lower.endsWith(".csv") || lower.endsWith(".txt")))
+            throw new ValidationException("fileName", "extension non autorisee");
+    }
+    private String computeSha256(String storageKey) {
+        try (InputStream in = storageService.load(storageKey)) {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192]; int r;
+            while ((r = in.read(buf)) != -1) md.update(buf, 0, r);
+            return HexFormat.of().formatHex(md.digest());
+        } catch (Exception e) { throw new ApiException(ErrorCode.INTERNAL_ERROR, "Echec calcul empreinte"); }
+    }
+}

@@ -5,7 +5,7 @@
 - Module : M10 — Gestion documentaire
 - Source : Catalogue API §11 p.34-36
 - Branche : `m10-gestion-documentaire`
-- Statut : E0 cadrage (arbitrages à valider)
+- Statut : E0-E3 MVP livré sur branche (arbitrages M10-V01..V06 validés)
 - Date : 2026-12-04
 
 ## Périmètre Catalogue (§11)
@@ -44,7 +44,7 @@ Centralise documents, photos, listes de présence, PV et justificatifs, avec cla
 - Création métadonnées : `projectId, title, category, confidentiality, relatedEntityType, relatedEntityId, fileName, contentType, sizeBytes`.
 - Finalisation : `storageUploadId, sha256`.
 
-## Arbitrages proposés (à valider avant M10-E1)
+## Arbitrages validés (M10-V01..V06)
 - **M10-V01 (stockage MVP)** : pas de bucket S3/MinIO en MVP local ; stockage objet abstrait avec implémentation locale privée (filesystem hors webroot) + métadonnées/clés en PostgreSQL. Interface `ObjectStorageService` pour branchement S3 ultérieur.
 - **M10-V02 (upload MVP)** : flow simplifié `POST /documents` (métadonnées) + `PUT /documents/{id}/content` multipart/octet + `POST /documents/{id}/finalize` ; `upload-init` retourne session locale opaque. URL signée download simulée par endpoint contrôlé avec token court en DB (pas de bucket public).
 - **M10-V03 (sécurité fichiers)** : contrôle taille max configurable, extension whitelist, détection MIME réelle (Tika/probe), nom stockage aléatoire, SHA-256 calculé serveur. Antivirus : hook interface, implémentation MVP `NoOp` ou `ClamAV` configurable (à valider).
