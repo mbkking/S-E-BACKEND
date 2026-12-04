@@ -1,6 +1,7 @@
 // Test d'integration M7 : evaluations et recommandations MVP.
 package com.ong.se.evaluation;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -110,6 +111,33 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.data.accessToken", String.class);
+    }
+
+    @Test
+    void evaluationElementsCrudAndTransversalRecommendations() throws Exception {
+        String projectId = createProject("PRJ-M7-CRUD");
+        String ev = mockMvc.perform(post("/api/v1/evaluations").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"projectId\":\"" + projectId + "\",\"type\":\"FINALE\",\"title\":\"Eval CRUD\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String evaluationId = JsonPath.parse(ev).read("$.data.id", String.class);
+
+        String q = mockMvc.perform(post("/api/v1/evaluations/" + evaluationId + "/questions").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"questionText\":\"Q1?\",\"criterion\":\"PERTINENCE\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String qid = JsonPath.parse(q).read("$.data.id", String.class);
+        mockMvc.perform(get("/api/v1/evaluations/" + evaluationId + "/questions").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value(qid));
+        mockMvc.perform(patch("/api/v1/evaluation-questions/" + qid).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"questionText\":\"Q1 modif\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.questionText").value("Q1 modif"));
+        mockMvc.perform(delete("/api/v1/evaluation-questions/" + qid).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/evaluations/" + evaluationId + "/recommendations").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Reco T\",\"priority\":\"HIGH\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/api/v1/recommendations?projectId=" + projectId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].title").value("Reco T"));
     }
 
     @Test

@@ -100,6 +100,41 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void householdSplitTransferAndLineage() throws Exception {
+        String b1 = JsonPath.parse(mockMvc.perform(post("/api/v1/beneficiaries").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"B1\",\"gender\":\"F\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).read("$.data.id", String.class);
+        String b2 = JsonPath.parse(mockMvc.perform(post("/api/v1/beneficiaries").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"B2\",\"gender\":\"M\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).read("$.data.id", String.class);
+        String hh = JsonPath.parse(mockMvc.perform(post("/api/v1/households").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"householdCode\":\"HH-S\",\"headName\":\"Chef\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).read("$.data.id", String.class);
+        String m1 = JsonPath.parse(mockMvc.perform(post("/api/v1/households/" + hh + "/members").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"beneficiaryId\":\"" + b1 + "\",\"relationship\":\"HEAD\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).read("$.data.id", String.class);
+        String m2 = JsonPath.parse(mockMvc.perform(post("/api/v1/households/" + hh + "/members").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"beneficiaryId\":\"" + b2 + "\",\"relationship\":\"MEMBER\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).read("$.data.id", String.class);
+
+        String split = mockMvc.perform(post("/api/v1/households/" + hh + "/split").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"memberIds\":[\"" + m2 + "\"],\"newHouseholdCode\":\"HH-T\",\"newHeadName\":\"Chef2\",\"reason\":\"scission\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.targetHousehold.householdCode").value("HH-T"))
+                .andReturn().getResponse().getContentAsString();
+        String targetId = JsonPath.parse(split).read("$.data.targetHousehold.id", String.class);
+
+        mockMvc.perform(get("/api/v1/households/" + hh + "/lineage").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].eventType").value("SPLIT"));
+
+        mockMvc.perform(post("/api/v1/households/" + targetId + "/transfer-member").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\":\"" + JsonPath.parse(split).read("$.data.movedMembers[0].id", String.class) + "\",\"targetHouseholdId\":\"" + hh + "\",\"reason\":\"retour\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.householdId").value(hh));
+    }
+
     private String createProject(String code) throws Exception {
         String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M8\",\"budget\":100,\"currency\":\"XOF\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";
         String created = mockMvc.perform(post("/api/v1/projects").header("Authorization", "Bearer " + token)

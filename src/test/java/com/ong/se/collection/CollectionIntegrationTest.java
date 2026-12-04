@@ -117,6 +117,38 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
  }
 
  @Test
+ void formLifecycleArchiveExpireReactivate() throws Exception {
+  String createdForm = mockMvc.perform(post("/api/v1/forms").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("{\"projectId\":\"" + project.getId() + "\",\"code\":\"F-LC\",\"title\":\"Form lifecycle\"}"))
+    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+  String formId = JsonPath.parse(createdForm).read("$.data.id", String.class);
+
+  mockMvc.perform(post("/api/v1/forms/" + formId + "/questions").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("{\"questionId\":\"q1\",\"type\":\"TEXT\",\"label\":\"Nom\",\"required\":true}"))
+    .andExpect(status().isOk());
+
+  mockMvc.perform(post("/api/v1/forms/" + formId + "/publish").header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.versionNumber").value(1));
+
+  mockMvc.perform(get("/api/v1/forms/" + formId + "/status").header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+  mockMvc.perform(post("/api/v1/forms/" + formId + "/archive").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"fin\"}"))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ARCHIVED"));
+
+  mockMvc.perform(post("/api/v1/forms/" + formId + "/reactivate").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"reprise\"}"))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+  mockMvc.perform(post("/api/v1/forms/" + formId + "/expire").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON).content("{\"expiresAt\":\"2020-01-01T00:00:00Z\",\"reason\":\"expire\"}"))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("EXPIRED"));
+ }
+
+ @Test
  void formListRequiresPermission() throws Exception {
   String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
   mockMvc.perform(get("/api/v1/forms").header("Authorization", "Bearer " + noPermToken))

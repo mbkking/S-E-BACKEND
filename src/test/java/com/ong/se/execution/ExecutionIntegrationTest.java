@@ -252,6 +252,28 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
         return JsonPath.parse(resp).read("$.data.id", String.class);
     }
 
+    @Test
+    void fieldMissionCrud() throws Exception {
+        String projectId = createProject("PRJ-M6-MISSION");
+        String created = mockMvc.perform(post("/api/v1/field-missions")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"projectId\":\"" + projectId + "\",\"title\":\"Mission 1\",\"location\":\"Zone A\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("PLANNED"))
+                .andReturn().getResponse().getContentAsString();
+        String missionId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/field-missions").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(missionId));
+
+        mockMvc.perform(post("/api/v1/field-missions/" + missionId + "/status")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"DONE\",\"report\":\"Rapport\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("DONE"));
+    }
+
     private String createSubcomponent(String componentId, String code) throws Exception {
         String resp = mockMvc.perform(post("/api/v1/components/" + componentId + "/subcomponents")
                 .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
