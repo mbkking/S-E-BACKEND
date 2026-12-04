@@ -224,6 +224,45 @@ public class AuthService {
 				AuditService.OUTCOME_SUCCESS, null, ENTITY_SESSION, session.getId().toString(), ip, userAgent);
 	}
 
+
+	@Transactional
+	public int revokeAllOwnSessions(AuthenticatedUser principal, String ip, String userAgent) {
+		UUID userId = principal.userId();
+		int count = 0;
+		for (AuthSession session : authSessionRepository.findByUserIdAndRevokedAtIsNull(userId)) {
+			revokeSession(session, REASON_LOGOUT, ip, userAgent);
+			count++;
+		}
+		return count;
+	}
+
+	@Transactional
+	public int revokeUserSessions(UUID userId, AuthenticatedUser principal, String ip, String userAgent) {
+		int count = 0;
+		for (AuthSession session : authSessionRepository.findByUserIdAndRevokedAtIsNull(userId)) {
+			revokeSession(session, "ADMIN_REVOKE", ip, userAgent);
+			count++;
+		}
+		auditService.record(AuditService.ACTOR_USER, principal.userId(), "AUTH_SESSIONS_REVOKED_ADMIN", AuditService.OUTCOME_SUCCESS, null, ENTITY_USER, userId.toString(), ip, userAgent);
+		return count;
+	}
+
+	private void revokeSession(AuthSession session, String reason, String ip, String userAgent) {
+		Instant now = clock.instant();
+		if (session.getRevokedAt() != null) {
+			return;
+		}
+		session.setRevokedAt(now);
+		session.setRevokedReason(reason);
+		authSessionRepository.save(session);
+		for (RefreshToken refreshToken : refreshTokenRepository.findBySessionId(session.getId())) {
+			if (refreshToken.getRevokedAt() == null) {
+				refreshToken.setRevokedAt(now);
+				refreshTokenRepository.save(refreshToken);
+			}
+		}
+		auditService.record(AuditService.ACTOR_USER, session.getUser().getId(), ACTION_LOGOUT, AuditService.OUTCOME_SUCCESS, reason, ENTITY_SESSION, session.getId().toString(), ip, userAgent);
+	}
 	private AuthResult openSession(User user, LoginRequest request, String identifierHash, String ip, String userAgent,
 			Instant now) {		Instant expiry = now.plus(properties.getRefreshTokenTtl());
 		String deviceId = request.deviceInfo() != null ? truncate(request.deviceInfo().deviceId(), 100) : null;

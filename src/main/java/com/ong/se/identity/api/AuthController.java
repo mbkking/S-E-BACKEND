@@ -104,6 +104,17 @@ public class AuthController {
 				.body(responseFactory.ok(null));
 	}
 
+
+	@PostMapping("/sessions/revoke-all")
+	@Operation(summary = "Revoquer toutes mes sessions", description = "Revoque toutes les sessions actives de l utilisateur courant.")
+	@io.swagger.v3.oas.annotations.responses.ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sessions revoquees"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Access token absent ou invalide (UNAUTHENTICATED)") })
+	public ResponseEntity<ApiResponse<java.util.Map<String, Integer>>> revokeAll(@AuthenticationPrincipal AuthenticatedUser principal,
+			HttpServletRequest http) {
+		int count = authService.revokeAllOwnSessions(principal, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(responseFactory.ok(java.util.Map.of("revokedSessions", count)));
+	}
 	@GetMapping("/me")
 	@Operation(summary = "Obtenir le profil courant", description = "Profil, rôles avec leur périmètre d'affectation "
 			+ "et permissions issues des rôles affectés. Aucun secret ni donnée de jeton n'est exposé. "

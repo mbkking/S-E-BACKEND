@@ -623,3 +623,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | Qualif annexes | Ajout handler 400 MissingServletRequestPart + tests negatifs 401/400/404 sur endpoints annexes (project/beneficiary/collection/execution/transversal). | Agent |
 | 2026-12-04 | A1.4 MVP | Ajout endpoints upload-status + upload-abort (M10), suppression stockage local, tests DocumentIntegrationTest existants PASS. | Agent |
 | 2026-12-04 | A2.5 MVP | Workflow rapports DRAFT/IN_REVIEW/APPROVED/PUBLISHED (submit/approve/reject/publish) + V43 + TransversalIntegrationTest PASS. | Agent |
+| 2026-12-04 | A2.7 partiel | Ajout endpoint POST /api/v1/auth/sessions/revoke-all (revocation sessions propres). MFA TOTP obligatoire ADMIN non implementable: module MFA/TOTP absent (P1) - a livrer avant enforcement. | Agent |
