@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** M10 — Gestion documentaire (E1-E3 livrés sur branche, en attente merge).
+**Lot courant :** Services transversaux / reporting / imports / exports / paramètres (cadrage à lancer).
 **Dernière mise à jour :** 2026-12-04
-**Statut global :** M0-M9 testés/mergés sur main ; M10 testé sur branche `m10-gestion-documentaire` (en attente merge).
+**Statut global :** M0-M10 testés/mergés sur main ; services transversaux à cadrer.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -78,11 +78,11 @@
 | M9-E1 | Migrations/entités/repos/permissions M9 | `TESTÉ` | V32/V33, entités/repos risques/évaluations/mesures ; compile OK. |
 | M9-E2 | API M9 risques/mitigations/heatmap | `TESTÉ` | Endpoints Catalogue §10 MVP ; compile OK. |
 | M9-E3 | Tests/recette M9 | `TESTÉ` | `RiskIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M9_RECETTE_INVENTAIRE.md`. |
-| M10-E0 | Cadrage M10 gestion documentaire | `TESTÉ` | Branche `m10-gestion-documentaire` ; cadrage + ADR-0024 acceptés (M10-V01..V06 validés). |
-| M10-E1 | Migrations/entités/repos/permissions M10 | `TESTÉ` | V34/V35, entités/repos document/document_versions/download_tokens, permissions `document:*` ; compile OK. |
-| M10-E2 | API M10 gestion documentaire MVP | `TESTÉ` | Endpoints Catalogue §11 MVP (documents, upload-init/content/finalize, versions, preview/download-url, metadata, archive/restore, search, integrity, delete logique, download token) ; compile OK. |
-| M10-E3 | Tests/recette M10 | `TESTÉ` | `DocumentIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M10_RECETTE_INVENTAIRE.md`. |
-| Services transversaux | Reporting/imports/exports/paramètres | `HORS LOT` | M10 testé sur branche ; à cadrer après merge M10. |
+| M10-E0 | Cadrage M10 gestion documentaire | `TESTÉ` | Cadrage + ADR-0024 acceptés (M10-V01..V06 validés) ; mergé sur main. |
+| M10-E1 | Migrations/entités/repos/permissions M10 | `TESTÉ` | V34/V35, entités/repos document/document_versions/download_tokens, permissions `document:*` ; compile OK ; mergé sur main. |
+| M10-E2 | API M10 gestion documentaire MVP | `TESTÉ` | Endpoints Catalogue §11 MVP ; compile OK ; mergé sur main. |
+| M10-E3 | Tests/recette M10 | `TESTÉ` | `DocumentIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M10_RECETTE_INVENTAIRE.md` ; mergé sur main. |
+| Services transversaux | Reporting/imports/exports/paramètres | `À FAIRE` | Cadrage à lancer après merge M10. |
 
 ---
 
@@ -569,3 +569,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-02 | M4-E0 | Cadrage M4 formulaires/collecte/sync : branche `m4-formulaires-collecte-sync`, cadrage `docs/cadrage/M4_FORMULAIRES_COLLECTE_SYNC_CADRAGE.md`, ADR-0018 (proposé), SUIVI mis à jour. Aucun code métier. | Agent |
 | 2026-12-02 | M4-E1..E5 | M4 formulaires/collecte/sync livré/testé : V22/V23, forms/questions/publish, submissions/workflow, sync batch idempotent, attachments/imports MVP, `CollectionIntegrationTest` 1/1 PASS Docker, recette M4. | Agent |
 | 2026-12-04 | M10 | M10 gestion documentaire MVP sur `m10-gestion-documentaire` : V34/V35, domaine/repos/services/storage local abstrait, API Catalogue §11 (upload-init/content/finalize, versions, preview/download token, archive/restore, search, integrity, delete logique), RBAC/scope/confidentialité/audit, SecurityConfig permit download token. `DocumentIntegrationTest` 1/1 PASS Docker/Testcontainers ; recette `docs/recette/M10_RECETTE_INVENTAIRE.md` ; ADR-0024 accepté. | Agent |
+| 2026-12-04 | M10 | Merge `m10-gestion-documentaire` -> `main` (M10-E0..E3). | Agent |
