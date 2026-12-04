@@ -607,3 +607,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.9 | CRUD éléments évaluation et recommandations transversales ; compile OK, test Docker indisponible. | Agent |
 | 2026-12-04 | A2.1b | Imports géographiques CSV MVP dans M11 (validation + upsert) ; compile OK. | Agent |
 | 2026-12-04 | A1.5 | Missions agent terrain MVP (V42, CRUD/statut) ; compile OK. | Agent |
+| 2026-12-04 | Correctif | Fix compile A2.8/A2.4/A2.1b (imports DTO ménage, audit FormService, deps géo TransversalService) ; compile OK. | Agent |

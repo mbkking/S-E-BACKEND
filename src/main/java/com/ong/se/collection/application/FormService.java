@@ -160,26 +160,26 @@ public class FormService {
  private FormStatus parseStatus(String s){ try { return FormStatus.valueOf(s.trim().toUpperCase(Locale.ROOT)); } catch(Exception e){ throw new ValidationException("status","valeur invalide"); } }
  @Transactional
  public FormView archive(AuthenticatedUser actor, UUID formId, String reason, String ip, String ua) {
-  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  FormEntity f = requireForm(actor, formId);
   f.setStatus(FormStatus.ARCHIVED); f.setLifecycleReason(reason);
-  formRepository.save(f); audit("FORM_ARCHIVED", actor, f.getId(), ip, ua); return toView(f);
+  formRepository.save(f); audit(actor, "FORM_ARCHIVED", "Form", f.getId().toString(), ip, ua); return toView(f);
  }
  @Transactional
  public FormView expire(AuthenticatedUser actor, UUID formId, Instant expiresAt, String reason, String ip, String ua) {
-  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  FormEntity f = requireForm(actor, formId);
   f.setExpiresAt(expiresAt); f.setLifecycleReason(reason);
   if (expiresAt != null && !expiresAt.isAfter(Instant.now())) f.setStatus(FormStatus.EXPIRED);
-  formRepository.save(f); audit("FORM_EXPIRED", actor, f.getId(), ip, ua); return toView(f);
+  formRepository.save(f); audit(actor, "FORM_EXPIRED", "Form", f.getId().toString(), ip, ua); return toView(f);
  }
  @Transactional
  public FormView reactivate(AuthenticatedUser actor, UUID formId, String reason, String ip, String ua) {
-  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  FormEntity f = requireForm(actor, formId);
   f.setStatus(FormStatus.ACTIVE); f.setLifecycleReason(reason);
-  formRepository.save(f); audit("FORM_REACTIVATED", actor, f.getId(), ip, ua); return toView(f);
+  formRepository.save(f); audit(actor, "FORM_REACTIVATED", "Form", f.getId().toString(), ip, ua); return toView(f);
  }
  @Transactional(readOnly=true)
  public com.ong.se.collection.api.dto.FormStatusView status(AuthenticatedUser actor, UUID formId) {
-  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  FormEntity f = requireForm(actor, formId);
   Integer vn = f.getPublishedVersion()==null?null:f.getPublishedVersion().getVersionNumber();
   return new com.ong.se.collection.api.dto.FormStatusView(f.getId(), f.getStatus().name(), vn, f.getExpiresAt(), f.getLifecycleReason());
  }

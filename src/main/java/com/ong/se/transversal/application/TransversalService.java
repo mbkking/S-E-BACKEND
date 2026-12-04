@@ -65,9 +65,15 @@ public class TransversalService {
     private final AuditService auditService;
     private final ObjectStorageService storageService;
     private final ObjectMapper objectMapper;
+    private final RegionRepository regionRepository;
+    private final DepartmentRepository departmentRepository;
+    private final CommuneRepository communeRepository;
+    private final VillageRepository villageRepository;
 
-    public TransversalService(OrganizationSettingRepository settingRepository, NotificationPreferenceRepository notificationRepository, ReportJobRepository reportRepository, ImportJobRepository importRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectStorageService storageService, ObjectMapper objectMapper) {
+    public TransversalService(OrganizationSettingRepository settingRepository, NotificationPreferenceRepository notificationRepository, ReportJobRepository reportRepository, ImportJobRepository importRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectStorageService storageService, ObjectMapper objectMapper,
+            RegionRepository regionRepository, DepartmentRepository departmentRepository, CommuneRepository communeRepository, VillageRepository villageRepository) {
         this.settingRepository = settingRepository; this.notificationRepository = notificationRepository; this.reportRepository = reportRepository; this.importRepository = importRepository; this.projectRepository = projectRepository; this.userRepository = userRepository; this.scopeGuard = scopeGuard; this.auditService = auditService; this.storageService = storageService; this.objectMapper = objectMapper;
+        this.regionRepository = regionRepository; this.departmentRepository = departmentRepository; this.communeRepository = communeRepository; this.villageRepository = villageRepository;
     }
 
     @Transactional(readOnly = true)
@@ -324,7 +330,7 @@ public class TransversalService {
         String code = col(idx, cols, "code");
         String name = col(idx, cols, "name");
         if (code == null || name == null) return false;
-        Region r = regionRepository.findByCode(code).orElseGet(Region::new);
+        Region r = regionRepository.findByCode(code).orElseGet(() -> new Region(code, name));
         r.setCode(code); r.setName(name); regionRepository.save(r); return true;
     }
 
@@ -335,7 +341,7 @@ public class TransversalService {
         if (regionCode == null || code == null || name == null) return false;
         Region region = regionRepository.findByCode(regionCode).orElse(null);
         if (region == null) return false;
-        Department d = departmentRepository.findByRegionIdAndCode(region.getId(), code).orElseGet(Department::new);
+        Department d = departmentRepository.findByRegionIdAndCode(region.getId(), code).orElseGet(() -> new Department(region, code, name));
         d.setRegion(region); d.setCode(code); d.setName(name); departmentRepository.save(d); return true;
     }
 
@@ -346,7 +352,7 @@ public class TransversalService {
         if (depCode == null || code == null || name == null) return false;
         Department dep = departmentRepository.findByCode(depCode).orElse(null);
         if (dep == null) return false;
-        Commune c = communeRepository.findByDepartmentIdAndCode(dep.getId(), code).orElseGet(Commune::new);
+        Commune c = communeRepository.findByDepartmentIdAndCode(dep.getId(), code).orElseGet(() -> new Commune(dep, code, name));
         c.setDepartment(dep); c.setCode(code); c.setName(name); communeRepository.save(c); return true;
     }
 
@@ -357,7 +363,7 @@ public class TransversalService {
         if (communeCode == null || code == null || name == null) return false;
         Commune commune = communeRepository.findByCode(communeCode).orElse(null);
         if (commune == null) return false;
-        Village v = villageRepository.findByCommuneIdAndCode(commune.getId(), code).orElseGet(Village::new);
+        Village v = villageRepository.findByCommuneIdAndCode(commune.getId(), code).orElseGet(() -> new Village(commune, code, name));
         v.setCommune(commune); v.setCode(code); v.setName(name); villageRepository.save(v); return true;
     }
     private String writeJson(Object value) { try { return objectMapper.writeValueAsString(value); } catch (Exception e) { throw new ApiException(ErrorCode.INTERNAL_ERROR, "Erreur serialisation JSON"); } }
