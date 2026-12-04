@@ -39,10 +39,11 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
     @Autowired private UserRoleAssignmentRepository assignmentRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     private String token;
+    private AuthTestSupport support;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+        support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         token = login(support.newUserWithRole("ADMIN").getEmail());
     }
 
@@ -89,6 +90,14 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(get("/api/v1/exports/" + reportId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.jobId").value(reportId));
+    }
+
+
+    @Test
+    void settingsRequirePermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/settings").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
     }
 
     private String login(String email) throws Exception {

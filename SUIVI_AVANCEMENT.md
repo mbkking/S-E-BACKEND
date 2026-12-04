@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** M11 mergé sur main ; lot suivant à cadrer selon backlog/Catalogue restant.
+**Lot courant :** Durcissement transversal (tests RBAC/scope, OpenAPI N-09, smoke) sur branche `hardening-transversal`.
 **Dernière mise à jour :** 2026-12-04
-**Statut global :** M0-M11 testés/mergés sur main.
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement transversal en cours sur branche.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -86,6 +86,7 @@
 | M11-E1 | Migrations/entités/repos/permissions M11 | `TESTÉ` | V36/V37, entités/repos settings/preferences/reports/imports, permissions M11 ; compile OK ; mergé sur main. |
 | M11-E2 | API M11 services transversaux MVP | `TESTÉ` | Endpoints Catalogue §12 MVP ; compatibilité stub M4 import status retiré ; compile OK ; mergé sur main. |
 | M11-E3 | Tests/recette M11 | `TESTÉ` | `TransversalIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M11_RECETTE_INVENTAIRE.md` ; mergé sur main. |
+| H1 | Durcissement transversal RBAC/scope (M10/M11) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403 ajoutés `DocumentIntegrationTest`/`TransversalIntegrationTest` (4 tests PASS). |
 
 ---
 
@@ -576,3 +577,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | M11-E0 | Cadrage services transversaux Catalogue §12 p.37-38 : branche `m11-services-transversaux`, cadrage + ADR-0025 (M11-V01..V06 proposés), SUIVI mis à jour. | Agent |
 | 2026-12-04 | M11 | M11 services transversaux MVP sur `m11-services-transversaux` : V36/V37, settings/risk-matrix, preferences notifications, reports/imports/exports status, compat M4 import stub, `TransversalIntegrationTest` 1/1 PASS Docker/Testcontainers, recette/ADR-0025 acceptés. | Agent |
 | 2026-12-04 | M11 | Merge `m11-services-transversaux` -> `main` (M11-E0..E3). | Agent |
+| 2026-12-04 | H1 | Durcissement transversal : tests négatifs RBAC 403 M10/M11 (`DocumentIntegrationTest`, `TransversalIntegrationTest`) sur `hardening-transversal`. | Agent |

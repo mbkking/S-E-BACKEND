@@ -39,10 +39,11 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
     @Autowired private UserRoleAssignmentRepository assignmentRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     private String token;
+    private AuthTestSupport support;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+        support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         token = login(support.newUserWithRole("ADMIN").getEmail());
     }
 
@@ -100,6 +101,14 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(delete("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
+    }
+
+
+    @Test
+    void documentReadRequiresPermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/documents").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
     }
 
     private String createProject(String code) throws Exception {
