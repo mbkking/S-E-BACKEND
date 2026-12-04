@@ -136,4 +136,18 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.data.accessToken", String.class);
     }
+    @Test
+    void geoImportRequiresFile() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/imports/regions")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void geoImportRequiresAuthentication() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "regions.csv", "text/csv", "code,name\nR1,Region\n".getBytes());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/imports/regions").file(file))
+                .andExpect(status().isUnauthorized());
+    }
+
 }

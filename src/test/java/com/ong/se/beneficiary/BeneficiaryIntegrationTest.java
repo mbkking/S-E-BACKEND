@@ -149,4 +149,18 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.data.accessToken", String.class);
     }
+    @Test
+    void householdSplitRequiresAuthentication() throws Exception {
+        mockMvc.perform(post("/api/v1/households/00000000-0000-0000-0000-000000000000/split")
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void householdTransferRejectsUnknownTarget() throws Exception {
+        mockMvc.perform(post("/api/v1/households/00000000-0000-0000-0000-000000000000/transfer-member").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"memberId\":\"00000000-0000-0000-0000-000000000001\",\"targetHouseholdId\":\"00000000-0000-0000-0000-000000000002\"}"))
+                .andExpect(status().isNotFound());
+    }
+
 }

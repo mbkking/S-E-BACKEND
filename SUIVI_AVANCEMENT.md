@@ -620,3 +620,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | Baseline tests | Alignement tests invariants obsolètes (N-01/N-02) sur baseline V42/modules M1-M11 ; exécution suite complète en cours. | Agent |
 | 2026-12-04 | Cloture documentaire | Ajout smoke/postman/verify + cadrage A3-A5; statut annexes résiduelles qualifié (partiel/cadré à valider). | Agent |
 | 2026-12-04 | Cadrage solutions | Ajout benchmark/solutions proposees A1-A5 (OWASP/RGPD) dans docs/cadrage/solutions-cadrage-a1-a5.md; propositions a valider, non contractuelles. | Agent |
+| 2026-12-04 | Qualif annexes | Ajout handler 400 MissingServletRequestPart + tests negatifs 401/400/404 sur endpoints annexes (project/beneficiary/collection/execution/transversal). | Agent |

@@ -303,4 +303,10 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
         mockMvc.perform(get("/api/v1/activities/overdue").header("Authorization", "Bearer " + noPermToken))
                 .andExpect(status().isForbidden());
     }
+    @Test
+    void fieldMissionRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/00000000-0000-0000-0000-000000000000/field-missions"))
+                .andExpect(status().isUnauthorized());
+    }
+
 }

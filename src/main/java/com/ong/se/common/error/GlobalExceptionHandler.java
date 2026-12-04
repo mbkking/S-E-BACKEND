@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -80,6 +81,12 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MissingServletRequestParameterException.class)
 	public ResponseEntity<ProblemDetail> handleMissingParameter(MissingServletRequestParameterException ex) {
 		FieldErrorItem error = new FieldErrorItem(ex.getParameterName(), "REQUIRED", "Paramètre obligatoire manquant");
+		return factory.response(ErrorCode.VALIDATION_ERROR, VALIDATION_DETAIL, List.of(error));
+	}
+
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ProblemDetail> handleMissingPart(MissingServletRequestPartException ex) {
+		FieldErrorItem error = new FieldErrorItem(ex.getRequestPartName(), "REQUIRED", "Partie de requete obligatoire manquante");
 		return factory.response(ErrorCode.VALIDATION_ERROR, VALIDATION_DETAIL, List.of(error));
 	}
 

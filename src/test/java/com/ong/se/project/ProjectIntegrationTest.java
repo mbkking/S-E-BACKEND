@@ -219,4 +219,17 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.data.status").value("ANNULEE"))
 				.andExpect(jsonPath("$.data.cancelledReason").value("Annulation test"));
 	}
+    @Test
+    void activityLifecycleRejectsInvalidPayload() throws Exception {
+        mockMvc.perform(post("/api/v1/activities").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void activityLifecycleRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/activities/00000000-0000-0000-0000-000000000000/milestones"))
+                .andExpect(status().isUnauthorized());
+    }
+
 }

@@ -154,4 +154,11 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
   mockMvc.perform(get("/api/v1/forms").header("Authorization", "Bearer " + noPermToken))
     .andExpect(status().isForbidden());
  }
+    @Test
+    void formLifecycleRequiresAuthentication() throws Exception {
+        mockMvc.perform(post("/api/v1/forms/00000000-0000-0000-0000-000000000000/archive")
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
 }
