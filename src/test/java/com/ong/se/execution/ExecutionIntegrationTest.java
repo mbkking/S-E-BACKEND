@@ -274,4 +274,11 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.data.accessToken", String.class);
     }
+
+    @Test
+    void executionReadRequiresPermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/activities/overdue").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
+    }
 }

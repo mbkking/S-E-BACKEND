@@ -53,12 +53,13 @@ class LogframeIntegrationTest extends PostgresIntegrationTest {
 	@Autowired private ProjectActivityRepository activityRepository;
 
 	private String token;
+	private AuthTestSupport support;
 	private ProjectRef project;
 	private ProjectActivity activity;
 
 	@BeforeEach
 	void setUp() throws Exception {
-		AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+		support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
 		var admin = support.newUserWithRole("ADMIN");
 		Organization org = admin.getOrganization();
 		token = login(admin.getEmail());
@@ -128,5 +129,12 @@ class LogframeIntegrationTest extends PostgresIntegrationTest {
 				.content("{\"email\":\""+email+"\",\"password\":\""+AuthTestSupport.PASSWORD+"\"}"))
 				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		return JsonPath.parse(body).read("$.data.accessToken", String.class);
+	}
+
+	@Test
+	void logframeReadRequiresPermission() throws Exception {
+		String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+		mockMvc.perform(get("/api/v1/logframes/" + java.util.UUID.randomUUID()).header("Authorization", "Bearer " + noPermToken))
+				.andExpect(status().isForbidden());
 	}
 }
