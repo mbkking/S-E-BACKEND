@@ -1,0 +1,7 @@
+// Interface de stockage objet MVP du module M10.
+package com.ong.se.document.application;
+import java.io.InputStream;
+public interface ObjectStorageService {
+    void store(String key, InputStream content, long size) throws Exception;
+    InputStream load(String key) throws Exception;
+}

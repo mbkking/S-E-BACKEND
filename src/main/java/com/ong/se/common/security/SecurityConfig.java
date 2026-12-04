@@ -41,6 +41,7 @@ public class SecurityConfig {
 								"/api/v1/auth/forgot-password", "/api/v1/auth/reset-password")
 						.permitAll()
 						.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/v1/documents/download").permitAll()
 						.requestMatchers("/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html")
 						.permitAll()
 						.requestMatchers("/actuator/**").denyAll()
