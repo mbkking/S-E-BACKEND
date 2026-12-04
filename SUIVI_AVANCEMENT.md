@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Durcissement transversal (tests RBAC/scope, OpenAPI N-09, smoke) sur branche `hardening-transversal`.
+**Lot courant :** Durcissement transversal H1-H5 mergé ; suite résidus faisables à poursuivre.
 **Dernière mise à jour :** 2026-12-04
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement transversal en cours sur branche.
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -86,11 +86,11 @@
 | M11-E1 | Migrations/entités/repos/permissions M11 | `TESTÉ` | V36/V37, entités/repos settings/preferences/reports/imports, permissions M11 ; compile OK ; mergé sur main. |
 | M11-E2 | API M11 services transversaux MVP | `TESTÉ` | Endpoints Catalogue §12 MVP ; compatibilité stub M4 import status retiré ; compile OK ; mergé sur main. |
 | M11-E3 | Tests/recette M11 | `TESTÉ` | `TransversalIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M11_RECETTE_INVENTAIRE.md` ; mergé sur main. |
-| H1 | Durcissement transversal RBAC/scope/confidentialité (M10/M11) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403/404/confidentialité `DocumentIntegrationTest`/`TransversalIntegrationTest` (7 tests PASS). |
-| H2 | Durcissement transversal RBAC/scope (M8/M9) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403/404 `BeneficiaryIntegrationTest`/`RiskIntegrationTest` (13 tests PASS cumulés H1+H2). |
-| H3 | OpenAPI N-09 M10/M11 | `TESTÉ` | Branche `hardening-transversal` ; annotations Operation/ApiResponses/descriptions ajoutées sur contrôleurs M10/M11 ; compile OK. |
-| H4 | Risk-matrix M9 branchée sur settings M11 | `TESTÉ` | Branche `hardening-transversal` ; `RiskService` lit `organization_settings.risk-matrix` (fallback seuils MVP) ; compile OK + `RiskIntegrationTest`/`TransversalIntegrationTest` PASS. |
-| H5 | Tests négatifs RBAC M1/M3/M4/M6/M7 | `TESTÉ` | Branche `hardening-transversal` ; 403 sans permission ajoutés sur projets/indicateurs/formulaires/dashboards/évaluations ; tests ciblés PASS. |
+| H1 | Durcissement transversal RBAC/scope/confidentialité (M10/M11) | `TESTÉ` | Mergé sur main ; tests négatifs 403/404/confidentialité `DocumentIntegrationTest`/`TransversalIntegrationTest` (7 tests PASS). |
+| H2 | Durcissement transversal RBAC/scope (M8/M9) | `TESTÉ` | Mergé sur main ; tests négatifs 403/404 `BeneficiaryIntegrationTest`/`RiskIntegrationTest` (13 tests PASS cumulés H1+H2). |
+| H3 | OpenAPI N-09 M10/M11 | `TESTÉ` | Mergé sur main ; annotations Operation/ApiResponses/descriptions ajoutées sur contrôleurs M10/M11 ; compile OK. |
+| H4 | Risk-matrix M9 branchée sur settings M11 | `TESTÉ` | Mergé sur main ; `RiskService` lit `organization_settings.risk-matrix` (fallback seuils MVP) ; compile OK + `RiskIntegrationTest`/`TransversalIntegrationTest` PASS. |
+| H5 | Tests négatifs RBAC M1/M3/M4/M6/M7 | `TESTÉ` | Mergé sur main ; 403 sans permission ajoutés sur projets/indicateurs/formulaires/dashboards/évaluations ; tests ciblés PASS. |
 
 ---
 
@@ -587,3 +587,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | H3 | Durcissement OpenAPI N-09 M10/M11 (annotations/responses) sur `hardening-transversal`. | Agent |
 | 2026-12-04 | H4 | Durcissement/residu M11: risk-matrix branchée au calcul sévérité M9 (fallback défaut) sur `hardening-transversal`. | Agent |
 | 2026-12-04 | H5 | Durcissement transversal : tests négatifs RBAC 403 M1/M3/M4/M6/M7 sur `hardening-transversal`. | Agent |
+| 2026-12-04 | H1-H5 | Merge `hardening-transversal` -> `main` (RBAC/scope tests, OpenAPI N-09 M10/M11, risk-matrix M9). | Agent |
