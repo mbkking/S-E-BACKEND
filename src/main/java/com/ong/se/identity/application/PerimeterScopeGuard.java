@@ -17,6 +17,7 @@ import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentReposito
 import com.ong.se.organization.domain.Organization;
 import com.ong.se.project.domain.ProjectRef;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
+import com.ong.se.project.infrastructure.ProjectShareRepository;
 import com.ong.se.reference.domain.Commune;
 import com.ong.se.reference.domain.Department;
 import com.ong.se.reference.domain.Region;
@@ -43,15 +44,19 @@ public class PerimeterScopeGuard implements ScopeGuard {
 
 	private final VillageRepository villageRepository;
 
+	private final ProjectShareRepository projectShareRepository;
+
 	public PerimeterScopeGuard(UserRoleAssignmentRepository assignmentRepository, ProjectRefRepository projectRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
-			CommuneRepository communeRepository, VillageRepository villageRepository) {
+			CommuneRepository communeRepository, VillageRepository villageRepository,
+			ProjectShareRepository projectShareRepository) {
 		this.assignmentRepository = assignmentRepository;
 		this.projectRepository = projectRepository;
 		this.regionRepository = regionRepository;
 		this.departmentRepository = departmentRepository;
 		this.communeRepository = communeRepository;
 		this.villageRepository = villageRepository;
+		this.projectShareRepository = projectShareRepository;
 	}
 
 	@Override
@@ -82,6 +87,9 @@ public class PerimeterScopeGuard implements ScopeGuard {
 
 			return projectOrganizationId != null && projectOrganizationId.equals(idOf(assignment.getOrganization()));
 		});
+		if (!covered) {
+			covered = hasActiveShare(userId, projectId);
+		}
 		if (!covered) {
 			throw outOfScope();
 		}
@@ -168,6 +176,12 @@ public class PerimeterScopeGuard implements ScopeGuard {
 
 	private static UUID idOf(Organization organization) {
 		return organization == null ? null : organization.getId();
+	}
+
+	private boolean hasActiveShare(UUID userId, UUID projectId) {
+		return userId != null && projectShareRepository.findByProjectIdAndUserIdAndRevokedAtIsNull(projectId, userId)
+				.filter(share -> share.isActive(java.time.Instant.now()))
+				.isPresent();
 	}
 
 	private static NotFoundException outOfScope() {
