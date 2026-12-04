@@ -74,7 +74,8 @@
 | M8-E1 | Migrations/entités/repos/permissions M8 | `TESTÉ` | V30/V31, entités/repos bénéficiaires/ménages/interventions/doublons ; compile OK. |
 | M8-E2 | API M8 bénéficiaires/ménages/interventions | `TESTÉ` | Endpoints Catalogue §9 MVP (bénéficiaires, ménages, membres, inscriptions projet, interventions, doublons, stats uniques) ; compile OK. |
 | M8-E3 | Tests/recette M8 | `TESTÉ` | `BeneficiaryIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M8_RECETTE_INVENTAIRE.md`. |
-| M9-E0 | Cadrage M9 risques et mesures d’atténuation | `LIVRÉ` | Branche `m9-risques-mesures-attenuation` ; cadrage `docs/cadrage/M9_RISQUES_MESURES_ATTENUATION_CADRAGE.md` + ADR-0023 (M9-V01..V06 à valider). |
+| M9-E0 | Cadrage M9 risques et mesures d’atténuation | `TESTÉ` | Cadrage + ADR-0023 (M9-V01..V06 validés). |
+| M9-E1 | Migrations/entités/repos/permissions M9 | `LIVRÉ` | V32/V33, entités/repos risques/évaluations/mesures ; compile OK. |
 | M10 | Gestion documentaire | `HORS LOT` | M9-E0 démarré ; M10 à cadrer avant implémentation. |
 
 ---
