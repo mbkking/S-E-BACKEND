@@ -272,6 +272,31 @@
           }
         ]
       }
+    },
+    {
+      "name": "Document upload append chunk",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/octet-stream"
+          },
+          {
+            "key": "X-Upload-Offset",
+            "value": "0"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/content/append",
+        "body": {
+          "mode": "raw",
+          "raw": "<bytes>"
+        }
+      }
     }
   ]
 }
