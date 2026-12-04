@@ -622,3 +622,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | Cadrage solutions | Ajout benchmark/solutions proposees A1-A5 (OWASP/RGPD) dans docs/cadrage/solutions-cadrage-a1-a5.md; propositions a valider, non contractuelles. | Agent |
 | 2026-12-04 | Qualif annexes | Ajout handler 400 MissingServletRequestPart + tests negatifs 401/400/404 sur endpoints annexes (project/beneficiary/collection/execution/transversal). | Agent |
 | 2026-12-04 | A1.4 MVP | Ajout endpoints upload-status + upload-abort (M10), suppression stockage local, tests DocumentIntegrationTest existants PASS. | Agent |
+| 2026-12-04 | A2.5 MVP | Workflow rapports DRAFT/IN_REVIEW/APPROVED/PUBLISHED (submit/approve/reject/publish) + V43 + TransversalIntegrationTest PASS. | Agent |

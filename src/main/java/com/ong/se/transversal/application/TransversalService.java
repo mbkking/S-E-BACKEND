@@ -175,11 +175,47 @@ public class TransversalService {
     }
 
     @Transactional
+    public ReportJobView submitReport(AuthenticatedUser actor, UUID reportId, String comment, String ip, String ua) {
+        ReportJob job = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
+        if (!"DRAFT".equals(job.getWorkflowStatus()) && !"REJECTED".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non soumis");
+        job.setWorkflowStatus("IN_REVIEW"); job.setSubmittedAt(Instant.now()); job.setReviewComment(comment);
+        reportRepository.save(job);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "REPORT_SUBMITTED", AuditService.OUTCOME_SUCCESS, null, "ReportJob", job.getId().toString(), ip, ua);
+        return toReportView(job);
+    }
+
+    @Transactional
+    public ReportJobView approveReport(AuthenticatedUser actor, UUID reportId, String comment, String ip, String ua) {
+        ReportJob job = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
+        if (!"IN_REVIEW".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non en revue");
+        job.setWorkflowStatus("APPROVED"); job.setApprovedAt(Instant.now()); job.setRejectedAt(null);
+        job.setReviewedBy(userRepository.findById(actor.userId()).orElse(null)); job.setReviewComment(comment);
+        reportRepository.save(job);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "REPORT_APPROVED", AuditService.OUTCOME_SUCCESS, null, "ReportJob", job.getId().toString(), ip, ua);
+        return toReportView(job);
+    }
+
+    @Transactional
+    public ReportJobView rejectReport(AuthenticatedUser actor, UUID reportId, String comment, String ip, String ua) {
+        ReportJob job = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
+        if (!"IN_REVIEW".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non en revue");
+        job.setWorkflowStatus("REJECTED"); job.setRejectedAt(Instant.now());
+        job.setReviewedBy(userRepository.findById(actor.userId()).orElse(null)); job.setReviewComment(comment);
+        reportRepository.save(job);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "REPORT_REJECTED", AuditService.OUTCOME_SUCCESS, null, "ReportJob", job.getId().toString(), ip, ua);
+        return toReportView(job);
+    }
+
+    @Transactional
     public ReportJobView publishReport(AuthenticatedUser actor, UUID reportId, String ip, String ua) {
         ReportJob job = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
         if (job.getStatus() != JobStatus.SUCCESS && job.getStatus() != JobStatus.PUBLISHED) throw new ApiException(ErrorCode.CONFLICT, "Rapport non publiable");
-        job.setStatus(JobStatus.PUBLISHED); job.setPublishedAt(Instant.now());
+        if ("REJECTED".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport rejete");
+        job.setStatus(JobStatus.PUBLISHED); job.setPublishedAt(Instant.now()); job.setWorkflowStatus("PUBLISHED");
         if (job.getExtractionDate() == null) job.setExtractionDate(Instant.now());
         reportRepository.save(job);
         auditService.record(AuditService.ACTOR_USER, actor.userId(), "REPORT_PUBLISHED", AuditService.OUTCOME_SUCCESS, null, "ReportJob", job.getId().toString(), ip, ua);
@@ -268,7 +304,7 @@ public class TransversalService {
     private SettingView toSettingView(OrganizationSetting s) { return new SettingView(s.getSettingKey(), readJsonValue(s.getSettingValue()), s.getUpdatedAt()); }
     private ReportJobView toReportView(ReportJob j) {
         String url = (j.getStatus() == JobStatus.SUCCESS || j.getStatus() == JobStatus.PUBLISHED) && j.getStorageKey() != null ? "/api/v1/reports/" + j.getId() + "/download" : null;
-        return new ReportJobView(j.getId(), j.getReportType(), j.getProject() == null ? null : j.getProject().getId(), j.getFormat(), j.getStatus().name(), j.getFileName(), url, j.getPublishedAt(), j.getExtractionDate(), j.getCreatedAt(), j.getCompletedAt(), j.getErrorMessage());
+        return new ReportJobView(j.getId(), j.getReportType(), j.getProject() == null ? null : j.getProject().getId(), j.getFormat(), j.getStatus().name(), j.getWorkflowStatus(), j.getFileName(), url, j.getPublishedAt(), j.getExtractionDate(), j.getCreatedAt(), j.getCompletedAt(), j.getErrorMessage(), j.getReviewComment());
     }
     private ImportJobView toImportView(ImportJob j) { return new ImportJobView(j.getId(), j.getImportType(), j.getStatus().name(), j.getFileName(), j.getTotalRows(), j.getAcceptedRows(), j.getRejectedRows(), j.getWarningRows(), j.getCreatedAt(), j.getCompletedAt()); }
     private boolean canReadImport(AuthenticatedUser actor, ImportJob job) {

@@ -57,6 +57,30 @@ public class ReportController {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(a.contentType())).header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + a.fileName().replace("\"", "") + "\"").body(a.bytes());
     }
 
+    @PostMapping("/{reportId}/submit")
+    @PreAuthorize("hasAuthority('report:create')")
+    @Operation(summary = "Soumettre rapport", description = "Soumet un rapport en revue. Droit: report:create.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Rapport soumis"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Etat non soumis")})
+    public ResponseEntity<ApiResponse<ReportJobView>> submit(@PathVariable UUID reportId, @RequestBody(required=false) com.ong.se.transversal.api.dto.ReportReviewRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.submitReport(principal, reportId, request == null ? null : request.comment(), ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @PostMapping("/{reportId}/approve")
+    @PreAuthorize("hasAuthority('report:publish')")
+    @Operation(summary = "Approuver rapport", description = "Approuve un rapport en revue. Droit: report:publish.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Rapport approuve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Etat non approuvable")})
+    public ResponseEntity<ApiResponse<ReportJobView>> approve(@PathVariable UUID reportId, @RequestBody(required=false) com.ong.se.transversal.api.dto.ReportReviewRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.approveReport(principal, reportId, request == null ? null : request.comment(), ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @PostMapping("/{reportId}/reject")
+    @PreAuthorize("hasAuthority('report:publish')")
+    @Operation(summary = "Rejeter rapport", description = "Rejette un rapport en revue. Droit: report:publish.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Rapport rejete"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Etat non rejetable")})
+    public ResponseEntity<ApiResponse<ReportJobView>> reject(@PathVariable UUID reportId, @RequestBody(required=false) com.ong.se.transversal.api.dto.ReportReviewRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.rejectReport(principal, reportId, request == null ? null : request.comment(), ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
     @PostMapping("/{reportId}/publish")
     @PreAuthorize("hasAuthority('report:publish')")
     @Operation(summary = "Publier rapport", description = "Fige le rapport publie avec date extraction. Droit: report:publish.")

@@ -24,6 +24,12 @@ public class ReportJob {
  @Column(name="calculation_version", length=80) private String calculationVersion;
  @Column(name="created_at", nullable=false) private Instant createdAt;
  @Column(name="completed_at") private Instant completedAt;
+ @Column(name="workflow_status", nullable=false, length=30) private String workflowStatus = "DRAFT";
+ @Column(name="submitted_at") private Instant submittedAt;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="reviewed_by") private User reviewedBy;
+ @Column(name="review_comment", columnDefinition="TEXT") private String reviewComment;
+ @Column(name="approved_at") private Instant approvedAt;
+ @Column(name="rejected_at") private Instant rejectedAt;
  protected ReportJob() {}
  public ReportJob(String reportType, String format){ this.reportType=reportType; this.format=format; }
  @PrePersist void prePersist(){ if(id==null) id=UUID.randomUUID(); if(createdAt==null) createdAt=Instant.now(); }
@@ -35,4 +41,10 @@ public class ReportJob {
  public String getErrorMessage(){return errorMessage;} public void setErrorMessage(String errorMessage){this.errorMessage=errorMessage;} public Instant getPublishedAt(){return publishedAt;} public void setPublishedAt(Instant publishedAt){this.publishedAt=publishedAt;}
  public Instant getExtractionDate(){return extractionDate;} public void setExtractionDate(Instant extractionDate){this.extractionDate=extractionDate;} public String getCalculationVersion(){return calculationVersion;} public void setCalculationVersion(String calculationVersion){this.calculationVersion=calculationVersion;}
  public Instant getCreatedAt(){return createdAt;} public Instant getCompletedAt(){return completedAt;} public void setCompletedAt(Instant completedAt){this.completedAt=completedAt;}
+ public String getWorkflowStatus(){return workflowStatus;} public void setWorkflowStatus(String workflowStatus){this.workflowStatus=workflowStatus;}
+ public Instant getSubmittedAt(){return submittedAt;} public void setSubmittedAt(Instant submittedAt){this.submittedAt=submittedAt;}
+ public User getReviewedBy(){return reviewedBy;} public void setReviewedBy(User reviewedBy){this.reviewedBy=reviewedBy;}
+ public String getReviewComment(){return reviewComment;} public void setReviewComment(String reviewComment){this.reviewComment=reviewComment;}
+ public Instant getApprovedAt(){return approvedAt;} public void setApprovedAt(Instant approvedAt){this.approvedAt=approvedAt;}
+ public Instant getRejectedAt(){return rejectedAt;} public void setRejectedAt(Instant rejectedAt){this.rejectedAt=rejectedAt;}
 }
