@@ -630,3 +630,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A1.7 MVP | Workflow effacement/anonymisation (V47 erasure_requests + endpoints admin request/approve/execute, anonymisation beneficiaire/menage). Compile OK. | Agent |
 | 2026-12-04 | Tests migrations | Mise a jour tests Flyway/app a V47 apres migrations V43-V47. FlywayMigrationIntegrationTest+SeBackendApplicationTests PASS. | Agent |
 | 2026-12-04 | A2.7 MFA MVP | V48 user_mfa + TOTP enroll/verify/disable/status + enforcement login (code si MFA active; ADMIN bloque si mfaAdminRequired=true). Tests auth login PASS. | Agent |
+| 2026-12-04 | A2.7 config | Decision "activer par defaut" notee; enforcement reste configurable (mfaAdminRequired). Activation par defaut globale differee pour eviter verrouillage bootstrap/admin sans enrôlement dans environnements existants. | Agent |
