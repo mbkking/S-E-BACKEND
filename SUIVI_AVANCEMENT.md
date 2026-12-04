@@ -632,3 +632,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.7 MFA MVP | V48 user_mfa + TOTP enroll/verify/disable/status + enforcement login (code si MFA active; ADMIN bloque si mfaAdminRequired=true). Tests auth login PASS. | Agent |
 | 2026-12-04 | A2.7 config | Decision "activer par defaut" notee; enforcement reste configurable (mfaAdminRequired). Activation par defaut globale differee pour eviter verrouillage bootstrap/admin sans enrôlement dans environnements existants. | Agent |
 | 2026-12-04 | QA recette | Postman/smoke MVP enrichis (MFA, rapports workflow, budget, shares, delegations, erasure, upload status, revoke sessions). | Agent |
+| 2026-12-04 | A1.4 reprise upload | Ajout endpoint PUT /documents/{id}/content/append (X-Upload-Offset, stockage local append) + statut upload expose uploadedBytes/expectedSizeBytes. DocumentIntegrationTest PASS. | Agent |

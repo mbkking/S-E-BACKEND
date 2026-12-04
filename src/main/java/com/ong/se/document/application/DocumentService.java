@@ -111,7 +111,9 @@ public class DocumentService {
     public com.ong.se.document.api.dto.UploadStatusView uploadStatus(AuthenticatedUser actor, UUID documentId) {
         Document d = requireDocument(actor, documentId);
         DocumentVersion v = latestVersion(d.getId());
-        return new com.ong.se.document.api.dto.UploadStatusView(d.getId(), v.getId(), v.getVersionNumber(), v.isFinalized(), v.getStorageKey() != null, d.getStatus().name(), v.getAntivirusStatus().name());
+        long uploaded = 0L;
+        if (v.getStorageKey() != null) { try { uploaded = storageService.size(v.getStorageKey()); } catch (Exception ignored) { } }
+        return new com.ong.se.document.api.dto.UploadStatusView(d.getId(), v.getId(), v.getVersionNumber(), v.isFinalized(), v.getStorageKey() != null, uploaded, v.getSizeBytes(), d.getStatus().name(), v.getAntivirusStatus().name());
     }
 
     @Transactional
@@ -129,7 +131,28 @@ public class DocumentService {
         d.setStatus(DocumentStatus.DRAFT);
         documentRepository.save(d);
         auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_UPLOAD_ABORTED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
-        return new com.ong.se.document.api.dto.UploadStatusView(d.getId(), v.getId(), v.getVersionNumber(), v.isFinalized(), v.getStorageKey() != null, d.getStatus().name(), v.getAntivirusStatus().name());
+        return new com.ong.se.document.api.dto.UploadStatusView(d.getId(), v.getId(), v.getVersionNumber(), v.isFinalized(), v.getStorageKey() != null, 0L, v.getSizeBytes(), d.getStatus().name(), v.getAntivirusStatus().name());
+    }
+
+    @Transactional
+    public com.ong.se.document.api.dto.UploadStatusView appendContent(AuthenticatedUser actor, UUID documentId, InputStream content, Long offset, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        DocumentVersion v = latestVersion(d.getId());
+        if (v.isFinalized()) throw new ApiException(ErrorCode.CONFLICT, "Version deja finalisee");
+        String key = v.getStorageKey();
+        if (key == null) {
+            key = "doc-" + d.getId() + "/v" + v.getVersionNumber() + "-" + UUID.randomUUID();
+            v.setStorageKey(key);
+        }
+        long current = 0L;
+        try { current = storageService.size(key); } catch (Exception ignored) { }
+        if (offset != null && offset != current) throw new ApiException(ErrorCode.CONFLICT, "Offset upload invalide");
+        long uploaded;
+        try { uploaded = storageService.append(key, content); }
+        catch (Exception e) { throw new ApiException(ErrorCode.INTERNAL_ERROR, "Echec stockage document"); }
+        versionRepository.save(v);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_CONTENT_APPENDED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return new com.ong.se.document.api.dto.UploadStatusView(d.getId(), v.getId(), v.getVersionNumber(), v.isFinalized(), true, uploaded, v.getSizeBytes(), d.getStatus().name(), v.getAntivirusStatus().name());
     }
 
     @Transactional

@@ -5,4 +5,6 @@ public interface ObjectStorageService {
     void store(String key, InputStream content, long size) throws Exception;
     InputStream load(String key) throws Exception;
     void delete(String key) throws Exception;
+    long append(String key, InputStream content) throws Exception;
+    long size(String key) throws Exception;
 }

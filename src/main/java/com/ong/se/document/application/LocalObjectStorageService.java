@@ -30,4 +30,22 @@ public class LocalObjectStorageService implements ObjectStorageService {
         if (!target.startsWith(root)) throw new IllegalArgumentException("storage key invalide");
         Files.deleteIfExists(target);
     }
+
+    @Override
+    public long append(String key, InputStream content) throws Exception {
+        Path target = root.resolve(key).normalize();
+        if (!target.startsWith(root)) throw new IllegalArgumentException("storage key invalide");
+        Files.createDirectories(target.getParent());
+        try (var out = Files.newOutputStream(target, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND)) {
+            content.transferTo(out);
+        }
+        return Files.size(target);
+    }
+
+    @Override
+    public long size(String key) throws Exception {
+        Path target = root.resolve(key).normalize();
+        if (!target.startsWith(root)) throw new IllegalArgumentException("storage key invalide");
+        return Files.exists(target) ? Files.size(target) : 0L;
+    }
 }

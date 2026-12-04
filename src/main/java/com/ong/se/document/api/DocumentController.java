@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -96,6 +97,14 @@ public class DocumentController {
     public ResponseEntity<Void> content(@PathVariable UUID documentId, @RequestBody byte[] body, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         service.uploadContent(principal, documentId, new java.io.ByteArrayInputStream(body), ClientInfo.ip(http), ClientInfo.userAgent(http));
         return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping(value = "/documents/{documentId}/content/append", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    @PreAuthorize("hasAuthority('document:create')")
+    @Operation(summary = "Reprendre upload document", description = "Ajoute un chunk au contenu non finalise (reprise locale). Header X-Upload-Offset optionnel. Droit: document:create.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Chunk ajoute"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Document non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Offset invalide ou version finalisee")})
+    public ResponseEntity<ApiResponse<com.ong.se.document.api.dto.UploadStatusView>> appendContent(@PathVariable UUID documentId, @RequestHeader(value = "X-Upload-Offset", required = false) Long offset, @RequestBody byte[] body, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.appendContent(principal, documentId, new java.io.ByteArrayInputStream(body), offset, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
 
     @PostMapping("/documents/{documentId}/finalize")
