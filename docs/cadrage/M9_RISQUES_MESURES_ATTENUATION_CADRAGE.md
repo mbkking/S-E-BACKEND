@@ -5,7 +5,7 @@
 - Module : M9 — Risques et mesures d’atténuation
 - Source : Catalogue API §10 p.32-33
 - Branche : `m9-risques-mesures-attenuation`
-- Statut : E0 cadrage (arbitrages à valider)
+- Statut : MVP testé sur branche (E0-E3)
 - Date : 2026-12-04
 
 ## Périmètre Catalogue (§10)

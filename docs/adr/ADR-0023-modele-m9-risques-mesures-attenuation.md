@@ -2,7 +2,7 @@
 # ADR-0023 — Modèle M9 risques et mesures d’atténuation
 
 ## Statut
-Proposé (2026-12-04) — en attente validation M9-V01..V06.
+Accepté (2026-12-04) — M9-V01..V06 validés, MVP implémenté/testé.
 
 ## Contexte
 Catalogue §10 définit registre risques, évaluations probabilité/impact, mesures d’atténuation, liens correctifs, close/reopen et heatmap.
