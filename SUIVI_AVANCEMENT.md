@@ -626,3 +626,6 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.7 partiel | Ajout endpoint POST /api/v1/auth/sessions/revoke-all (revocation sessions propres). MFA TOTP obligatoire ADMIN non implementable: module MFA/TOTP absent (P1) - a livrer avant enforcement. | Agent |
 | 2026-12-04 | A1.2 MVP | Partages projet lecture seule (V44 project_shares + API CRUD + scope guard accepte partage actif) testes compile/ProjectIntegrationTest PASS. | Agent |
 | 2026-12-04 | A2.6 MVP | Delegations approbation (V45 + API /api/v1/delegations mine/create/revoke, scope projet, audit). Compile OK. | Agent |
+| 2026-12-04 | A2.10 MVP | Budget light (V46 permissions budget:read/manage ADMIN+FIN + budget_lines CRUD projet). Compile OK. | Agent |
+| 2026-12-04 | A1.7 MVP | Workflow effacement/anonymisation (V47 erasure_requests + endpoints admin request/approve/execute, anonymisation beneficiaire/menage). Compile OK. | Agent |
+| 2026-12-04 | Tests migrations | Mise a jour tests Flyway/app a V47 apres migrations V43-V47. FlywayMigrationIntegrationTest+SeBackendApplicationTests PASS. | Agent |
