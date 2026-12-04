@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** M6 — Tableaux de bord et analyses (MVP testé, mergé sur main).
+**Lot courant :** M7 — Évaluations et recommandations (E0 cadrage).
 **Dernière mise à jour :** 2026-12-03
-**Statut global :** M0-M6 testés/mergés sur main.
+**Statut global :** M0-M6 testés/mergés sur main ; M7-E0 cadrage démarré.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -66,7 +66,8 @@
 | M6-E1 | Migrations/entités/repos/permissions M6 | `TESTÉ` | V26 `dashboard_export_jobs`, V27 permissions `dashboard:*`, entité/repo ; compile OK, Flyway appliqué en test. |
 | M6-E2 | API M6 dashboards/exports MVP | `TESTÉ` | Endpoints Catalogue §7 (portfolio/project/indicators/activities/beneficiaries/risks/geography/budget/trends/export/exports/{id}). Sources M7/M8/M9 en `NOT_AVAILABLE` MVP. `DashboardIntegrationTest` 1/1 PASS Docker. |
 | M6-E3 | Recette M6 | `LIVRÉ` | `docs/recette/M6_RECETTE_INVENTAIRE.md` ; résidus M7/M8/M9, exports PDF/XLSX, snapshots/perf, OpenAPI N-09, tests RBAC négatifs. |
-| M7-M10 | Modules métier restants | `HORS LOT` | M6 MVP livré/testé/mergé ; M7-M10 à cadrer avant implémentation. |
+| M7-E0 | Cadrage M7 évaluations et recommandations | `LIVRÉ` | Branche `m7-evaluations-recommandations` ; cadrage `docs/cadrage/M7_EVALUATIONS_RECOMMANDATIONS_CADRAGE.md` + ADR-0021 (M7-V01..V05 à valider). |
+| M8-M10 | Modules métier restants | `HORS LOT` | M7-E0 démarré ; M8-M10 à cadrer avant implémentation. |
 
 ---
 
