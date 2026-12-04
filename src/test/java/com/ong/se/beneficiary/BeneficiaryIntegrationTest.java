@@ -37,10 +37,11 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private String token;
+    private AuthTestSupport support;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
+        support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
         var admin = support.newUserWithRole("ADMIN");
         token = login(admin.getEmail());
     }
@@ -81,6 +82,22 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(get("/api/v1/beneficiaries/statistics/unique?projectId=" + projectId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.uniqueBeneficiaries").value(1));
+    }
+
+
+    @Test
+    void beneficiaryReadRequiresPermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/beneficiaries").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void beneficiaryStatsOutOfScopeReturnsNotFound() throws Exception {
+        String projectId = createProject("PRJ-M8-SCOPE");
+        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        mockMvc.perform(get("/api/v1/beneficiaries/statistics/unique?projectId=" + projectId).header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isNotFound());
     }
 
     private String createProject(String code) throws Exception {
