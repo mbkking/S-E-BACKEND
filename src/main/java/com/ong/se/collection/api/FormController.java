@@ -5,7 +5,10 @@ import java.net.URI; import java.util.*; import java.util.stream.Collectors;
 import org.springframework.data.domain.*; import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize; import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated; import org.springframework.web.bind.annotation.*;
-import com.ong.se.collection.api.dto.*; import com.ong.se.collection.application.FormService;
+import com.ong.se.collection.api.dto.*;
+import com.ong.se.collection.api.dto.ExpireFormRequest;
+import com.ong.se.collection.api.dto.FormLifecycleRequest;
+import com.ong.se.collection.api.dto.FormStatusView; import com.ong.se.collection.application.FormService;
 import com.ong.se.common.api.*; import com.ong.se.common.security.AuthenticatedUser; import com.ong.se.common.web.ClientInfo;
 import io.swagger.v3.oas.annotations.Operation; import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest; import jakarta.validation.Valid;
@@ -54,6 +57,18 @@ public class FormController {
 
  @GetMapping("/{formId}/offline-package") @PreAuthorize("hasAuthority('form:read')") @Operation(summary="Package offline formulaire")
  public ResponseEntity<ApiResponse<Map<String,Object>>> offlinePackage(@PathVariable UUID formId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.offlinePackage(principal, formId))); }
+
+ @PostMapping("/{formId}/archive") @PreAuthorize("hasAuthority('form:publish')") @Operation(summary="Archiver formulaire")
+ public ResponseEntity<ApiResponse<FormView>> archive(@PathVariable UUID formId, @RequestBody(required=false) FormLifecycleRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ return ResponseEntity.ok(responseFactory.ok(service.archive(principal, formId, request==null?null:request.reason(), ClientInfo.ip(http), ClientInfo.userAgent(http)))); }
+
+ @PostMapping("/{formId}/expire") @PreAuthorize("hasAuthority('form:publish')") @Operation(summary="Expirer formulaire")
+ public ResponseEntity<ApiResponse<FormView>> expire(@PathVariable UUID formId, @Valid @RequestBody ExpireFormRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ return ResponseEntity.ok(responseFactory.ok(service.expire(principal, formId, request.expiresAt(), request.reason(), ClientInfo.ip(http), ClientInfo.userAgent(http)))); }
+
+ @PostMapping("/{formId}/reactivate") @PreAuthorize("hasAuthority('form:publish')") @Operation(summary="Reactiver formulaire")
+ public ResponseEntity<ApiResponse<FormView>> reactivate(@PathVariable UUID formId, @RequestBody(required=false) FormLifecycleRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ return ResponseEntity.ok(responseFactory.ok(service.reactivate(principal, formId, request==null?null:request.reason(), ClientInfo.ip(http), ClientInfo.userAgent(http)))); }
+
+ @GetMapping("/{formId}/status") @PreAuthorize("hasAuthority('form:read')") @Operation(summary="Statut formulaire")
+ public ResponseEntity<ApiResponse<FormStatusView>> status(@PathVariable UUID formId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.status(principal, formId))); }
 
  private static String sortString(Pageable pageable){ return pageable.getSort().stream().map(o->o.getProperty()+","+o.getDirection().name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(",")); }
 }

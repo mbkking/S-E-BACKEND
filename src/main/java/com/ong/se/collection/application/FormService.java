@@ -158,8 +158,33 @@ public class FormService {
   if (f.getStatus()==FormStatus.ARCHIVED || f.getStatus()==FormStatus.EXPIRED) throw new ConflictException("Formulaire non modifiable dans cet état.");
  }
  private FormStatus parseStatus(String s){ try { return FormStatus.valueOf(s.trim().toUpperCase(Locale.ROOT)); } catch(Exception e){ throw new ValidationException("status","valeur invalide"); } }
+ @Transactional
+ public FormView archive(AuthenticatedUser actor, UUID formId, String reason, String ip, String ua) {
+  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  f.setStatus(FormStatus.ARCHIVED); f.setLifecycleReason(reason);
+  formRepository.save(f); audit("FORM_ARCHIVED", actor, f.getId(), ip, ua); return toView(f);
+ }
+ @Transactional
+ public FormView expire(AuthenticatedUser actor, UUID formId, Instant expiresAt, String reason, String ip, String ua) {
+  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  f.setExpiresAt(expiresAt); f.setLifecycleReason(reason);
+  if (expiresAt != null && !expiresAt.isAfter(Instant.now())) f.setStatus(FormStatus.EXPIRED);
+  formRepository.save(f); audit("FORM_EXPIRED", actor, f.getId(), ip, ua); return toView(f);
+ }
+ @Transactional
+ public FormView reactivate(AuthenticatedUser actor, UUID formId, String reason, String ip, String ua) {
+  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  f.setStatus(FormStatus.ACTIVE); f.setLifecycleReason(reason);
+  formRepository.save(f); audit("FORM_REACTIVATED", actor, f.getId(), ip, ua); return toView(f);
+ }
+ @Transactional(readOnly=true)
+ public com.ong.se.collection.api.dto.FormStatusView status(AuthenticatedUser actor, UUID formId) {
+  FormEntity f = require(formId); scopeGuard.requireProject(actor.userId(), f.getProject().getId());
+  Integer vn = f.getPublishedVersion()==null?null:f.getPublishedVersion().getVersionNumber();
+  return new com.ong.se.collection.api.dto.FormStatusView(f.getId(), f.getStatus().name(), vn, f.getExpiresAt(), f.getLifecycleReason());
+ }
  private FormListItem toListItem(FormEntity f){ Integer vn = f.getPublishedVersion()==null?null:f.getPublishedVersion().getVersionNumber(); return new FormListItem(f.getId(), f.getProject().getId(), f.getCode(), f.getTitle(), f.getStatus().name(), vn); }
- private FormView toView(FormEntity f){ Integer vn = f.getPublishedVersion()==null?null:f.getPublishedVersion().getVersionNumber(); return new FormView(f.getId(), f.getProject().getId(), f.getCode(), f.getTitle(), f.getDescription(), f.getStatus().name(), f.getDraftSchemaJson(), vn, f.getCreatedAt(), f.getUpdatedAt()); }
+ private FormView toView(FormEntity f){ Integer vn = f.getPublishedVersion()==null?null:f.getPublishedVersion().getVersionNumber(); return new FormView(f.getId(), f.getProject().getId(), f.getCode(), f.getTitle(), f.getDescription(), f.getStatus().name(), f.getDraftSchemaJson(), vn, f.getExpiresAt(), f.getLifecycleReason(), f.getCreatedAt(), f.getUpdatedAt()); }
  private FormVersionView toVersionView(FormVersionEntity v){ return new FormVersionView(v.getId(), v.getForm().getId(), v.getVersionNumber(), v.getSchemaJson(), v.getPublishedAt(), v.getPublishedBy()==null?null:v.getPublishedBy().getId()); }
  private void audit(AuthenticatedUser actor, String action, String entityType, String entityId, String ip, String ua){ auditService.record(AuditService.ACTOR_USER, actor.userId(), action, AuditService.OUTCOME_SUCCESS, null, entityType, entityId, null, null, ip, ua); }
  private Map<String,Object> parseSchema(String json){ if (json==null || json.isBlank()) return new LinkedHashMap<>(Map.of("questions", new ArrayList<>(), "rules", new ArrayList<>())); try { return objectMapper.readValue(json, new TypeReference<Map<String,Object>>(){}); } catch(Exception e){ throw new ValidationException("draftSchemaJson","JSON invalide"); } }
