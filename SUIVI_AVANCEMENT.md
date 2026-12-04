@@ -90,6 +90,7 @@
 | H2 | Durcissement transversal RBAC/scope (M8/M9) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403/404 `BeneficiaryIntegrationTest`/`RiskIntegrationTest` (13 tests PASS cumulés H1+H2). |
 | H3 | OpenAPI N-09 M10/M11 | `TESTÉ` | Branche `hardening-transversal` ; annotations Operation/ApiResponses/descriptions ajoutées sur contrôleurs M10/M11 ; compile OK. |
 | H4 | Risk-matrix M9 branchée sur settings M11 | `TESTÉ` | Branche `hardening-transversal` ; `RiskService` lit `organization_settings.risk-matrix` (fallback seuils MVP) ; compile OK + `RiskIntegrationTest`/`TransversalIntegrationTest` PASS. |
+| H5 | Tests négatifs RBAC M1/M3/M4/M6/M7 | `TESTÉ` | Branche `hardening-transversal` ; 403 sans permission ajoutés sur projets/indicateurs/formulaires/dashboards/évaluations ; tests ciblés PASS. |
 
 ---
 
@@ -585,3 +586,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | H2 | Durcissement transversal : tests négatifs RBAC/scope M8/M9 sur `hardening-transversal`. | Agent |
 | 2026-12-04 | H3 | Durcissement OpenAPI N-09 M10/M11 (annotations/responses) sur `hardening-transversal`. | Agent |
 | 2026-12-04 | H4 | Durcissement/residu M11: risk-matrix branchée au calcul sévérité M9 (fallback défaut) sur `hardening-transversal`. | Agent |
+| 2026-12-04 | H5 | Durcissement transversal : tests négatifs RBAC 403 M1/M3/M4/M6/M7 sur `hardening-transversal`. | Agent |
