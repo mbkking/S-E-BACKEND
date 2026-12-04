@@ -26,6 +26,14 @@ import com.ong.se.common.security.ScopeGuard;
 import com.ong.se.document.application.ObjectStorageService;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
+import com.ong.se.reference.domain.Commune;
+import com.ong.se.reference.domain.Department;
+import com.ong.se.reference.domain.Region;
+import com.ong.se.reference.domain.Village;
+import com.ong.se.reference.infrastructure.persistence.CommuneRepository;
+import com.ong.se.reference.infrastructure.persistence.DepartmentRepository;
+import com.ong.se.reference.infrastructure.persistence.RegionRepository;
+import com.ong.se.reference.infrastructure.persistence.VillageRepository;
 import com.ong.se.transversal.api.dto.ExportStatusView;
 import com.ong.se.transversal.api.dto.GenerateReportRequest;
 import com.ong.se.transversal.api.dto.ImportJobErrorsView;
@@ -198,17 +206,23 @@ public class TransversalService {
             rejected = Math.max(0, lines.length - 1);
             total = rejected;
         } else {
+            Map<String, Integer> idx = headerIndex(lines[0]);
             for (int i = 1; i < lines.length; i++) {
                 String line = lines[i].trim();
                 if (line.isEmpty()) continue;
                 total++;
-                if (line.split(",", -1).length < 2) { rejected++; errors.add(Map.of("line", i + 1, "status", "REJECTED", "reason", "Colonnes insuffisantes")); }
-                else { accepted++; }
+                String[] cols = line.split(",", -1);
+                try {
+                    boolean ok = processImportRow(importType, idx, cols);
+                    if (ok) accepted++; else { rejected++; errors.add(Map.of("line", i + 1, "status", "REJECTED", "reason", "Ligne invalide")); }
+                } catch (Exception e) {
+                    rejected++; errors.add(Map.of("line", i + 1, "status", "REJECTED", "reason", "Ligne invalide"));
+                }
             }
         }
         job.setTotalRows(total); job.setAcceptedRows(accepted); job.setRejectedRows(rejected); job.setWarningRows(warning);
         job.setErrors(writeJson(errors));
-        job.setStatus(rejected > 0 && accepted == 0 ? JobStatus.FAILED : JobStatus.SUCCESS);
+        job.setStatus(rejected > 0 && accepted == 0 ? JobStatus.FAILED : (rejected > 0 ? JobStatus.SUCCESS : JobStatus.SUCCESS));
         job.setCompletedAt(Instant.now());
         importRepository.save(job);
         auditService.record(AuditService.ACTOR_USER, actor.userId(), "IMPORT_CREATED", AuditService.OUTCOME_SUCCESS, null, "ImportJob", job.getId().toString(), ip, ua);
@@ -274,8 +288,77 @@ public class TransversalService {
             case "PROJECTS" -> (h.contains("code") && h.contains("name")) ? null : "Colonnes requises: code,name";
             case "BENEFICIARIES" -> (h.contains("name") || h.contains("fullname") || h.contains("nom")) ? null : "Colonnes requises: name/fullName";
             case "INDICATORS" -> (h.contains("code") || h.contains("name") || h.contains("indicator")) ? null : "Colonnes requises: code/name";
+            case "REGIONS" -> (h.contains("code") && h.contains("name")) ? null : "Colonnes requises: code,name";
+            case "DEPARTMENTS" -> (h.contains("code") && h.contains("name") && (h.contains("regioncode") || h.contains("region_id") || h.contains("regioncode"))) ? null : "Colonnes requises: regionCode,code,name";
+            case "COMMUNES" -> (h.contains("code") && h.contains("name") && (h.contains("departmentcode") || h.contains("department_id"))) ? null : "Colonnes requises: departmentCode,code,name";
+            case "VILLAGES" -> (h.contains("code") && h.contains("name") && (h.contains("communecode") || h.contains("commune_id"))) ? null : "Colonnes requises: communeCode,code,name";
             default -> null;
         };
+    }
+
+    private Map<String, Integer> headerIndex(String headerLine) {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        if (headerLine == null) return out;
+        String[] cols = headerLine.split(",", -1);
+        for (int i = 0; i < cols.length; i++) out.put(cols[i].trim().toLowerCase(), i);
+        return out;
+    }
+
+    private String col(Map<String, Integer> idx, String[] cols, String... names) {
+        for (String n : names) { Integer i = idx.get(n.toLowerCase()); if (i != null && i < cols.length) { String v = cols[i].trim(); if (!v.isEmpty()) return v; } }
+        return null;
+    }
+
+    private boolean processImportRow(String importType, Map<String, Integer> idx, String[] cols) {
+        String type = importType == null ? "" : importType.toUpperCase();
+        return switch (type) {
+            case "REGIONS" -> importRegion(idx, cols);
+            case "DEPARTMENTS" -> importDepartment(idx, cols);
+            case "COMMUNES" -> importCommune(idx, cols);
+            case "VILLAGES" -> importVillage(idx, cols);
+            default -> cols.length >= 2;
+        };
+    }
+
+    private boolean importRegion(Map<String, Integer> idx, String[] cols) {
+        String code = col(idx, cols, "code");
+        String name = col(idx, cols, "name");
+        if (code == null || name == null) return false;
+        Region r = regionRepository.findByCode(code).orElseGet(Region::new);
+        r.setCode(code); r.setName(name); regionRepository.save(r); return true;
+    }
+
+    private boolean importDepartment(Map<String, Integer> idx, String[] cols) {
+        String regionCode = col(idx, cols, "regioncode", "region_code");
+        String code = col(idx, cols, "code");
+        String name = col(idx, cols, "name");
+        if (regionCode == null || code == null || name == null) return false;
+        Region region = regionRepository.findByCode(regionCode).orElse(null);
+        if (region == null) return false;
+        Department d = departmentRepository.findByRegionIdAndCode(region.getId(), code).orElseGet(Department::new);
+        d.setRegion(region); d.setCode(code); d.setName(name); departmentRepository.save(d); return true;
+    }
+
+    private boolean importCommune(Map<String, Integer> idx, String[] cols) {
+        String depCode = col(idx, cols, "departmentcode", "department_code");
+        String code = col(idx, cols, "code");
+        String name = col(idx, cols, "name");
+        if (depCode == null || code == null || name == null) return false;
+        Department dep = departmentRepository.findByCode(depCode).orElse(null);
+        if (dep == null) return false;
+        Commune c = communeRepository.findByDepartmentIdAndCode(dep.getId(), code).orElseGet(Commune::new);
+        c.setDepartment(dep); c.setCode(code); c.setName(name); communeRepository.save(c); return true;
+    }
+
+    private boolean importVillage(Map<String, Integer> idx, String[] cols) {
+        String communeCode = col(idx, cols, "communecode", "commune_code");
+        String code = col(idx, cols, "code");
+        String name = col(idx, cols, "name");
+        if (communeCode == null || code == null || name == null) return false;
+        Commune commune = communeRepository.findByCode(communeCode).orElse(null);
+        if (commune == null) return false;
+        Village v = villageRepository.findByCommuneIdAndCode(commune.getId(), code).orElseGet(Village::new);
+        v.setCommune(commune); v.setCode(code); v.setName(name); villageRepository.save(v); return true;
     }
     private String writeJson(Object value) { try { return objectMapper.writeValueAsString(value); } catch (Exception e) { throw new ApiException(ErrorCode.INTERNAL_ERROR, "Erreur serialisation JSON"); } }
     private Object readJsonValue(String json) { try { return objectMapper.readValue(json == null || json.isBlank() ? "{}" : json, Object.class); } catch (Exception e) { return Map.of(); } }

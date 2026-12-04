@@ -22,4 +22,6 @@ public interface DepartmentRepository extends JpaRepository<Department, UUID> {
 	Page<Department> findByActive(boolean active, Pageable pageable);
 
 	Optional<Department> findByRegionIdAndCode(UUID regionId, String code);
+
+	Optional<Department> findByCode(String code);
 }

@@ -604,3 +604,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.3 | Activités cancel/complete, progress-method, poids, jalons (V40) ; compile OK, test Docker indisponible. | Agent |
 | 2026-12-04 | A2.8 | Scission ménage, transfert membre, lignage (V41) ; compile OK, test Docker indisponible. | Agent |
 | 2026-12-04 | A2.9 | CRUD éléments évaluation et recommandations transversales ; compile OK, test Docker indisponible. | Agent |
+| 2026-12-04 | A2.1b | Imports géographiques CSV MVP dans M11 (validation + upsert) ; compile OK. | Agent |

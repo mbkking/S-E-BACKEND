@@ -22,4 +22,6 @@ public interface CommuneRepository extends JpaRepository<Commune, UUID> {
 	Page<Commune> findByActive(boolean active, Pageable pageable);
 
 	Optional<Commune> findByDepartmentIdAndCode(UUID departmentId, String code);
+
+	Optional<Commune> findByCode(String code);
 }

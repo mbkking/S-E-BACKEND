@@ -22,4 +22,6 @@ public interface VillageRepository extends JpaRepository<Village, UUID> {
 	Page<Village> findByActive(boolean active, Pageable pageable);
 
 	Optional<Village> findByCommuneIdAndCode(UUID communeId, String code);
+
+	Optional<Village> findByCode(String code);
 }
