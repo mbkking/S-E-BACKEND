@@ -100,6 +100,11 @@
 | A2.8 | Scission ménage / transfert membre / lignage (A2.8) | `LIVRÉ` | V41 household_lineage ; endpoints split/transfer-member/lineage ; compile OK ; test d'intégration BeneficiaryIntegrationTest PASS. |
 | A2.9 | CRUD éléments d'évaluation + recommandations transversales (A2.9) | `LIVRÉ` | GET/PATCH/DELETE questions/methods/findings/evidence ; GET /recommendations transversal (projectId requis, scope) ; compile OK ; test d'intégration EvaluationIntegrationTest PASS. |
 | A1.5 | Planification des missions agent (A1.5) | `LIVRÉ` | V42 field_missions + CRUD minimal (liste projet, détail, création, MAJ, statut) ; RBAC `project:manage_structure/read` (HYPOTHÈSE) ; compile OK ; test d'intégration ExecutionIntegrationTest PASS. |
+| A1.1 | Mappings formule indicateur (annexe) | `PARTIEL` | Mapping/version/freeze/feed déjà livrés en M2 ; compléments contrat fin à valider sur CDC/PDF.
+| A1.3 | Parcours post-soumission/review/notifications | `PARTIEL` | Workflow soumission/validation/rejet M4 livré ; notifications réelles hors MVP (M11 prefs seulement).
+| A1.4 | Consultation pièces jointes/reprise upload | `PARTIEL` | M10 livré (métadonnées, download-url, finalize) ; reprise/abort/upload-status non implémentés.
+| A1.6 | Idempotence générale/offline | `PARTIEL` | Idempotence sync M4 (clientUuid) + import jobs M11 ; généralisation hors périmètre MVP.
+| A3-A5 | Priorité P2 / harmonisation / décisions | `CADRÉ (À VALIDER)` | `docs/cadrage/A3_A5_DECISIONS_A_VALIDER.md` ; smoke+postman MVP ajoutés (`docs/recette/*`) ; décisions métier/infra requises pour clôture définitive.
 
 ---
 
@@ -613,3 +618,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.1b tests | Endpoints imports géo exposés + test intégration TransversalIntegrationTest PASS. | Agent |
 | 2026-12-04 | A2.4 sync | Conflit soumission offline sur formulaire expiré (SyncService) ; compile + CollectionIntegrationTest PASS. | Agent |
 | 2026-12-04 | Baseline tests | Alignement tests invariants obsolètes (N-01/N-02) sur baseline V42/modules M1-M11 ; exécution suite complète en cours. | Agent |
+| 2026-12-04 | Cloture documentaire | Ajout smoke/postman/verify + cadrage A3-A5; statut annexes résiduelles qualifié (partiel/cadré à valider). | Agent |
