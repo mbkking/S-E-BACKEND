@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** M5 — Suivi de l'exécution et actions correctives (testé, mergé sur main).
+**Lot courant :** M6 — Tableaux de bord et analyses (E0 cadrage).
 **Dernière mise à jour :** 2026-12-03
-**Statut global :** M0-M4 mergés sur main ; M5 testé et mergé sur main.
+**Statut global :** M0-M5 testés/mergés sur main ; M6-E0 cadrage démarré.
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -62,7 +62,11 @@
 | M5-E2 | API M5 execution/progress/actions correctives | `TESTÉ` | Endpoints Catalogue §6 (execution, progress, validate, timeline, overdue, variance, corrective-actions CRUD/workflow). `ExecutionIntegrationTest` 1/1 PASS (Docker/Testcontainers). Correctifs: mapping JSONB `@JdbcTypeCode(SqlTypes.JSON)`, validation accepte DRAFT/SUBMITTED. |
 | M5-E3 | Recette/inventaire M5 + tests négatifs/RBAC | `TESTÉ` | `ExecutionIntegrationTest` 7/7 PASS (flux, RBAC progress/corrective, scope inter-org, validation 400, version corrective). Version corrective `POST /progress/{id}/corrective` ajoutée. Overdue optimisé par projets accessibles. OpenAPI M5 annotée (réponses + schémas DTO clés). Postman M5 commité. Recette `docs/recette/M5_RECETTE_INVENTAIRE.md`. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
-| M6-M10 | Modules métier restants | `HORS LOT` | M5 livré/testé/mergé ; M6-M10 à cadrer avant implémentation. |
+| M6-E0 | Cadrage M6 tableaux de bord et analyses | `TESTÉ` | Branche `m6-tableaux-de-bord-analyses` ; cadrage + ADR-0020 (M6-V01..V05 validés). |
+| M6-E1 | Migrations/entités/repos/permissions M6 | `TESTÉ` | V26 `dashboard_export_jobs`, V27 permissions `dashboard:*`, entité/repo ; compile OK, Flyway appliqué en test. |
+| M6-E2 | API M6 dashboards/exports MVP | `TESTÉ` | Endpoints Catalogue §7 (portfolio/project/indicators/activities/beneficiaries/risks/geography/budget/trends/export/exports/{id}). Sources M7/M8/M9 en `NOT_AVAILABLE` MVP. `DashboardIntegrationTest` 1/1 PASS Docker. |
+| M6-E3 | Recette M6 | `LIVRÉ` | `docs/recette/M6_RECETTE_INVENTAIRE.md` ; résidus M7/M8/M9, exports PDF/XLSX, snapshots/perf, OpenAPI N-09, tests RBAC négatifs. |
+| M7-M10 | Modules métier restants | `HORS LOT` | M6-E0 démarré ; M7-M10 à cadrer avant implémentation. |
 
 ---
 

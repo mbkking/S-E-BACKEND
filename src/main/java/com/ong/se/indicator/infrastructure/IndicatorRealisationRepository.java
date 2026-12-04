@@ -6,5 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.ong.se.indicator.domain.IndicatorRealisation; import com.ong.se.indicator.domain.IndicatorRealisationStatus;
 public interface IndicatorRealisationRepository extends JpaRepository<IndicatorRealisation, UUID> {
  Page<IndicatorRealisation> findByIndicatorId(UUID indicatorId, Pageable pageable);
+    java.util.List<IndicatorRealisation> findByIndicatorId(UUID indicatorId);
  List<IndicatorRealisation> findByIndicatorIdAndStatus(UUID indicatorId, IndicatorRealisationStatus status);
 }

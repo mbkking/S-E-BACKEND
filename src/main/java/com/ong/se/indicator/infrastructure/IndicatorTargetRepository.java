@@ -5,4 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.ong.se.indicator.domain.IndicatorTarget;
 public interface IndicatorTargetRepository extends JpaRepository<IndicatorTarget, UUID> {
  List<IndicatorTarget> findByIndicatorIdOrderByPeriodStartAsc(UUID indicatorId);
+    List<IndicatorTarget> findByIndicatorId(UUID indicatorId);
 }
