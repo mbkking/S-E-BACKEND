@@ -4,4 +4,5 @@ import java.io.InputStream;
 public interface ObjectStorageService {
     void store(String key, InputStream content, long size) throws Exception;
     InputStream load(String key) throws Exception;
+    void delete(String key) throws Exception;
 }

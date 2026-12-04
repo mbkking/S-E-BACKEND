@@ -23,4 +23,11 @@ public class LocalObjectStorageService implements ObjectStorageService {
         if (!target.startsWith(root)) throw new IllegalArgumentException("storage key invalide");
         return Files.newInputStream(target);
     }
+
+    @Override
+    public void delete(String key) throws Exception {
+        Path target = root.resolve(key).normalize();
+        if (!target.startsWith(root)) throw new IllegalArgumentException("storage key invalide");
+        Files.deleteIfExists(target);
+    }
 }

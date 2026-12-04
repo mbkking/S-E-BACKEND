@@ -106,6 +106,22 @@ public class DocumentController {
         return ResponseEntity.ok(responseFactory.ok(service.finalize(principal, documentId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
 
+    @GetMapping("/documents/{documentId}/upload-status")
+    @PreAuthorize("hasAuthority('document:read')")
+    @Operation(summary = "Statut upload document", description = "Retourne le statut d upload de la version courante. Droit: document:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Statut upload"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
+    public ResponseEntity<ApiResponse<com.ong.se.document.api.dto.UploadStatusView>> uploadStatus(@PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.uploadStatus(principal, documentId)));
+    }
+
+    @PostMapping("/documents/{documentId}/upload-abort")
+    @PreAuthorize("hasAuthority('document:create')")
+    @Operation(summary = "Abandonner upload document", description = "Annule un upload non finalise et purge le contenu stocke. Droit: document:create.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Upload annule"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Version deja finalisee")})
+    public ResponseEntity<ApiResponse<com.ong.se.document.api.dto.UploadStatusView>> abortUpload(@PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.abortUpload(principal, documentId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
     @GetMapping("/documents/{documentId}")
     @PreAuthorize("hasAuthority('document:read')")
     @Operation(summary = "Obtenir document", description = "Retourne les metadonnees document. Hors perimetre/confidentialite non autorisee: 403/404 selon controle. Droit: document:read.")

@@ -107,6 +107,31 @@ public class DocumentService {
         auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_CONTENT_UPLOADED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
     }
 
+    @Transactional(readOnly = true)
+    public com.ong.se.document.api.dto.UploadStatusView uploadStatus(AuthenticatedUser actor, UUID documentId) {
+        Document d = requireDocument(actor, documentId);
+        DocumentVersion v = latestVersion(d.getId());
+        return new com.ong.se.document.api.dto.UploadStatusView(d.getId(), v.getId(), v.getVersionNumber(), v.isFinalized(), v.getStorageKey() != null, d.getStatus().name(), v.getAntivirusStatus().name());
+    }
+
+    @Transactional
+    public com.ong.se.document.api.dto.UploadStatusView abortUpload(AuthenticatedUser actor, UUID documentId, String ip, String ua) {
+        Document d = requireDocument(actor, documentId);
+        DocumentVersion v = latestVersion(d.getId());
+        if (v.isFinalized()) throw new ApiException(ErrorCode.CONFLICT, "Version deja finalisee");
+        if (v.getStorageKey() != null) {
+            try { storageService.delete(v.getStorageKey()); } catch (Exception ignored) { }
+            v.setStorageKey(null);
+        }
+        v.setSha256(null);
+        v.setUploadSessionId(null);
+        versionRepository.save(v);
+        d.setStatus(DocumentStatus.DRAFT);
+        documentRepository.save(d);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "DOCUMENT_UPLOAD_ABORTED", AuditService.OUTCOME_SUCCESS, null, "Document", d.getId().toString(), ip, ua);
+        return new com.ong.se.document.api.dto.UploadStatusView(d.getId(), v.getId(), v.getVersionNumber(), v.isFinalized(), v.getStorageKey() != null, d.getStatus().name(), v.getAntivirusStatus().name());
+    }
+
     @Transactional
     public DocumentView finalize(AuthenticatedUser actor, UUID documentId, FinalizeRequest req, String ip, String ua) {
         Document d = requireDocument(actor, documentId);
