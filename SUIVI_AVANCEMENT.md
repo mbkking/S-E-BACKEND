@@ -625,3 +625,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.5 MVP | Workflow rapports DRAFT/IN_REVIEW/APPROVED/PUBLISHED (submit/approve/reject/publish) + V43 + TransversalIntegrationTest PASS. | Agent |
 | 2026-12-04 | A2.7 partiel | Ajout endpoint POST /api/v1/auth/sessions/revoke-all (revocation sessions propres). MFA TOTP obligatoire ADMIN non implementable: module MFA/TOTP absent (P1) - a livrer avant enforcement. | Agent |
 | 2026-12-04 | A1.2 MVP | Partages projet lecture seule (V44 project_shares + API CRUD + scope guard accepte partage actif) testes compile/ProjectIntegrationTest PASS. | Agent |
+| 2026-12-04 | A2.6 MVP | Delegations approbation (V45 + API /api/v1/delegations mine/create/revoke, scope projet, audit). Compile OK. | Agent |
