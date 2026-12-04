@@ -86,7 +86,7 @@
 | M11-E1 | Migrations/entités/repos/permissions M11 | `TESTÉ` | V36/V37, entités/repos settings/preferences/reports/imports, permissions M11 ; compile OK ; mergé sur main. |
 | M11-E2 | API M11 services transversaux MVP | `TESTÉ` | Endpoints Catalogue §12 MVP ; compatibilité stub M4 import status retiré ; compile OK ; mergé sur main. |
 | M11-E3 | Tests/recette M11 | `TESTÉ` | `TransversalIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M11_RECETTE_INVENTAIRE.md` ; mergé sur main. |
-| H1 | Durcissement transversal RBAC/scope (M10/M11) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403 ajoutés `DocumentIntegrationTest`/`TransversalIntegrationTest` (4 tests PASS). |
+| H1 | Durcissement transversal RBAC/scope/confidentialité (M10/M11) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403/404/confidentialité `DocumentIntegrationTest`/`TransversalIntegrationTest` (7 tests PASS). |
 
 ---
 
@@ -578,3 +578,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | M11 | M11 services transversaux MVP sur `m11-services-transversaux` : V36/V37, settings/risk-matrix, preferences notifications, reports/imports/exports status, compat M4 import stub, `TransversalIntegrationTest` 1/1 PASS Docker/Testcontainers, recette/ADR-0025 acceptés. | Agent |
 | 2026-12-04 | M11 | Merge `m11-services-transversaux` -> `main` (M11-E0..E3). | Agent |
 | 2026-12-04 | H1 | Durcissement transversal : tests négatifs RBAC 403 M10/M11 (`DocumentIntegrationTest`, `TransversalIntegrationTest`) sur `hardening-transversal`. | Agent |
+| 2026-12-04 | H1 | Durcissement transversal : ajout tests négatifs scope 404 et confidentialité 403 (M10/M11) sur `hardening-transversal`. | Agent |

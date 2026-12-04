@@ -100,6 +100,25 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void reportOutOfScopeReturnsNotFound() throws Exception {
+        String projectId = createProject("PRJ-M11-SCOPE");
+        String report = mockMvc.perform(post("/api/v1/reports/generate").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"PROJECT\",\"projectId\":\"" + projectId + "\",\"format\":\"JSON\",\"filters\":{}}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String reportId = com.jayway.jsonpath.JsonPath.parse(report).read("$.data.id", String.class);
+        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        mockMvc.perform(get("/api/v1/reports/" + reportId).header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isNotFound());
+    }
+
+    private String createProject(String code) throws Exception {
+        String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M11\",\"budget\":100,\"currency\":\"XOF\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";
+        String created = mockMvc.perform(post("/api/v1/projects").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.parse(created).read("$.data.id", String.class);
+    }
+
     private String login(String email) throws Exception {
         String body = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))

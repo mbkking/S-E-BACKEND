@@ -111,6 +111,29 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void documentOutOfScopeReturnsNotFound() throws Exception {
+        String projectId = createProject("PRJ-M10-SCOPE");
+        String createBody = "{\"projectId\":\"" + projectId + "\",\"title\":\"Doc scope\",\"category\":\"PV\",\"confidentiality\":\"PROJECT\",\"fileName\":\"scope.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":4}";
+        String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(createBody)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String documentId = com.jayway.jsonpath.JsonPath.parse(created).read("$.data.id", String.class);
+        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void confidentialDocumentRequiresSensitivePermission() throws Exception {
+        String createBody = "{\"title\":\"Doc conf\",\"category\":\"PV\",\"confidentiality\":\"CONFIDENTIAL\",\"fileName\":\"conf.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":4}";
+        String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(createBody)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String documentId = com.jayway.jsonpath.JsonPath.parse(created).read("$.data.id", String.class);
+        String agentToken = login(support.newUserWithRole("AGENT").getEmail());
+        mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isForbidden());
+    }
+
     private String createProject(String code) throws Exception {
         String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M10\",\"budget\":100,\"currency\":\"XOF\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";
         String created = mockMvc.perform(post("/api/v1/projects").header("Authorization", "Bearer " + token)
