@@ -168,6 +168,28 @@ public class BeneficiaryController {
         return ResponseEntity.ok(responseFactory.ok(service.householdHistory(principal, householdId)));
     }
 
+    @PostMapping("/households/{householdId}/split")
+    @PreAuthorize("hasAuthority('household:member_manage')")
+    @Operation(summary = "Scinder un menage")
+    public ResponseEntity<ApiResponse<SplitHouseholdResult>> splitHousehold(@PathVariable UUID householdId, @Valid @RequestBody SplitHouseholdRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        SplitHouseholdResult result = service.splitHousehold(principal, householdId, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
+        return ResponseEntity.created(URI.create("/api/v1/households/" + result.targetHousehold().id())).body(responseFactory.ok(result));
+    }
+
+    @PostMapping("/households/{householdId}/transfer-member")
+    @PreAuthorize("hasAuthority('household:member_manage')")
+    @Operation(summary = "Transferer un membre vers un autre menage")
+    public ResponseEntity<ApiResponse<HouseholdMemberView>> transferMember(@PathVariable UUID householdId, @Valid @RequestBody TransferMemberRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.transferMember(principal, householdId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @GetMapping("/households/{householdId}/lineage")
+    @PreAuthorize("hasAuthority('household:read')")
+    @Operation(summary = "Consulter le lignage du menage")
+    public ResponseEntity<ApiResponse<List<HouseholdLineageView>>> householdLineage(@PathVariable UUID householdId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.householdLineage(principal, householdId)));
+    }
+
     @PostMapping("/beneficiaries/{beneficiaryId}/projects")
     @PreAuthorize("hasAuthority('beneficiary:update')")
     @Operation(summary = "Inscrire beneficiaire a projet")

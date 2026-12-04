@@ -42,6 +42,12 @@ import com.ong.se.beneficiary.infrastructure.BeneficiaryProjectRepository;
 import com.ong.se.beneficiary.infrastructure.BeneficiaryRepository;
 import com.ong.se.beneficiary.infrastructure.DuplicateCaseRepository;
 import com.ong.se.beneficiary.infrastructure.HouseholdMemberRepository;
+import com.ong.se.beneficiary.domain.HouseholdLineage;
+import com.ong.se.beneficiary.infrastructure.HouseholdLineageRepository;
+import com.ong.se.beneficiary.api.dto.HouseholdLineageView;
+import com.ong.se.beneficiary.api.dto.SplitHouseholdRequest;
+import com.ong.se.beneficiary.api.dto.SplitHouseholdResult;
+import com.ong.se.beneficiary.api.dto.TransferMemberRequest;
 import com.ong.se.beneficiary.infrastructure.HouseholdRepository;
 import com.ong.se.beneficiary.infrastructure.InterventionRepository;
 import com.ong.se.common.error.ApiException;
@@ -65,6 +71,7 @@ public class BeneficiaryService {
     private final BeneficiaryRepository beneficiaryRepository;
     private final HouseholdRepository householdRepository;
     private final HouseholdMemberRepository memberRepository;
+    private final HouseholdLineageRepository lineageRepository;
     private final BeneficiaryProjectRepository beneficiaryProjectRepository;
     private final InterventionRepository interventionRepository;
     private final DuplicateCaseRepository duplicateCaseRepository;
@@ -76,10 +83,11 @@ public class BeneficiaryService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
-    public BeneficiaryService(BeneficiaryRepository beneficiaryRepository, HouseholdRepository householdRepository, HouseholdMemberRepository memberRepository, BeneficiaryProjectRepository beneficiaryProjectRepository, InterventionRepository interventionRepository, DuplicateCaseRepository duplicateCaseRepository, ProjectRefRepository projectRepository, ProjectActivityRepository activityRepository, VillageRepository villageRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper) {
+    public BeneficiaryService(BeneficiaryRepository beneficiaryRepository, HouseholdRepository householdRepository, HouseholdMemberRepository memberRepository, HouseholdLineageRepository lineageRepository, BeneficiaryProjectRepository beneficiaryProjectRepository, InterventionRepository interventionRepository, DuplicateCaseRepository duplicateCaseRepository, ProjectRefRepository projectRepository, ProjectActivityRepository activityRepository, VillageRepository villageRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper) {
         this.beneficiaryRepository = beneficiaryRepository;
         this.householdRepository = householdRepository;
         this.memberRepository = memberRepository;
+        this.lineageRepository = lineageRepository;
         this.beneficiaryProjectRepository = beneficiaryProjectRepository;
         this.interventionRepository = interventionRepository;
         this.duplicateCaseRepository = duplicateCaseRepository;
@@ -346,6 +354,73 @@ public class BeneficiaryService {
     }
     private HouseholdView toHouseholdView(Household h) {
         return new HouseholdView(h.getId(), h.getHouseholdCode(), h.getHeadName(), h.getVillage() == null ? null : h.getVillage().getId(), h.getCreatedAt());
+    }
+
+    @Transactional
+    public SplitHouseholdResult splitHousehold(AuthenticatedUser actor, UUID householdId, SplitHouseholdRequest req, String ip, String ua) {
+        Household source = householdRepository.findById(householdId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        var user = userRepository.findById(actor.userId()).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        Household target = new Household(source.getOrganization() == null ? user.getOrganization() : source.getOrganization());
+        target.setHouseholdCode(req.newHouseholdCode());
+        target.setHeadName(req.newHeadName());
+        if (req.newVillageId() != null) target.setVillage(villageRepository.findById(req.newVillageId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
+        else target.setVillage(source.getVillage());
+        householdRepository.save(target);
+        List<HouseholdMemberView> moved = new java.util.ArrayList<>();
+        for (UUID memberId : req.memberIds()) {
+            HouseholdMember m = memberRepository.findById(memberId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+            if (!m.getHousehold().getId().equals(source.getId())) throw new ValidationException("memberIds", "membre hors ménage source");
+            m.setActive(false);
+            m.setEndDate(java.time.LocalDate.now());
+            memberRepository.save(m);
+            HouseholdMember nm = new HouseholdMember(target, m.getBeneficiary());
+            nm.setRelationship(m.getRelationship());
+            nm.setStartDate(java.time.LocalDate.now());
+            memberRepository.save(nm);
+            HouseholdLineage lineage = new HouseholdLineage(source, target, "SPLIT");
+            lineage.setMemberId(nm.getId());
+            lineage.setBeneficiaryId(m.getBeneficiary().getId());
+            lineage.setReason(req.reason());
+            lineage.setCreatedBy(actor.userId());
+            lineageRepository.save(lineage);
+            moved.add(toMemberView(nm));
+        }
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "HOUSEHOLD_SPLIT", AuditService.OUTCOME_SUCCESS, null, "Household", source.getId().toString(), ip, ua);
+        return new SplitHouseholdResult(toHouseholdView(source), toHouseholdView(target), moved);
+    }
+
+    @Transactional
+    public HouseholdMemberView transferMember(AuthenticatedUser actor, UUID householdId, TransferMemberRequest req, String ip, String ua) {
+        Household source = householdRepository.findById(householdId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        Household target = householdRepository.findById(req.targetHouseholdId()).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        HouseholdMember m = memberRepository.findById(req.memberId()).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        if (!m.getHousehold().getId().equals(source.getId())) throw new NotFoundException(NOT_FOUND);
+        m.setActive(false);
+        m.setEndDate(java.time.LocalDate.now());
+        memberRepository.save(m);
+        HouseholdMember nm = new HouseholdMember(target, m.getBeneficiary());
+        nm.setRelationship(req.relationship() != null ? req.relationship() : m.getRelationship());
+        nm.setStartDate(java.time.LocalDate.now());
+        memberRepository.save(nm);
+        HouseholdLineage lineage = new HouseholdLineage(source, target, "TRANSFER");
+        lineage.setMemberId(nm.getId());
+        lineage.setBeneficiaryId(m.getBeneficiary().getId());
+        lineage.setReason(req.reason());
+        lineage.setCreatedBy(actor.userId());
+        lineageRepository.save(lineage);
+        auditService.record(AuditService.ACTOR_USER, actor.userId(), "HOUSEHOLD_MEMBER_TRANSFERRED", AuditService.OUTCOME_SUCCESS, null, "HouseholdMember", nm.getId().toString(), ip, ua);
+        return toMemberView(nm);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HouseholdLineageView> householdLineage(AuthenticatedUser actor, UUID householdId) {
+        householdRepository.findById(householdId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        return lineageRepository.findBySourceHouseholdIdOrTargetHouseholdIdOrderByCreatedAtDesc(householdId, householdId)
+                .stream().map(this::toLineageView).toList();
+    }
+
+    private HouseholdLineageView toLineageView(HouseholdLineage l) {
+        return new HouseholdLineageView(l.getId(), l.getSourceHousehold().getId(), l.getTargetHousehold().getId(), l.getMemberId(), l.getBeneficiaryId(), l.getEventType(), l.getReason(), l.getCreatedBy(), l.getCreatedAt());
     }
     private HouseholdMemberView toMemberView(HouseholdMember m) {
         return new HouseholdMemberView(m.getId(), m.getHousehold().getId(), m.getBeneficiary().getId(), m.getRelationship(), m.getStartDate(), m.getEndDate(), m.isActive());

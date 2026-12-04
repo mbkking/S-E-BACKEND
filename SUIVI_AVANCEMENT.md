@@ -97,6 +97,7 @@
 | A2.2 | Partenaires liés aux projets | `LIVRÉ` | V38 partners/project_partners + endpoints CRUD partenaires et liens projet (GET/PUT/POST/DELETE) ; compile OK ; test non exécuté (Docker indisponible). |
 | A2.4 | Cycle de vie formulaires (archive/expire/reactivate/status) | `LIVRÉ` | V39 `expires_at/lifecycle_reason`, endpoints A2.4 ajoutés ; compile OK ; règle conflit offline expiration non implémentée complètement. |
 | A2.3 | Activités : cancel/complete, progress-method, poids, jalons (A2.3) | `LIVRÉ` | V40 milestones/progress_method/weight/cancel fields ; endpoints complete/cancel/progress-method + milestones CRUD/complete ; compile OK ; test intégration non exécuté (Docker indisponible). |
+| A2.8 | Scission ménage / transfert membre / lignage (A2.8) | `LIVRÉ` | V41 household_lineage ; endpoints split/transfer-member/lineage ; compile OK ; test intégration non exécuté (Docker indisponible). |
 
 ---
 
@@ -600,3 +601,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.2 | Partenaires et liens projet-partenaire (A2.2) ; compile OK, test Docker indisponible. | Agent |
 | 2026-12-04 | A2.4 | Cycle de vie formulaires archive/expire/reactivate/status (V39) ; compile OK. | Agent |
 | 2026-12-04 | A2.3 | Activités cancel/complete, progress-method, poids, jalons (V40) ; compile OK, test Docker indisponible. | Agent |
+| 2026-12-04 | A2.8 | Scission ménage, transfert membre, lignage (V41) ; compile OK, test Docker indisponible. | Agent |
