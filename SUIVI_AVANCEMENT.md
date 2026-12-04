@@ -62,7 +62,8 @@
 | M5-E2 | API M5 execution/progress/actions correctives | `TESTÉ` | Endpoints Catalogue §6 (execution, progress, validate, timeline, overdue, variance, corrective-actions CRUD/workflow). `ExecutionIntegrationTest` 1/1 PASS (Docker/Testcontainers). Correctifs: mapping JSONB `@JdbcTypeCode(SqlTypes.JSON)`, validation accepte DRAFT/SUBMITTED. |
 | M5-E3 | Recette/inventaire M5 + tests négatifs/RBAC | `TESTÉ` | `ExecutionIntegrationTest` 7/7 PASS (flux, RBAC progress/corrective, scope inter-org, validation 400, version corrective). Version corrective `POST /progress/{id}/corrective` ajoutée. Overdue optimisé par projets accessibles. OpenAPI M5 annotée (réponses + schémas DTO clés). Postman M5 commité. Recette `docs/recette/M5_RECETTE_INVENTAIRE.md`. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
-| M6-E0 | Cadrage M6 tableaux de bord et analyses | `LIVRÉ` | Branche `m6-tableaux-de-bord-analyses` ; cadrage `docs/cadrage/M6_TABLEAUX_DE_BORD_ANALYSES_CADRAGE.md` + ADR-0020 (M6-V01..V05 à valider). |
+| M6-E0 | Cadrage M6 tableaux de bord et analyses | `TESTÉ` | Branche `m6-tableaux-de-bord-analyses` ; cadrage + ADR-0020 (M6-V01..V05 validés par utilisateur). |
+| M6-E1 | Migrations/entités/repos/permissions M6 | `LIVRÉ` | V26 `dashboard_export_jobs`, V27 permissions `dashboard:*`, entité `DashboardExportJob`, repo ; compile OK. |
 | M7-M10 | Modules métier restants | `HORS LOT` | M6-E0 démarré ; M7-M10 à cadrer avant implémentation. |
 
 ---
