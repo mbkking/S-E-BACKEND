@@ -2417,6 +2417,618 @@
           }
         }
       ]
+    },
+    {
+      "name": "M6 - Dashboards",
+      "item": [
+        {
+          "name": "Portfolio dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dashboards/portfolio"
+          }
+        },
+        {
+          "name": "Project dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/dashboard"
+          }
+        },
+        {
+          "name": "Project analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/analytics"
+          }
+        },
+        {
+          "name": "Export dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/dashboard/exports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"JSON\",\n  \"filters\": {}\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M7 - Évaluations et recommandations",
+      "item": [
+        {
+          "name": "Lister évaluations projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/evaluations"
+          }
+        },
+        {
+          "name": "Créer évaluation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/evaluations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"INTERMEDIAIRE\",\n  \"title\": \"Eval MVP\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Recommandations transversales",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/recommendations?projectId={{projectId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M8 - Bénéficiaires, ménages et présences",
+      "item": [
+        {
+          "name": "Lister bénéficiaires",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/beneficiaries"
+          }
+        },
+        {
+          "name": "Lister ménages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/households"
+          }
+        },
+        {
+          "name": "Créer présence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/activities/{{activityId}}/attendances",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"beneficiaryId\": \"{{beneficiaryId}}\",\n  \"status\": \"PRESENT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Lignage ménage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/households/{{householdId}}/lineage"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M9 - Plaintes et feedback",
+      "item": [
+        {
+          "name": "Lister plaintes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/complaints?projectId={{projectId}}"
+          }
+        },
+        {
+          "name": "Créer feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/feedbacks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"channel\": \"WEB\",\n  \"message\": \"Test\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M10 - Documents",
+      "item": [
+        {
+          "name": "Lister documents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents"
+          }
+        },
+        {
+          "name": "Init upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/upload-init?documentId={{documentId}}"
+          }
+        },
+        {
+          "name": "Upload status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/upload-status"
+          }
+        },
+        {
+          "name": "Append chunk",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/content/append"
+          }
+        },
+        {
+          "name": "Abort upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/upload-abort"
+          }
+        },
+        {
+          "name": "Download URL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/download-url"
+          }
+        }
+      ]
+    },
+    {
+      "name": "M11 - Services transversaux",
+      "item": [
+        {
+          "name": "Lister rapports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reports"
+          }
+        },
+        {
+          "name": "Générer rapport",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reports/generate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PORTFOLIO\",\n  \"format\": \"JSON\",\n  \"filters\": {}\n}"
+            }
+          }
+        },
+        {
+          "name": "Soumettre rapport",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reports/{{reportId}}/submit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"soumission\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Approuver rapport",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reports/{{reportId}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"ok\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Publier rapport",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reports/{{reportId}}/publish"
+          }
+        },
+        {
+          "name": "Imports régions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/imports/regions"
+          }
+        },
+        {
+          "name": "Préférences notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications/preferences"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Annexes MVP - Sécurité/Admin",
+      "item": [
+        {
+          "name": "MFA status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/mfa/status"
+          }
+        },
+        {
+          "name": "MFA enroll",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/mfa/enroll"
+          }
+        },
+        {
+          "name": "MFA verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/mfa/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"000000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessions revoke all",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/sessions/revoke-all"
+          }
+        },
+        {
+          "name": "Créer partage projet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/shares",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Lister partages projet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/shares"
+          }
+        },
+        {
+          "name": "Créer délégation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/delegations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delegateUserId\": \"{{userId}}\",\n  \"projectId\": \"{{projectId}}\",\n  \"moduleCode\": \"REPORT\",\n  \"startsAt\": \"2026-12-04T00:00:00Z\",\n  \"endsAt\": \"2026-12-31T00:00:00Z\",\n  \"reason\": \"absence\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Mes délégations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/delegations/mine"
+          }
+        },
+        {
+          "name": "Créer demande effacement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/privacy/erasure-requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectType\": \"BENEFICIARY\",\n  \"subjectId\": \"{{beneficiaryId}}\",\n  \"reason\": \"RGPD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Créer ligne budget",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/budget-lines",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"B1\",\n  \"label\": \"Budget\",\n  \"plannedAmount\": 1000,\n  \"currency\": \"XOF\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Lister budget",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/budget-lines"
+          }
+        }
+      ]
     }
   ],
   "event": [],
