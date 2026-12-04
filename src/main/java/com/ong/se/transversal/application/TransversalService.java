@@ -191,12 +191,20 @@ public class TransversalService {
         List<Map<String, Object>> errors = new ArrayList<>();
         int total = 0; int accepted = 0; int rejected = 0; int warning = 0;
         String[] lines = csvContent == null ? new String[0] : csvContent.split("\\R");
-        for (int i = 1; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty()) continue;
-            total++;
-            if (line.split(",", -1).length < 2) { rejected++; errors.add(Map.of("line", i + 1, "status", "REJECTED", "reason", "Colonnes insuffisantes")); }
-            else { accepted++; }
+        String header = lines.length > 0 ? lines[0].toLowerCase() : "";
+        String headerError = validateImportHeader(importType, header);
+        if (headerError != null) {
+            errors.add(Map.of("line", 1, "status", "REJECTED", "reason", headerError));
+            rejected = Math.max(0, lines.length - 1);
+            total = rejected;
+        } else {
+            for (int i = 1; i < lines.length; i++) {
+                String line = lines[i].trim();
+                if (line.isEmpty()) continue;
+                total++;
+                if (line.split(",", -1).length < 2) { rejected++; errors.add(Map.of("line", i + 1, "status", "REJECTED", "reason", "Colonnes insuffisantes")); }
+                else { accepted++; }
+            }
         }
         job.setTotalRows(total); job.setAcceptedRows(accepted); job.setRejectedRows(rejected); job.setWarningRows(warning);
         job.setErrors(writeJson(errors));
@@ -259,6 +267,16 @@ public class TransversalService {
         return writeJson(payload);
     }
     private static String csv(String v) { return v == null ? "" : v.replace(",", " "); }
+    private static String validateImportHeader(String importType, String header) {
+        if (header == null || header.isBlank()) return "En-tete CSV manquant";
+        String h = header.toLowerCase();
+        return switch (importType == null ? "" : importType.toUpperCase()) {
+            case "PROJECTS" -> (h.contains("code") && h.contains("name")) ? null : "Colonnes requises: code,name";
+            case "BENEFICIARIES" -> (h.contains("name") || h.contains("fullname") || h.contains("nom")) ? null : "Colonnes requises: name/fullName";
+            case "INDICATORS" -> (h.contains("code") || h.contains("name") || h.contains("indicator")) ? null : "Colonnes requises: code/name";
+            default -> null;
+        };
+    }
     private String writeJson(Object value) { try { return objectMapper.writeValueAsString(value); } catch (Exception e) { throw new ApiException(ErrorCode.INTERNAL_ERROR, "Erreur serialisation JSON"); } }
     private Object readJsonValue(String json) { try { return objectMapper.readValue(json == null || json.isBlank() ? "{}" : json, Object.class); } catch (Exception e) { return Map.of(); } }
     private Map<String, Object> readMap(String json) { try { return objectMapper.readValue(json == null || json.isBlank() ? "{}" : json, new TypeReference<Map<String, Object>>() {}); } catch (Exception e) { return Map.of(); } }
