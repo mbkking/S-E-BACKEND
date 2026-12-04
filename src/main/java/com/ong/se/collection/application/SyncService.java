@@ -45,6 +45,7 @@ public class SyncService {
    if (!form.getProject().getId().equals(item.projectId())) throw new ValidationException("projectId","incohérent avec le formulaire");
    FormVersionEntity fv = formVersionRepository.findById(item.formVersionId()).orElseThrow(() -> new NotFoundException("Version formulaire introuvable."));
    if (!fv.getForm().getId().equals(form.getId())) throw new ValidationException("formVersionId","incohérent avec le formulaire");
+   if (form.getStatus() == FormStatus.EXPIRED || (form.getExpiresAt() != null && !form.getExpiresAt().isAfter(now))) throw new ConflictException("Formulaire expire : soumission refusee");
    SubmissionEntity s = new SubmissionEntity(form.getProject(), form, fv, item.clientUuid());
    s.setDeviceId(deviceId); s.setClientCreatedAt(item.clientCreatedAt());
    if (item.latitude()!=null) s.setLatitude(BigDecimal.valueOf(item.latitude()));

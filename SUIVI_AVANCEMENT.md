@@ -95,7 +95,7 @@
 | H7 | Durcissement imports M11 | `TESTÉ` | Branche `hardening-residuals` ; validation en-têtes CSV par type (projects/beneficiaries/indicators) + rapport erreurs ; `TransversalIntegrationTest` PASS. |
 | A2.1 | CRUD référentiels géographiques (regions/departments/communes/villages) | `LIVRÉ` | POST/PATCH ajoutés (`reference:manage`), service commande + DTOs ; compile OK ; test intégration non exécuté (Docker indisponible dans session). |
 | A2.2 | Partenaires liés aux projets | `LIVRÉ` | V38 partners/project_partners + endpoints CRUD partenaires et liens projet (GET/PUT/POST/DELETE) ; compile OK ; test non exécuté (Docker indisponible). |
-| A2.4 | Cycle de vie formulaires (archive/expire/reactivate/status) | `LIVRÉ` | V39 `expires_at/lifecycle_reason`, endpoints A2.4 ajoutés ; compile OK ; test d'intégration CollectionIntegrationTest PASS ; règle conflit offline expiration non implémentée complètement. |
+| A2.4 | Cycle de vie formulaires (archive/expire/reactivate/status) | `LIVRÉ` | V39 `expires_at/lifecycle_reason`, endpoints A2.4 ajoutés ; sync refuse en CONFLICT les soumissions offline pour formulaire expiré (MVP) ; compile OK ; CollectionIntegrationTest PASS. |
 | A2.3 | Activités : cancel/complete, progress-method, poids, jalons (A2.3) | `LIVRÉ` | V40 milestones/progress_method/weight/cancel fields ; endpoints complete/cancel/progress-method + milestones CRUD/complete ; compile OK ; test d'intégration dédié ProjectIntegrationTest PASS. |
 | A2.8 | Scission ménage / transfert membre / lignage (A2.8) | `LIVRÉ` | V41 household_lineage ; endpoints split/transfer-member/lineage ; compile OK ; test d'intégration BeneficiaryIntegrationTest PASS. |
 | A2.9 | CRUD éléments d'évaluation + recommandations transversales (A2.9) | `LIVRÉ` | GET/PATCH/DELETE questions/methods/findings/evidence ; GET /recommendations transversal (projectId requis, scope) ; compile OK ; test d'intégration EvaluationIntegrationTest PASS. |
@@ -611,3 +611,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A2.3 tests | Fix mapping jsonb ActivityMilestone + test intégration A2.3 (ProjectIntegrationTest) PASS. | Agent |
 | 2026-12-04 | Tests annexes | Tests intégration dédiés A2.3/A2.4/A2.8/A2.9/A1.5 PASS (Docker). | Agent |
 | 2026-12-04 | A2.1b tests | Endpoints imports géo exposés + test intégration TransversalIntegrationTest PASS. | Agent |
+| 2026-12-04 | A2.4 sync | Conflit soumission offline sur formulaire expiré (SyncService) ; compile + CollectionIntegrationTest PASS. | Agent |
