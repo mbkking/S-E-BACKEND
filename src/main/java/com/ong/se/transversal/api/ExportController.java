@@ -13,6 +13,8 @@ import com.ong.se.common.api.ApiResponseFactory;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.transversal.api.dto.ExportStatusView;
 import com.ong.se.transversal.application.TransversalService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController

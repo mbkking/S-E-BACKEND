@@ -14,6 +14,8 @@ import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.web.ClientInfo;
 import com.ong.se.transversal.api.dto.NotificationPreferencesView;
 import com.ong.se.transversal.application.TransversalService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 

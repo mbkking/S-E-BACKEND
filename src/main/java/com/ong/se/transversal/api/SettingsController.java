@@ -18,6 +18,8 @@ import com.ong.se.transversal.api.dto.RiskMatrixView;
 import com.ong.se.transversal.api.dto.SettingView;
 import com.ong.se.transversal.api.dto.SettingsPatchRequest;
 import com.ong.se.transversal.application.TransversalService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 

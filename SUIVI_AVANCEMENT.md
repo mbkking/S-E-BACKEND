@@ -88,6 +88,7 @@
 | M11-E3 | Tests/recette M11 | `TESTÉ` | `TransversalIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M11_RECETTE_INVENTAIRE.md` ; mergé sur main. |
 | H1 | Durcissement transversal RBAC/scope/confidentialité (M10/M11) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403/404/confidentialité `DocumentIntegrationTest`/`TransversalIntegrationTest` (7 tests PASS). |
 | H2 | Durcissement transversal RBAC/scope (M8/M9) | `TESTÉ` | Branche `hardening-transversal` ; tests négatifs 403/404 `BeneficiaryIntegrationTest`/`RiskIntegrationTest` (13 tests PASS cumulés H1+H2). |
+| H3 | OpenAPI N-09 M10/M11 | `TESTÉ` | Branche `hardening-transversal` ; annotations Operation/ApiResponses/descriptions ajoutées sur contrôleurs M10/M11 ; compile OK. |
 
 ---
 
@@ -581,3 +582,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | H1 | Durcissement transversal : tests négatifs RBAC 403 M10/M11 (`DocumentIntegrationTest`, `TransversalIntegrationTest`) sur `hardening-transversal`. | Agent |
 | 2026-12-04 | H1 | Durcissement transversal : ajout tests négatifs scope 404 et confidentialité 403 (M10/M11) sur `hardening-transversal`. | Agent |
 | 2026-12-04 | H2 | Durcissement transversal : tests négatifs RBAC/scope M8/M9 sur `hardening-transversal`. | Agent |
+| 2026-12-04 | H3 | Durcissement OpenAPI N-09 M10/M11 (annotations/responses) sur `hardening-transversal`. | Agent |
