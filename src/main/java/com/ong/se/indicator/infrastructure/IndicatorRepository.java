@@ -5,4 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository; import org.springf
 import com.ong.se.indicator.domain.Indicator;
 public interface IndicatorRepository extends JpaRepository<Indicator, UUID>, JpaSpecificationExecutor<Indicator> {
  Optional<Indicator> findByProjectIdAndCode(UUID projectId, String code);
+    java.util.List<Indicator> findByProjectId(UUID projectId);
 }
