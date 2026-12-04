@@ -11,7 +11,9 @@ public record LoginRequest(
 
 		@NotBlank @Size(max = 200) String password,
 
-		DeviceInfo deviceInfo) {
+		DeviceInfo deviceInfo,
+
+		@Size(max = 10) String mfaCode) {
 
 	public record DeviceInfo(@Size(max = 100) String deviceId, @Size(max = 100) String label) {
 	}

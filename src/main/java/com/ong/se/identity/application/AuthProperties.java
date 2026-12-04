@@ -7,6 +7,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "app.auth")
 public class AuthProperties {
+	private boolean mfaAdminRequired = false;
+	public boolean isMfaAdminRequired(){ return mfaAdminRequired; }
+	public void setMfaAdminRequired(boolean v){ this.mfaAdminRequired = v; }
 
 	private Duration refreshTokenTtl = Duration.ofDays(30);
 

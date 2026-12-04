@@ -23,7 +23,7 @@ public class Beneficiary {
  public UUID getId(){return id;} public Organization getOrganization(){return organization;} public String getFullName(){return fullName;} public void setFullName(String fullName){this.fullName=fullName;}
  public LocalDate getBirthDate(){return birthDate;} public void setBirthDate(LocalDate birthDate){this.birthDate=birthDate;}
  public String getGender(){return gender;} public void setGender(String gender){this.gender=gender;} public String getPhone(){return phone;} public void setPhone(String phone){this.phone=phone;} public void setNationalIdRef(String nationalIdRef){this.nationalIdRef=nationalIdRef;}
- public String getNationalIdRef(){return nationalIdRef;} public void setNationalIdRef(String nationalIdRef){this.nationalIdRef=nationalIdRef;}
+ public String getNationalIdRef(){return nationalIdRef;}
  public Village getVillage(){return village;} public void setVillage(Village village){this.village=village;}
  public Instant getCreatedAt(){return createdAt;} public Instant getUpdatedAt(){return updatedAt;}
 }

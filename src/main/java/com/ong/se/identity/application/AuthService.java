@@ -67,6 +67,7 @@ public class AuthService {
 	private final InMemoryRateLimiter rateLimiter;
 	private final AuthProperties properties;
 	private final Clock clock;
+	private final MfaService mfaService;
 
 	private final String dummyPasswordHash;
 
@@ -74,7 +75,7 @@ public class AuthService {
 			RefreshTokenRepository refreshTokenRepository, LoginAttemptRepository loginAttemptRepository,
 			UserRoleAssignmentRepository assignmentRepository, PasswordEncoder passwordEncoder,
 			JwtTokenService jwtTokenService, TokenHasher tokenHasher, AuditService auditService,
-			InMemoryRateLimiter rateLimiter, AuthProperties properties, Clock clock) {
+			InMemoryRateLimiter rateLimiter, AuthProperties properties, Clock clock, MfaService mfaService) {
 		this.userRepository = userRepository;
 		this.authSessionRepository = authSessionRepository;
 		this.refreshTokenRepository = refreshTokenRepository;
@@ -87,6 +88,7 @@ public class AuthService {
 		this.rateLimiter = rateLimiter;
 		this.properties = properties;
 		this.clock = clock;
+		this.mfaService = mfaService;
 		this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
 	}
 
@@ -143,6 +145,21 @@ public class AuthService {
 			return AuthResult.rejected();
 		}
 
+		java.util.List<String> rolesForMfa = assignmentRepository.findRoleCodesByUserId(user.getId());
+		boolean mfaEnabled = mfaService.isEnabled(user.getId());
+		boolean adminRole = rolesForMfa.contains("ADMIN");
+		if (adminRole && !mfaEnabled && properties.isMfaAdminRequired()) {
+			recordAttempt(user, identifierHash, ip, userAgent, false, "MFA_SETUP_REQUIRED");
+			auditService.record(AuditService.ACTOR_USER, user.getId(), ACTION_LOGIN_FAILED, AuditService.OUTCOME_FAILURE, "MFA_SETUP_REQUIRED", ENTITY_USER, user.getId().toString(), ip, userAgent);
+			throw new com.ong.se.common.error.ApiException(com.ong.se.common.error.ErrorCode.ACCESS_DENIED, "MFA obligatoire pour le role ADMIN. Configurez MFA.");
+		}
+		if (mfaEnabled) {
+			if (request.mfaCode() == null || request.mfaCode().isBlank() || !mfaService.verifyCode(user.getId(), request.mfaCode())) {
+				recordAttempt(user, identifierHash, ip, userAgent, false, "MFA_INVALID");
+				auditService.record(AuditService.ACTOR_USER, user.getId(), ACTION_LOGIN_FAILED, AuditService.OUTCOME_FAILURE, "MFA_INVALID", ENTITY_USER, user.getId().toString(), ip, userAgent);
+				return AuthResult.rejected();
+			}
+		}
 		return openSession(user, request, identifierHash, ip, userAgent, now);
 	}
 
