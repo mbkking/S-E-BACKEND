@@ -2,6 +2,8 @@
 package com.ong.se.project.domain;
 import java.math.BigDecimal; import java.time.Instant; import java.time.LocalDate; import java.util.UUID;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 @Entity @Table(name = "activity_milestones")
 public class ActivityMilestone {
  @Id private UUID id;
@@ -12,6 +14,7 @@ public class ActivityMilestone {
  @Column(columnDefinition = "TEXT") private String deliverable;
  @Column(name = "completed_at") private Instant completedAt;
  @Column(name = "completed_comment", columnDefinition = "TEXT") private String completedComment;
+ @JdbcTypeCode(SqlTypes.JSON)
  @Column(name = "evidence_document_ids", columnDefinition = "jsonb", nullable = false) private String evidenceDocumentIds = "[]";
  @Column(nullable = false) private boolean active = true;
  @Column(name = "created_at", nullable = false) private Instant createdAt;

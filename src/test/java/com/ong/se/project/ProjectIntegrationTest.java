@@ -166,4 +166,57 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 		mockMvc.perform(get("/api/v1/projects").header("Authorization", "Bearer " + noPermToken))
 				.andExpect(status().isForbidden());
 	}
+
+	@Test
+	void activityLifecycleAndMilestones() throws Exception {
+		String projectId = createReadyProject("PRJ-A23");
+		String component = mockMvc.perform(post(PROJECTS + "/" + projectId + "/components").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Composante 1\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String componentId = JsonPath.parse(component).read("$.data.id", String.class);
+		String sub = mockMvc.perform(post("/api/v1/components/" + componentId + "/subcomponents").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Sous composante 1\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String subId = JsonPath.parse(sub).read("$.data.id", String.class);
+		String activity = mockMvc.perform(post("/api/v1/activities").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"projectId\":\"" + projectId + "\",\"subcomponentId\":\"" + subId + "\",\"name\":\"Activite 1\",\"weight\":2.5}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.weight").value(2.5))
+				.andReturn().getResponse().getContentAsString();
+		String activityId = JsonPath.parse(activity).read("$.data.id", String.class);
+
+		mockMvc.perform(patch(PROJECTS + "/" + projectId + "/progress-method").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"progressMethod\":\"MILESTONES\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.progressMethod").value("MILESTONES"));
+
+		String milestone = mockMvc.perform(post("/api/v1/activities/" + activityId + "/milestones").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Jalon 1\",\"weight\":1.0}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.title").value("Jalon 1"))
+				.andReturn().getResponse().getContentAsString();
+		String milestoneId = JsonPath.parse(milestone).read("$.data.id", String.class);
+
+		mockMvc.perform(post("/api/v1/activities/" + activityId + "/milestones/" + milestoneId + "/complete").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"OK\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.completedAt").isNotEmpty());
+
+		mockMvc.perform(get("/api/v1/activities/" + activityId + "/milestones").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data[0].id").value(milestoneId));
+
+		mockMvc.perform(post("/api/v1/activities/" + activityId + "/complete").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.status").value("TERMINEE"))
+				.andExpect(jsonPath("$.data.completedAt").isNotEmpty());
+
+		mockMvc.perform(post("/api/v1/activities/" + activityId + "/cancel").header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Annulation test\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.status").value("ANNULEE"))
+				.andExpect(jsonPath("$.data.cancelledReason").value("Annulation test"));
+	}
 }
