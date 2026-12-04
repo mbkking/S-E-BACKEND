@@ -66,7 +66,8 @@
 | M6-E1 | Migrations/entités/repos/permissions M6 | `TESTÉ` | V26 `dashboard_export_jobs`, V27 permissions `dashboard:*`, entité/repo ; compile OK, Flyway appliqué en test. |
 | M6-E2 | API M6 dashboards/exports MVP | `TESTÉ` | Endpoints Catalogue §7 (portfolio/project/indicators/activities/beneficiaries/risks/geography/budget/trends/export/exports/{id}). Sources M7/M8/M9 en `NOT_AVAILABLE` MVP. `DashboardIntegrationTest` 1/1 PASS Docker. |
 | M6-E3 | Recette M6 | `LIVRÉ` | `docs/recette/M6_RECETTE_INVENTAIRE.md` ; résidus M7/M8/M9, exports PDF/XLSX, snapshots/perf, OpenAPI N-09, tests RBAC négatifs. |
-| M7-E0 | Cadrage M7 évaluations et recommandations | `LIVRÉ` | Branche `m7-evaluations-recommandations` ; cadrage `docs/cadrage/M7_EVALUATIONS_RECOMMANDATIONS_CADRAGE.md` + ADR-0021 (M7-V01..V05 à valider). |
+| M7-E0 | Cadrage M7 évaluations et recommandations | `TESTÉ` | Branche `m7-evaluations-recommandations` ; cadrage + ADR-0021 (M7-V01..V05 validés). |
+| M7-E1 | Migrations/entités/repos/permissions M7 | `LIVRÉ` | V28 tables évaluations/critères/questions/méthodes/constats/preuves/recommandations, V29 permissions, entités/repos ; compile OK. |
 | M8-M10 | Modules métier restants | `HORS LOT` | M7-E0 démarré ; M8-M10 à cadrer avant implémentation. |
 
 ---
