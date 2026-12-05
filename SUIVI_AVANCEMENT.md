@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Audit transversal M0 + corrections A1.2/A1.7 (permissions, tests, OpenAPI) ; suite = audit module par module M1→M11.
+**Lot courant :** Audits de modules en cours (M0 et M1 clos) ; suite = audit M2 (cadre logique).
 **Dernière mise à jour :** 2026-12-05
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audit transversal M0 corrigé et testé (2026-12-05).
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0 et M1 clos (2026-12-05, 258 tests verts).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -106,6 +106,7 @@
 | A1.6 | Idempotence générale/offline | `PARTIEL` | Idempotence sync M4 (clientUuid) + import jobs M11 ; généralisation hors périmètre MVP.
 | A3-A5 | Priorité P2 / harmonisation / décisions | `CADRÉ (À VALIDER)` | `docs/cadrage/A3_A5_DECISIONS_A_VALIDER.md` ; smoke+postman MVP ajoutés (`docs/recette/*`) ; décisions métier/infra requises pour clôture définitive. |
 | M0-AUDIT | Audit transversal M0 : permissions manquantes, endpoints sans test, OpenAPI, docs | `TESTÉ` | `mvnw verify` vert **250 tests** ; V49 seeds `project:manage`/`user:manage` ; 7 tests A1.2/A1.7 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés ; voir §3.10. |
+| M1-AUDIT | Audit M1 projets/programmes : périmètre partenaires, couverture tests | `TESTÉ` | Correction IDOR partages projet (ScopeGuard) + 8 tests partners/budget ; `mvnw verify` vert **258 tests** ; voir §3.11. |
 
 ---
 
@@ -452,6 +453,49 @@ Audit de conformité du backend complet (M0-M11 + annexes) aux sources obligatoi
 
 ---
 
+### 3.11 M1-AUDIT — Audit du module M1 Projets et programmes (2026-12-05)
+
+Audit de M1 contre `docs/cadrage/M1_PROJETS_PROGRAMMES_CADRAGE.md`, ADR-0015, `docs/recette/M1_RECETTE_INVENTAIRE.md` et le code réel : 56 endpoints du package `project` (+ 3 sous `/projects` dans d'autres modules), tous couverts par un `@PreAuthorize` handler-par-handler, toutes les permissions `project:*`/`budget:*` référencées seedées (V17/V46/V49). **Aucun endpoint sans droit, aucune permission fantôme.**
+
+#### Anomalies identifiées
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M1-A1 | **Sécurité (IDOR) : `PartnerService` sans aucun `ScopeGuard`** sur les 4 endpoints projet (`GET/PUT/POST/DELETE /projects/{projectId}/partners[...]`) : un utilisateur d'une autre organisation avec `project:read`/`project:update` obtenait 200/204 au lieu de 404 (lecture **et écriture** sur le projet étranger). Constat : `ProjectService`, `BudgetService`, `ProjectShareService` appliquent tous `scopeGuard.requireProject`. | **Corrigé** — `requireProject` ajouté dans les 4 méthodes + `AuthenticatedUser` passé depuis le contrôleur. |
+| M1-A2 | **Couverture nulle** : `PartnerController` (8 endpoints) et `BudgetController` (3 endpoints) livrés « compile OK » sans aucun test d'intégration (origine de l'écart M0-A3 pour budget). | **Corrigé** — `PartnerIntegrationTest` (4) + `BudgetIntegrationTest` (4). |
+| M1-A3 | Permission `project:read_metadata` (V12) sans endpoint. | Déjà arbitré en **M0-A6** (conserver + documenter). |
+| M1-A4 | Aucune permission `partner:*`/`activity:*` : les endpoints réutilisent `project:read/update/manage_structure/manage_team` (cohérent avec le cadrage §7 qui ne prévoit que le préfixe `project:*`). | **Comportement implémenté**, pas une anomalie — documenté. |
+| M1-A5 | Table `partners` globale sans `organization_id` (V38) : le CRUD `/partners` est un référentiel global (compatible B-01 mono-tenant par défaut) ; en multi-organisation, les partenaires seraient visibles par toutes les orgs. | **Point ouvert — décision métier requise** (M1-V02 / A5 « partage bailleurs »). Non modifié : changer le modèle exige une migration + arbitrage. |
+| M1-A6 | `ProjectStructureIntegrationTest` : 24+ appels HTTP dans une seule méthode `@Test` (régression non segmentée). | **Proposition d'amélioration** non prioritaire — à segmenter si le module est repris. |
+
+#### Corrections livrées
+
+| Élément | Fichier |
+|---|---|
+| Périmètre partenaires projet | `src/main/java/com/ong/se/project/api/PartnerController.java` (passe `@AuthenticationPrincipal`), `src/main/java/com/ong/se/project/application/PartnerService.java` (`scopeGuard.requireProject` sur `listProjectPartners`, `replaceProjectPartners`, `addProjectPartner`, `removeProjectPartner`) |
+| Tests partenaires | `src/test/java/com/ong/se/project/PartnerIntegrationTest.java` (4 tests) |
+| Tests budget | `src/test/java/com/ong/se/project/BudgetIntegrationTest.java` (4 tests) |
+
+**Couverture ajoutée :** lifecycle partenaires (création, lien projet, remplacement), lifecycle budget (création 201, liste, PATCH, doublon code 409), refus 403 sans `project:update`/`budget:*`, 401 sans jeton, **404 hors périmètre** (régression M1-A1 sur les 4 opérations partenaires + budget), 404 inconnu.
+
+**Preuves d'exécution (2026-12-05) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **258 tests**, 0 échec, 0 erreur (250 + 8 nouveaux). |
+| `BudgetIntegrationTest` | 4/4 PASS. |
+| `PartnerIntegrationTest` | 4/4 PASS (après correction d' assertion : l'AGENT hors organisation obtenait légitimement 404 ; le 403 est désormais isolé dans la même organisation). |
+
+#### Écarts restants après M1-AUDIT
+
+- **M1-A5** : modèle `partners` multi-organisations à arbitrer (M1-V02, décision A5 ouverte).
+- **M1-A6** : segmentation du test structure (proposition).
+- Décisions cadrage restantes ouvertes : M1-V04 (contrôles de clôture), M1-V05 (contenu summary), M1-V06 (modèle historique), M1-V08/RG-31 (partage bailleur — partiellement couvert par A1.2 `project_shares`).
+
+**Statut final du lot : `TESTÉ`** — anomalie de sécurité corrigée, couverture ajoutée, 258 tests verts, aucune migration requise (aucun changement de schéma).
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -547,7 +591,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **250 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **258 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
@@ -575,6 +619,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 **Vérifications E7 (2026-12-01) :** 184 tests verts (+8) dont 7 tests d'intégration d'audit (`AuditIntegrationTest` : 401/403 RBAC `audit:read`, filtres action/outcome, tri invalide 400, détail 200/404) et extension OpenAPI admin (+1) ; ADR-0014 ; aucune opération d'écriture exposée ; consultation en lecture seule, DTO minimisé (D-05).
 
 **Vérifications M0-AUDIT (2026-12-05) :** 250 tests verts (+7) dont `ProjectShareIntegrationTest` (4 : lifecycle partage 201/200/409/204, 403 sans `project:manage`, 401 sans jeton, 404 hors périmètre et inconnu) et `ErasureIntegrationTest` (3 : flux PENDING→APPROVED→EXECUTED avec anonymisation contrôlée, 403/401, 404) ; V49 appliquée sur la base locale au démarrage réel (`now at version v49`) ; export `docs/openapi/openapi.json` régénéré (252 paths) ; `README.md`/`ARCHITECTURE.md` alignés sur M0-M11. Aucune sécurité désactivée : les tests exercent bien les refus 401/403/404.
+
+**Vérifications M1-AUDIT (2026-12-05) :** 258 tests verts (+8) dont `PartnerIntegrationTest` (4 : lifecycle partenaires/lien projet, 403 sans `project:update`, 401, **404 hors périmètre sur les 4 opérations projet** = non-régression de la correction IDOR M1-A1, 404 inconnu) et `BudgetIntegrationTest` (4 : lifecycle 201/200 avec doublon 409, 403 sans `budget:*`, 401, 404 hors périmètre/inconnu) ; correction `PartnerService` (ajout `scopeGuard.requireProject`) ; export OpenAPI régénéré (252 paths, contrat HTTP inchangé).
 
 ---
 
@@ -685,3 +731,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | A1.4 reprise upload | Ajout endpoint PUT /documents/{id}/content/append (X-Upload-Offset, stockage local append) + statut upload expose uploadedBytes/expectedSizeBytes. DocumentIntegrationTest PASS. | Agent |
 | 2026-12-04 | Postman auth collection | Mise a jour postman-auth-collection.json avec modules M6-M11 + annexes MVP (MFA, shares, delegations, erasure, budget, upload append/status). | Agent |
 | 2026-12-05 | M0-AUDIT | Audit transversal M0 (sources + code + migrations V1-V48 + tests + OpenAPI) : 6 anomalies M0-A1..A6. Corrections : V49 seeds `project:manage` (ADMIN/DIR/COORD/CP) et `user:manage` (ADMIN) sur arbitrage utilisateur ; `ProjectShareIntegrationTest` (4) + `ErasureIntegrationTest` (7 tests nouveaux au total) ; compteurs Flyway 48→49 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés M0-M11 ; M0-A6 arbitré « conserver + documenter ». `mvnw verify` **250 tests verts** ; V49 appliquée sur base locale. Écart restant : M0-A3 (tests delegations/budget-lines). | Agent |
+| 2026-12-05 | M1-AUDIT | Audit M1 projets/programmes (cadrage + ADR-0015 + recette + 56 endpoints package project) : tous protégés `@PreAuthorize`, toutes les permissions `project:*`/`budget:*` seedées (V17/V46/V49). Anomalie sécurité M1-A1 : `PartnerService` sans `ScopeGuard` sur les 4 endpoints projet-partenaire (IDOR lecture/écriture inter-organisations, 200/204 au lieu de 404) → corrigé (`requireProject` + `@AuthenticationPrincipal`). Anomalie M1-A2 : partners (8 endpoints) et budget (3) sans test → `PartnerIntegrationTest` (4) + `BudgetIntegrationTest` (4). Points ouverts documentés : M1-A5 modèle `partners` multi-org (M1-V02/A5), M1-A6 mono-test structure. `mvnw verify` **258 tests verts** ; OpenAPI régénéré (252 paths, contrat inchangé). | Agent |
