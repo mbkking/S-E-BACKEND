@@ -14,26 +14,26 @@ public class MfaController {
     public MfaController(MfaService service, ApiResponseFactory responseFactory) { this.service = service; this.responseFactory = responseFactory; }
     public record CodeRequest(String code) {}
     @PostMapping("/enroll")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('mfa:manage_own')")
     @Operation(summary = "Demarrer enrôlement MFA", description = "Genere un secret TOTP pour l utilisateur courant.")
     public ResponseEntity<ApiResponse<MfaService.MfaEnrollView>> enroll(@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.enroll(principal, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
     @PostMapping("/verify")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('mfa:manage_own')")
     @Operation(summary = "Activer MFA", description = "Verifie un code TOTP et active le MFA.")
     public ResponseEntity<ApiResponse<MfaService.MfaStatusView>> verify(@RequestBody CodeRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.verifyEnroll(principal, request == null ? null : request.code(), ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
     @PostMapping("/disable")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('mfa:manage_own')")
     @Operation(summary = "Desactiver MFA", description = "Desactive le MFA apres verification du code.")
     public ResponseEntity<ApiResponse<Void>> disable(@RequestBody CodeRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         service.disable(principal, request == null ? null : request.code(), ClientInfo.ip(http), ClientInfo.userAgent(http));
         return ResponseEntity.ok(responseFactory.ok(null));
     }
     @GetMapping("/status")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAuthority('mfa:manage_own')")
     @Operation(summary = "Statut MFA", description = "Retourne le statut MFA de l utilisateur courant.")
     public ResponseEntity<ApiResponse<MfaService.MfaStatusView>> status(@AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.status(principal)));

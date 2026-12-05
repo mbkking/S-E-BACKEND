@@ -1,6 +1,7 @@
 // Classe Java UserAuthorizationService du backend S&E.
 package com.ong.se.identity.application;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import com.ong.se.common.security.AuthorizationSnapshot;
 import com.ong.se.common.security.PermissionEvaluator;
 import com.ong.se.identity.domain.User;
+import com.ong.se.identity.infrastructure.persistence.AuthSessionRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 
@@ -27,14 +29,21 @@ public class UserAuthorizationService implements PermissionEvaluator {
 
 	private final UserRoleAssignmentRepository assignmentRepository;
 
+	private final AuthSessionRepository authSessionRepository;
+
+	private final Clock clock;
+
 	private final Duration cacheTtl;
 
 	private final Map<UUID, CacheEntry> cache = new ConcurrentHashMap<>();
 
 	public UserAuthorizationService(UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository,
+			AuthSessionRepository authSessionRepository, Clock clock,
 			@Value("${app.auth.authz-cache-ttl:PT30S}") Duration cacheTtl) {
 		this.userRepository = userRepository;
 		this.assignmentRepository = assignmentRepository;
+		this.authSessionRepository = authSessionRepository;
+		this.clock = clock;
 		this.cacheTtl = cacheTtl;
 	}
 
@@ -55,6 +64,14 @@ public class UserAuthorizationService implements PermissionEvaluator {
 		cache.put(userId, new CacheEntry(snapshot, now.plus(cacheTtl)));
 		evictIfTooLarge(now);
 		return snapshot;
+	}
+
+	@Override
+	public boolean isSessionActive(UUID userId, UUID sessionId) {
+		if (userId == null || sessionId == null) {
+			return false;
+		}
+		return authSessionRepository.countActiveSession(sessionId, userId, Instant.now(clock)) > 0;
 	}
 
 	@Override

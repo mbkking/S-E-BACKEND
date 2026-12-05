@@ -29,6 +29,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private static final String BEARER_PREFIX = "Bearer ";
 
+	/**
+	 * La déconnexion reste joignable avec un access token dont la session vient
+	 * d'être révoquée : le contrat d'API garantit une déconnexion idempotente
+	 * (second appel = 200). Toutes les autres routes exigent une session active.
+	 */
+	private static final String LOGOUT_URI = "/api/v1/auth/logout";
+
 	private final JwtDecoder jwtDecoder;
 
 	private final PermissionEvaluator permissionEvaluator;
@@ -59,6 +66,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		if (principal == null) {
 			return null;
 		}
+		if (!isSessionCheckExempt(request)) {
+			boolean sessionActive;
+			try {
+				sessionActive = permissionEvaluator.isSessionActive(principal.userId(), principal.sessionId());
+			}
+			catch (RuntimeException ex) {
+				log.warn("Vérification de session indisponible pour l'utilisateur {} : requête refusée",
+						principal.userId(), ex);
+				return null;
+			}
+			if (!sessionActive) {
+				log.debug("Session absente, révoquée, expirée ou étrangère à l'utilisateur : jeton refusé");
+				return null;
+			}
+		}
 		AuthorizationSnapshot snapshot;
 		try {
 			snapshot = permissionEvaluator.snapshotOf(principal.userId());
@@ -86,6 +108,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 				.authenticated(principal, null, authorities);
 		authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 		return authentication;
+	}
+
+	private boolean isSessionCheckExempt(HttpServletRequest request) {
+		return LOGOUT_URI.equals(request.getRequestURI());
 	}
 
 	AuthenticatedUser authenticate(String token) {

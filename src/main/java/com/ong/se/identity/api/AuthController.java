@@ -4,13 +4,20 @@ package com.ong.se.identity.api;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import com.ong.se.common.api.ApiResponse;
 import com.ong.se.common.api.ApiResponseFactory;
@@ -22,6 +29,7 @@ import com.ong.se.common.web.ClientInfo;
 import com.ong.se.identity.api.dto.LoginRequest;
 import com.ong.se.identity.api.dto.MeResponse;
 import com.ong.se.identity.api.dto.RefreshRequest;
+import com.ong.se.identity.api.dto.SessionView;
 import com.ong.se.identity.api.dto.TokenResponse;
 import com.ong.se.identity.application.AuthResult;
 import com.ong.se.identity.application.AuthService;
@@ -106,15 +114,65 @@ public class AuthController {
 
 
 	@PostMapping("/sessions/revoke-all")
-	@Operation(summary = "Revoquer toutes mes sessions", description = "Revoque toutes les sessions actives de l utilisateur courant.")
+	@PreAuthorize("hasAuthority('session:revoke_own')")
+	@Operation(summary = "Revoquer toutes mes sessions", description = "Revoque toutes les sessions actives de l utilisateur courant, y compris la session appelante.")
 	@io.swagger.v3.oas.annotations.responses.ApiResponses({
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sessions revoquees"),
-			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Access token absent ou invalide (UNAUTHENTICATED)") })
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Access token absent ou invalide (UNAUTHENTICATED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Droit session:revoke_own absent (ACCESS_DENIED)") })
 	public ResponseEntity<ApiResponse<java.util.Map<String, Integer>>> revokeAll(@AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
 		int count = authService.revokeAllOwnSessions(principal, ClientInfo.ip(http), ClientInfo.userAgent(http));
 		return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(responseFactory.ok(java.util.Map.of("revokedSessions", count)));
 	}
+
+	@GetMapping("/sessions")
+	@PreAuthorize("hasAuthority('session:read_own')")
+	@Operation(summary = "Lister mes sessions actives", description = "Retourne les sessions actives de l utilisateur courant, "
+			+ "sans exposer de jeton ni de secret. La session appelante est marquee current=true.")
+	@io.swagger.v3.oas.annotations.responses.ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sessions actives"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Access token absent, invalide ou session revoquee (UNAUTHENTICATED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Droit session:read_own absent (ACCESS_DENIED)") })
+	public ResponseEntity<ApiResponse<List<SessionView>>> sessions(@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok()
+				.cacheControl(CacheControl.noStore())
+				.body(responseFactory.ok(authService.listOwnSessions(principal)));
+	}
+
+	@DeleteMapping("/sessions/{sessionId}")
+	@PreAuthorize("hasAuthority('session:revoke_own')")
+	@Operation(summary = "Revoquer une de mes sessions", description = "Revoque la session ciblee si elle appartient a l utilisateur courant. "
+			+ "Une session inconnue ou appartenant a un autre utilisateur renvoie 404 (anti-IDOR). "
+			+ "Revoquer une session deja revoquee est sans effet.")
+	@io.swagger.v3.oas.annotations.responses.ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Session revoquee (ou deja revoquee)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Access token absent, invalide ou session revoquee (UNAUTHENTICATED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Droit session:revoke_own absent (ACCESS_DENIED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Session inconnue ou etrangere (NOT_FOUND)") })
+	public ResponseEntity<ApiResponse<Map<String, Boolean>>> revokeSession(@PathVariable UUID sessionId,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		boolean revoked = authService.revokeOwnSession(principal, sessionId, ClientInfo.ip(http),
+				ClientInfo.userAgent(http));
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+				.body(responseFactory.ok(Map.of("revoked", revoked)));
+	}
+
+	@PostMapping("/sessions/revoke-others")
+	@PreAuthorize("hasAuthority('session:revoke_own')")
+	@Operation(summary = "Revoquer mes autres sessions", description = "Revoque toutes les sessions actives de l utilisateur courant "
+			+ "sauf la session appelante.")
+	@io.swagger.v3.oas.annotations.responses.ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Sessions revoquees"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Access token absent, invalide ou session revoquee (UNAUTHENTICATED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Droit session:revoke_own absent (ACCESS_DENIED)") })
+	public ResponseEntity<ApiResponse<Map<String, Integer>>> revokeOthers(@AuthenticationPrincipal AuthenticatedUser principal,
+			HttpServletRequest http) {
+		int count = authService.revokeOtherOwnSessions(principal, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+				.body(responseFactory.ok(Map.of("revokedSessions", count)));
+	}
+
 	@GetMapping("/me")
 	@Operation(summary = "Obtenir le profil courant", description = "Profil, rôles avec leur périmètre d'affectation "
 			+ "et permissions issues des rôles affectés. Aucun secret ni donnée de jeton n'est exposé. "

@@ -147,8 +147,13 @@ class JwtAuthenticationFilterTest {
 
 	private Authentication authenticationAfter(JwtAuthenticationFilter executed, String authorization)
 			throws Exception {
+		return authenticationAfter(executed, authorization, "/api/v1/protégé");
+	}
+
+	private Authentication authenticationAfter(JwtAuthenticationFilter executed, String authorization, String uri)
+			throws Exception {
 		SecurityContextHolder.clearContext();
-		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/protégé");
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", uri);
 		if (authorization != null) {
 			request.addHeader("Authorization", authorization);
 		}
@@ -185,20 +190,53 @@ class JwtAuthenticationFilterTest {
 		assertNull(authenticationAfter(unknownUser, "Bearer " + token));
 	}
 
+	@Test
+	void revokedSessionIsRejected() throws Exception {
+		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
+		JwtAuthenticationFilter revokedSession = new JwtAuthenticationFilter(decoder,
+				new StubPermissionEvaluator(7L, Set.of("reference:read"), false));
+
+		assertNull(authenticationAfter(revokedSession, "Bearer " + token));
+	}
+
+	@Test
+	void logoutStaysReachableWhenTheSessionIsAlreadyRevoked() throws Exception {
+		String token = tokenService.issueAccessToken(UUID.randomUUID(), UUID.randomUUID(), 7L);
+		JwtAuthenticationFilter revokedSession = new JwtAuthenticationFilter(decoder,
+				new StubPermissionEvaluator(7L, Set.of("reference:read"), false));
+
+		Authentication authentication = authenticationAfter(revokedSession, "Bearer " + token,
+				"/api/v1/auth/logout");
+
+		assertNotNull(authentication);
+	}
+
 	private static final class StubPermissionEvaluator implements PermissionEvaluator {
 
 		private final Long authzVersion;
 
 		private final Set<String> permissions;
 
+		private final boolean sessionActive;
+
 		private StubPermissionEvaluator(Long authzVersion, Set<String> permissions) {
+			this(authzVersion, permissions, true);
+		}
+
+		private StubPermissionEvaluator(Long authzVersion, Set<String> permissions, boolean sessionActive) {
 			this.authzVersion = authzVersion;
 			this.permissions = permissions;
+			this.sessionActive = sessionActive;
 		}
 
 		@Override
 		public AuthorizationSnapshot snapshotOf(UUID userId) {
 			return authzVersion == null ? null : new AuthorizationSnapshot(authzVersion, permissions);
+		}
+
+		@Override
+		public boolean isSessionActive(UUID userId, UUID sessionId) {
+			return sessionActive;
 		}
 
 		@Override

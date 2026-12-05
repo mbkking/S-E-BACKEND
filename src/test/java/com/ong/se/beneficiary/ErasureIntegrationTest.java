@@ -46,7 +46,7 @@ class ErasureIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        adminToken = login(support.newUserWithRole("ADMIN").getEmail());
+        adminToken = login(support.newUserWithRoles("ADMIN", "SE").getEmail());
     }
 
     @Test

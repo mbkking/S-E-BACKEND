@@ -44,7 +44,7 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        token = login(support.newUserWithRole("ADMIN").getEmail());
+        token = login(support.newUserWithRoles("ADMIN", "SE").getEmail());
     }
 
     @Test
@@ -118,7 +118,7 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
         String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(createBody)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String documentId = com.jayway.jsonpath.JsonPath.parse(created).read("$.data.id", String.class);
-        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "SE").getEmail());
         mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isNotFound());
     }

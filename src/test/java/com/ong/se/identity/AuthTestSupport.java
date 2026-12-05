@@ -57,6 +57,10 @@ public final class AuthTestSupport {
 	}
 
 	public User newUserWithRole(String roleCode) {
+		return newUserWithRoles(roleCode);
+	}
+
+	public User newUserWithRoles(String... roleCodes) {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		String email = "user-" + suffix + "@example.test";
 		Organization organization = organizationRepository.save(
@@ -66,9 +70,11 @@ public final class AuthTestSupport {
 		user.setActive(true);
 		user.setMustChangePassword(false);
 		userRepository.save(user);
-		Role role = roleRepository.findByCode(roleCode).orElseThrow();
-		assignmentRepository.save(new UserRoleAssignment(user, role, organization,
-				null, null, null, null, null, null));
+		for (String roleCode : roleCodes) {
+			Role role = roleRepository.findByCode(roleCode).orElseThrow();
+			assignmentRepository.save(new UserRoleAssignment(user, role, organization,
+					null, null, null, null, null, null));
+		}
 		return user;
 	}
 

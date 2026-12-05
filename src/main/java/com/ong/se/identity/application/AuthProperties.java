@@ -27,6 +27,8 @@ public class AuthProperties {
 
 	private RateLimit reset = new RateLimit(5, Duration.ofMinutes(15));
 
+	private RateLimit mfa = new RateLimit(5, Duration.ofMinutes(5));
+
 	public Duration getRefreshTokenTtl() {
 		return refreshTokenTtl;
 	}
@@ -89,6 +91,14 @@ public class AuthProperties {
 
 	public void setReset(RateLimit reset) {
 		this.reset = reset;
+	}
+
+	public RateLimit getMfa() {
+		return mfa;
+	}
+
+	public void setMfa(RateLimit mfa) {
+		this.mfa = mfa;
 	}
 
 	public static class RateLimit {

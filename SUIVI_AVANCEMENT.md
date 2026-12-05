@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Audits de modules en cours (M0 à M4 clos) ; suite = audit M5 (exécution).
+**Lot courant :** Module 0 finalisé (socle : révocation immédiate, sessions A-12, MFA, B-09) ; audits M1-M4 clos ; suite = audit M5 (exécution) sur demande.
 **Dernière mise à jour :** 2026-12-05
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0, M1, M2, M3 et M4 clos (2026-12-05, 275 tests verts).
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; Module 0 finalisé et audits M1, M2, M3 et M4 clos (2026-12-05, 291 tests verts).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -37,7 +37,7 @@
 | E5 | RBAC + périmètres, refus par défaut, anti-IDOR | `TERMINÉ` | Validé le 2026-12-01 ; commit `cdef99f`. `mvnw verify` vert (**129 tests**), ADR-0012. |
 | E6 | Administration utilisateurs / rôles / permissions / affectations | `TERMINÉ` | Validé le 2026-12-01 ; commit `d13330b`. `mvnw verify` vert (**176 tests**), ADR-0013, 15 endpoints livrés. |
 | E7 | Audit : consultation, filtres, immuabilité, minimisation | `TERMINÉ` | Validé le 2026-12-01 ; commit `54c2b66`. `mvnw verify` vert (**184 tests**), ADR-0014. |
-| E8 | Durcissement et recette du socle | `TESTÉ` | Livrables locaux E8 fournis (inventaire, JaCoCo, ASVS/API Top 10, matrice permissions brouillon, runbook backup/restore, garde-fou surefire, référentiels géo read-only). Résidus acceptés par validation utilisateur 2026-12-01 : scan CVE CI, preuve backup/restore, perf smoke, validation matrice métier/sécurité, stabilisation verify complet CI, arbitrages §9. |
+| E8 | Durcissement et recette du socle | `TESTÉ` | Livrables locaux E8 fournis (inventaire, JaCoCo, ASVS/API Top 10, matrice permissions état réel, runbook backup/restore, garde-fou surefire, référentiels géo read-only). **M0-FINAL 2026-12-05** : révocation immédiate (`sid`), A-12, MFA durcie, V51 (B-09 lecture), 291 tests verts. Résidus acceptés : scan CVE CI, preuve backup/restore, perf smoke, **arbitrages métier matrice/ADR-0026**, stabilisation verify CI. |
 | M1-E0 | Cadrage Projets et programmes | `TESTÉ` | Branche `m1-projets-et-programmes` ; cadrage + ADR-0015 Option A validés par utilisateur 2026-12-02 ; V02-V08 arbitrés par défaut catalogue/CDC. |
 | M1-E1 | M1 migrations/entités/permissions socle projet | `TERMINÉ` | Extension additive `projects` V3, tables M1, permissions `project:*`, seeds rôles ; compile OK. |
 | M1-E2 | CRUD projet + workflow statut + historique | `TESTÉ` | Endpoints M1 projet livrés ; `ProjectIntegrationTest` 4/4 PASS sous Docker (2026-12-02). |
@@ -639,6 +639,62 @@ Audit de M4 contre `docs/cadrage/M4_FORMULAIRES_COLLECTE_SYNC_CADRAGE.md`, ADR-0
 
 ---
 
+### 3.15 M0-FINAL — Finalisation du socle : révocation immédiate, sessions A-12, MFA et moindre privilège ADMIN (2026-12-05)
+
+Finalisation du Module 0 après les audits M0-M4. Constats : la révocation de session n'agissait que sur le refresh token (access token valide jusqu'à 15 min) ; A-12 n'était que partiellement livré (`revoke-all`) ; les endpoints MFA étaient seulement authentifiés, sans permission dédiée ni limitation ; ADMIN détenait toutes les permissions, y compris les lectures nominatives et documentaires (B-09).
+
+#### Anomalies traitées
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M0-F1 | **Révocation différée** : logout/désactivation/revoke-all ne coupaient pas l'access token avant son expiration (15 min). | **Corrigé** — contrôle `sid` à chaque requête (owner + non révoquée + non expirée), sans cache ; échec de vérification ⇒ 401. |
+| M0-F2 | **A-12 incomplet** : seul `revoke-all` existait ; pas de liste, pas de révocation ciblée, pas de `revoke-others` ; `revoke-all` seulement authentifié. | **Corrigé** — `GET /auth/sessions`, `DELETE /auth/sessions/{id}` (404 étranger), `POST /auth/sessions/revoke-others`, `revoke-all` sous `session:revoke_own` ; DTO sans secret. |
+| M0-F3 | **B-09 non appliqué** : ADMIN lisait bénéficiaires/ménages nominatifs et documents (y compris listes renvoyant des champs nominatifs). | **Corrigé partiellement** — V51 retire 7 permissions de **lecture** ; les écritures et `project:*` sont conservés et soumis à arbitrage. |
+| M0-F4 | **MFA insuffisamment protégée** : endpoints en `isAuthenticated()` seulement, aucune limitation de débit, aucun audit d'échec. | **Corrigé** — `mfa:manage_own` sur les 4 endpoints, rate limit 5/5 min (`app.auth.mfa`), audits `MFA_*_FAILED`. |
+| M0-F5 | **Pas de test de bout en bout du socle** : révocation, sessions, matrice des 9 rôles, séparation ADMIN non couvertes. | **Corrigé** — `M0SocleSecurityIntegrationTest` (12) + `MfaSecurityIntegrationTest` (2), `JwtAuthenticationFilterTest` étendu (+2). |
+| M0-F6 | **Documentation non finalisée** : matrice permissions brouillon, pas d'ADR sur la révocation/séparation ADMIN. | **Corrigé** — ADR-0026, `E8_MATRICE_PERMISSIONS.md` refondue, `E8_RECETTE_INVENTAIRE.md` et cadrage M0 §13 à jour. |
+| M0-F7 | **Bug latent M2 révélé** : `deleteResult` laissait des hypothèses gérées référencer un résultat supprimé ; le nouveau contrôle de session déclenchait le flush et renvoyait 401 au lieu de 404. | **Corrigé** — suppression explicite des hypothèses avant le résultat, alignée sur `ON DELETE CASCADE`. |
+
+#### Corrections livrées
+
+| Élément | Fichier |
+|---|---|
+| Contrôle de session actif + exemption logout | `src/main/java/com/ong/se/common/security/JwtAuthenticationFilter.java`, `PermissionEvaluator.java` |
+| Requête de session active | `src/main/java/com/ong/se/identity/infrastructure/persistence/AuthSessionRepository.java`, `UserAuthorizationService.java` |
+| Endpoints A-12 + révocation auditée | `src/main/java/com/ong/se/identity/api/AuthController.java`, `application/AuthService.java`, `api/dto/SessionView.java` |
+| MFA : permission + rate limit + audit | `src/main/java/com/ong/se/identity/api/MfaController.java`, `application/MfaService.java`, `application/AuthProperties.java` |
+| Retrait ADMIN (B-09) | `src/main/resources/db/migration/V51__restrict_admin_read_permissions.sql` |
+| Correctif M2 | `src/main/java/com/ong/se/logframe/application/LogframeService.java` |
+| Tests socle | `src/test/java/com/ong/se/identity/M0SocleSecurityIntegrationTest.java`, `MfaSecurityIntegrationTest.java`, `common/security/JwtAuthenticationFilterTest.java` |
+| Tests adaptés ADMIN→ADMIN+SE / V51 | `BeneficiaryIntegrationTest`, `ErasureIntegrationTest`, `DocumentIntegrationTest`, `RbacSeedInvariantsTest`, `FlywayMigrationIntegrationTest`, `SeBackendApplicationTests`, `AuthTestSupport` |
+| ADR / recette / cadrage | `docs/adr/ADR-0026-...md`, `docs/adr/README.md`, `E8_MATRICE_PERMISSIONS.md`, `E8_RECETTE_INVENTAIRE.md`, `MODULE_0_CADRAGE.md` §13 |
+
+**Preuves d'exécution (2026-12-05) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw.cmd -B verify` | `BUILD SUCCESS`, **291 tests**, 0 échec, 0 erreur, jar empaqueté (275 + 14 socle + 2 filtre). |
+| `M0SocleSecurityIntegrationTest` | 12/12 PASS. |
+| `MfaSecurityIntegrationTest` | 2/2 PASS. |
+| `JwtAuthenticationFilterTest` | 12/12 PASS. |
+| `LogframeIntegrationTest` | 6/6 PASS après correctif M2. |
+| Migrations | 51 migrations appliquées (V51 courante). |
+
+#### Écarts restants après M0-FINAL
+
+- `project:read`/`project:manage` ADMIN vs B-09 « détails des projets » — arbitrage (M0-A1 plus récent).
+- Écritures ADMIN (`beneficiary:create/update/...`, `household:create/update/...`, `document:create/update/...`) renvoyant des vues nominatives — arbitrage.
+- Masquage par défaut des listes hors `read_nominative` (M8-V01) non implémenté.
+- Périmètre `audit:read` (global vs organisation) — ADR-0014.
+- `must_change_password` non forcé côté API (B-04).
+- Secrets : mot de passe DB par défaut en clair, secret TOTP en clair (V48), `recovery_code_hashes` inutilisé.
+- Délégations : permission dédiée + tests (M0-A3) ; A-13 appareils non livré.
+- Doublon `settings:*`/`setting:*` conservé (M0-A6).
+
+**Statut final du lot : `TESTÉ`** — révocation immédiate, A-12, MFA durcie, V51, 291 tests verts ; arbitrages métier listés ci-dessus et dans ADR-0026.
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -699,7 +755,7 @@ Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont i
 | Audit | `GET /audit`, `GET /audit/{eventId}` | E7 |
 | Référentiels | `GET` régions / départements / communes / villages | **Non livré en E5** (lot autorisation) — **À ARBITRER** : E6 ou lot dédié ; écriture/import ⇒ X-02 (HORS LOT/P1) |
 | Santé | `GET /api/v1/health` | E1 |
-| P1 (hors socle) | sessions, appareils, invitations, MFA, délégations | E9 |
+| P1 (hors socle) | invitations, appareils (A-13), délégations | E9 — **sessions et MFA livrés par M0-FINAL** (`/auth/sessions`, `/auth/mfa`, révocation immédiate) |
 
 Conventions : préfixe `/api/v1`, enveloppe `data`/`meta`, pagination dès la page 0, tri sur liste blanche, erreurs RFC 9457, verrouillage optimiste (`version` / `If-Match` → 409).
 
@@ -734,7 +790,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **275 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2/M3/M4), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **291 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2/M3/M4 + M0-FINAL), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
@@ -771,6 +827,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 **Vérifications M4-AUDIT (2026-12-05) :** 275 tests verts (+9) : `CollectionIntegrationTest` 13/13 PASS — couverture nominale 200 des **17 endpoints non testés** (liste forms, GET/PATCH formulaire, PATCH/DELETE question, versions, offline-package, listes/détail soumissions, PATCH draft v2, request-correction 400→A_CORRIGER, corrections, reject 400→REJETEE, `GET /sync/status`, upload-init/chunks/complete, stub imports 400), **403 isolés** (même organisation, aucun rôle) sur les **32 opérations** M4 + 401, **404 périmètre** (admin étranger : formulaires/soumissions dont le nouveau filtre `formId`, listes vides 200, sync REJECTED sans `serverId` ni receipt, attachments étrangers), **périmètre projet** (SE affecté : listes filtrées, 404 sur accès directs, accès au projet d'affectation préservé), **oracles/IDOR** (clientUuid étranger → 404 masqué vs 409 même projet, `sync/status` filtré org+projet avec device étranger en liste vide, `sync/batch` sans fuite de `serverId` — contenu de réponse vérifié contre l'ID étranger, attachments au propriétaire `createdBy`), **séparation des tâches** (créateur bloqué 403 en validation finale, autre validateur 200) ; corrections `FormService.list`, `SubmissionService.list`/`create`, `SyncService.processItem`/`status`, `AttachmentController` ; **migration V50** (`sync_receipts.project_id` + backfill) et compteurs Flyway V49→V50 ; note `form:manage`/`submission:validate_n1/n2` alignée dans le cadrage M0 §3.3 ; recette M4 actualisée. Contrat OpenAPI inchangé (aucun endpoint/schéma modifié — la colonne V50 est interne) — régénération non requise.
 
+**Vérifications M0-FINAL (2026-12-05) :** 291 tests verts (+16) : `M0SocleSecurityIntegrationTest` 12/12 (logout/revoke-all/expiration/désactivation ⇒ 401 immédiat, `sid` étranger ⇒ 401, liste des sessions sans secret, `revoke-others`, DELETE ciblé idempotent, DELETE étranger 404, ADMIN 403 sur listes/détails bénéficiaires et documents avec écritures 201 conservées, 9 rôles × `/me`+`/sessions` et `/users` réservé ADMIN) ; `MfaSecurityIntegrationTest` 2/2 (403 sans `mfa:manage_own`, 6e vérification 429) ; `JwtAuthenticationFilterTest` 12/12 (+2 session révoquée / logout joignable) ; `RbacSeedInvariantsTest` ADMIN = catalogue − 7 ; `FlywayMigrationIntegrationTest` et `SeBackendApplicationTests` à V51. **V51** appliquée (51 migrations). Correctif M2 `deleteResult` (suppression des hypothèses avant le résultat) validé par `LogframeIntegrationTest` 6/6. ADR-0026 (proposé), matrice et recette E8 refondues, cadrage M0 §13 ajouté. Aucune sécurité désactivée : les tests exercent les refus 401/403/404.
+
 ---
 
 ## 9. Risques et points ouverts
@@ -779,7 +837,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 |---|---|---|
 | Décisions B-01 à B-14 | **Levé** : validées le 2026-11-30 ; B-06 appliquée en E3 (RS256, clés hors dépôt, `kid`, rotation documentée) ; **B-12 (403/404) appliquée en E5** (`ScopeGuard` 404 masqué, `@PreAuthorize` 403). | B-10 (dernier admin) appliqué en E6 (RB-10 + audit FAILURE). |
 | Dépôt Git | **Levé** : E0, E1, E2, E4, E5, E6 commités et validés ; E3 commité (`3ba7730`) mais en attente de revue. | Maintenir la règle « même commit » code + suivi. |
-| Matrice de permissions non signée | Les seeds V12/V13 sont en place mais les droits ambigus restent non accordés par défaut (`DIR`/`audit:read`, `BAIL`/`project:read_metadata`). | Validation métier/sécurité avant E8 ; toute évolution par migration V15+. |
+| Matrice de permissions non signée | Seeds V12/V13 en place ; V49 a complété `project:manage`/`user:manage` ; V51 a retiré 7 lectures à ADMIN (B-09) ; des droits ambigus restent non accordés par défaut (`DIR`/`audit:read`, `BAIL`/`project:read_metadata`). | État réel documenté dans `docs/recette/E8_MATRICE_PERMISSIONS.md` ; **arbitrages restants** : ADMIN `project:*` et écritures, masquage M8-V01, périmètre audit — ADR-0026. Toute évolution par migration V52+. |
 | Bootstrap admin | Compte initial sans mot de passe par défaut : dépend de `BOOTSTRAP_*`. | Fournir les variables via secrets d'environnement, exécuter une fois, changer le mot de passe. |
 | Compatibilité Spring Boot 4.2.0 / Springdoc 3.2.1 / Jackson 3 / Security 7 | **Levé en E1/E2** : démarrage réel, mapping JPA et tests verts. | Surveiller les montées de version mineures. |
 | Docker/Testcontainers | **Levé** : Docker 29.7.2, conteneur singleton `postgres:18.4-alpine`. | Garder l'image figée en CI. |
@@ -787,7 +845,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | Déni-liste de mots de passe compromis locale | Couverture statique : les fuites récentes ne sont pas couvertes | **Levé partiellement** (ADR-0010) : `classpath:security/password-denylist.txt` embarquée ; vérification en ligne (HIBP) = **point ouvert E8** — à arbitrer (réseau, politique de données, latence). |
 | Invalidation des jetons de reset antérieurs | Une nouvelle demande de récupération marque les jetons non utilisés précédents comme utilisés — hypothèse non prescrite par le catalogue | **À VALIDER** en revue sécurité (ADR-0010 §points) ; comportement testé et auditable. |
 | Version PostgreSQL cible | **Figée** : 18.4 (local et Testcontainers). | Aligner la CI. |
-| MFA reporté | Écart possible avec la recette | Décision B-11 explicite, risque accepté (P1). |
+| MFA | Livré partiellement en M0-FINAL (endpoints + permission + rate limit) | **Partiellement levé** : enroll/verify/disable/status sous `mfa:manage_own`, 5/5 min ; codes de récupération non implémentés, secret TOTP en clair (V48) — à traiter. |
 | Mot de passe local `postgres` inconnu | Tests manuels hors conteneur impossibles | Utiliser Testcontainers ou un conteneur dédié à credentials explicites. |
 | Aucun endpoint d'authentification en E2 | Le socle restait inutilisable fonctionnellement | **Levé en E3/E4** : login, refresh, logout, forgot/reset/change-password et `GET /auth/me` livrés et testés. |
 | Clés JWT hors dépôt | Démarrage impossible en prod sans clés ; une clé privée fuite compromet les access tokens émis | Gestion documentée dans `docs/security/JWT_KEYS.md` ; fournir les clés par secrets d'infrastructure ; en cas de fuite : rotation + révocation des sessions. Paire éphémère refusée en profil `prod`. |
@@ -801,16 +859,17 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | Contrat `invalidate()` sur les écritures d'autorisation | Une écriture d'`authz_version` sans invalidation laisse l'ancien instantané jusqu'au TTL (30 s) | Appel obligatoire dans E6 (affectations, activation) ; TTL `AUTH_AUTHZ_CACHE_TTL` en filet de sécurité — **levé en revue E6**. |
 | Sonde d'autorisation (`_probe`) en sources de test | Contexte Spring dédié (tests légèrement plus lent) ; si elle migrait en `src/main`, elle exposerait un endpoint non documenté | Squelette de test uniquement, jamais empaqueté dans le jar ; revue du diff à chaque commit. |
 | Lecture des référentiels géographiques | Contrat §6 prévu en E5 mais non livré (lot centré autorisation) | **À ARBITRER** : E6 ou lot dédié — aucune écriture/import (X-02 HORS LOT). |
-| Invalidation des jetons après revocation de session (logout) | Les access tokens restent valables jusqu'au TTL (15 min) après revocation de session | **À VALIDER** côté client (risque ouvert, E7/E8) ; mécanisme de révocation des sessions/refresh livré en E4, TTL conserve en E6. |
+| Invalidation des jetons après revocation de session (logout) | **Levé en M0-FINAL** : contrôle `sid` à chaque requête (owner + non révoquée + non expirée), sans cache → 401 immédiat après logout/revoke/désactivation. | Seul `POST /auth/logout` est exempté pour rester idempotent (2e appel = 200, audité `ALREADY_REVOKED`) — ADR-0026. |
 
 ---
 
 ## 10. Prochaines actions
 
-1. **M4-AUDIT TESTÉ** (2026-12-05) : 32/32 endpoints protégés, 5 anomalies de sécurité corrigées (listes multi-tenant, oracle clientUuid, `serverId` sync, `sync/status` IDOR, propriétaire attachments), migration **V50**, `CollectionIntegrationTest` 13/13 PASS. Résidus M4 : BF-M4-06 (validation serveur du payload), `REJETEE` terminal, N1 sans contrôle créateur≠validateur, verrou `clientUuid` par receipt `REJECTED`, stub `POST /imports/collections` (M11), OpenAPI N-09 détaillé, décisions M4-V01..V06.
-2. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
-3. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, matrice permissions, stabilisation verify CI, arbitrages §9.
-4. **Audit M5** (exécution) puis M6 à M11 : appliquer la même règle de progression (audit → corrections → tests → documentation → commit).
+1. **M0-FINAL TESTÉ** (2026-12-05) : révocation immédiate des access tokens (`sid`), A-12 (liste/révocation ciblée/`revoke-others`), MFA durcie (`mfa:manage_own` + 429), V51 (B-09 lecture), ADR-0026, matrice/recette E8 refondues, 291 tests verts. **Arbitrages en attente** : `project:*` ADMIN, écritures ADMIN, masquage M8-V01, périmètre `audit:read`, `must_change_password`, secrets TOTP/DB, BAIL, délégations.
+2. **M4-AUDIT TESTÉ** (2026-12-05) : 32/32 endpoints protégés, 5 anomalies de sécurité corrigées, migration **V50**, `CollectionIntegrationTest` 13/13. Résidus M4 : BF-M4-06, `REJETEE` terminal, N1 sans contrôle créateur≠validateur, verrou `clientUuid` par receipt `REJECTED`, stub `POST /imports/collections` (M11), OpenAPI N-09 détaillé, décisions M4-V01..V06.
+3. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
+4. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, stabilisation verify CI, arbitrages matrice/ADR-0026.
+5. **Audit M5** (exécution) puis M6 à M11 : appliquer la même règle de progression (audit → corrections → tests → documentation → commit) — **ne pas démarrer sans demande utilisateur**.
 
 ---
 
@@ -884,3 +943,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-05 | M2-AUDIT | Audit M2 cadre logique (cadrage + ADR-0016 + recette + 18 endpoints) : 18/18 protégés, `LogframeService` sous `ScopeGuard` partout, 5 permissions `logframe:*` seedées V19 — aucune anomalie sécurité. Corrections : couverture 7 endpoints non testés + 403 isolés (create/validate/publish/export, même org) + 404 périmètre (admin étranger, 5 opérations) → `LogframeIntegrationTest` 3→6 ; note d'alignement `logframe:manage` (indicatif) dans cadrage M0 §3.3 ; recette M2 2/2→6/6 et résidu « tests négatifs/périmètre » levé. `mvnw verify` **261 tests verts**. Écarts restants : export PDF/XLSX (M2-V04), OpenAPI N-09 détaillé. | Agent |
 | 2026-12-05 | M3-AUDIT | Audit M3 indicateurs (cadrage + ADR-0017 + recette + 19 endpoints) : 19/19 protégés, `IndicatorService` sous `ScopeGuard`, 9 permissions `indicator:*` seedées V21 — aucun endpoint sans droit. Anomalie sécurité M3-A1 : `GET /indicators` (sans `projectId`) et `GET /projects` (correction transverse **M1-A7**) filtraient par organisation sans tenir compte des affectations limitées à un projet (métadonnées inter-projets exposées alors que les accès directs renvoient 404 `ScopeGuard`) → `IndicatorService.list` et `ProjectService.list` filtrent sur les projets accessibles (aligné `DashboardService`/`ExecutionService`). Anomalie M3-A2 : 7 endpoints sans test, aucun 401/404 périmètre/projet → `IndicatorIntegrationTest` 2→6 et `ProjectIntegrationTest` 8→9. M3-A3 : note d'alignement `indicator:manage`/`target:manage` (indicatif → réel V21) dans cadrage M0 §3.3. M3-A4 : recette M3 1/1→6/6 et résidu « scope cross-project » levé ; recette M1 mise à jour (statut, vérifications, M1-A7). Points de conception documentés : RG-12 `DECREASE` non appliqué au taux (décision ouverte), workflow sans garde-fou d'état, `requireZone` inutilisé, stub `POST /imports/indicators` (M11), partages M0 absents de la liste. Contrat OpenAPI inchangé (régénération non requise), aucune migration. `mvnw verify` **266 tests verts**. | Agent |
 | 2026-12-05 | M4-AUDIT | Audit M4 formulaires/collecte/sync (cadrage + ADR-0018 + recette + 32 endpoints) : 32/32 protégés, 16 permissions `form:*`/`submission:*`/`sync:*`/`attachment:upload`/`import:collections` seedées V23 — aucun endpoint sans droit. **5 anomalies de sécurité corrigées** : M4-A1 fuite multi-tenant critique (`GET /forms` + `GET /submissions` sans `projectId` = toutes organisations, filtre `formId` sans périmètre) → filtrage par projets accessibles + 404 masqué (`FormService.list`, `SubmissionService.list`) ; M4-A2 oracle de création (`findByClientUuid` avant `requireProject` → 409 inter-tenant) → périmètre d'abord, doublon étranger 404 masqué, même projet 409 (`SubmissionService.create`) ; M4-A3 fuite `serverId` + empoisonnement receipts (DUPLICATE avant `requireProject`) → scope d'abord sans écriture hors périmètre, CONFLICT sans `serverId` pour un doublon étranger (`SyncService.processItem`) ; M4-A4 IDOR `GET /sync/status` (aucun contrôle de propriétaire sur `deviceId`) → filtrage par périmètre avec **migration V50** `sync_receipts.project_id` (backfill, FK, index ; V22/V23 inchangées), device hors périmètre = liste vide anti-oracle (`SyncService.status`) ; M4-A5 IDOR attachments (`chunks`/`complete` sans propriétaire) → `createdBy == principal`, 404 masqué (`AttachmentController`). M4-A6 : 17/32 endpoints sans test, aucun 401/403 isolé/404 périmètre → `CollectionIntegrationTest` 4→13. M4-A7 : note d'alignement `form:manage`/`submission:validate_n1/n2` (indicatif → réel V23) dans cadrage M0 §3.3. M4-A8 : compteurs Flyway V49→V50 (`FlywayMigrationIntegrationTest`, `SeBackendApplicationTests`). Résidus documentés : BF-M4-06, `@Valid` absent sur reject/corrections, lat/lon sans bornes, `REJETEE` terminal, N1 sans contrôle créateur≠validateur, `reactivate`+`expiresAt`, verrou `clientUuid` par receipt `REJECTED`, stub imports 400, ADR-0018 « Proposé ». Contrat OpenAPI inchangé (régénération non requise). `mvnw verify` **275 tests verts**. | Agent |
+| 2026-12-05 | M0-FINAL | Finalisation du socle : **révocation immédiate** des access tokens (contrôle `sid` owner/non révoquée/non expirée à chaque requête, sans cache ; logout exempté pour rester idempotent) ; **A-12** (`GET /auth/sessions` sans secret, `DELETE /auth/sessions/{id}` avec 404 anti-IDOR, `POST /auth/sessions/revoke-others`, `revoke-all` sous `session:revoke_own`) ; **MFA durcie** (`mfa:manage_own` sur les 4 endpoints, rate limit 5/5 min, audits d'échec) ; **V51** retire 7 permissions de lecture à ADMIN (B-09 : `beneficiary:read`/`read_nominative`, `household:read`/`read_nominative`, `document:read`/`read_sensitive`/`download`), écritures et `project:*` conservés sous arbitrage ; correctif latent M2 `deleteResult` (suppression explicite des hypothèses, alignée `ON DELETE CASCADE`) ; tests `M0SocleSecurityIntegrationTest` (12) + `MfaSecurityIntegrationTest` (2) + `JwtAuthenticationFilterTest` (+2), ADMIN→ADMIN+SE sur bénéficiaires/documents, Flyway V50→V51 ; ADR-0026 (proposé), matrice/recette E8 refondues, cadrage M0 §13. `mvnw.cmd -B verify` **291 tests verts**, BUILD SUCCESS. | Agent |

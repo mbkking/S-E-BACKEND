@@ -13,10 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ong.se.audit.AuditService;
+import com.ong.se.common.error.NotFoundException;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.security.InMemoryRateLimiter;
 import com.ong.se.common.security.JwtTokenService;
 import com.ong.se.identity.api.dto.LoginRequest;
+import com.ong.se.identity.api.dto.SessionView;
 import com.ong.se.identity.domain.AuthSession;
 import com.ong.se.identity.domain.LoginAttempt;
 import com.ong.se.identity.domain.RefreshToken;
@@ -38,6 +40,7 @@ public class AuthService {
 	public static final String ACTION_REFRESH_REJECTED = "AUTH_REFRESH_REJECTED";
 	public static final String ACTION_REFRESH_REUSE_DETECTED = "AUTH_REFRESH_REUSE_DETECTED";
 	public static final String ACTION_LOGOUT = "AUTH_LOGOUT";
+	public static final String ACTION_SESSION_REVOKED = "AUTH_SESSION_REVOKED";
 
 	private static final String ENTITY_USER = "USER";
 	private static final String ENTITY_SESSION = "AUTH_SESSION";
@@ -54,6 +57,7 @@ public class AuthService {
 	private static final String REASON_ALREADY_REVOKED = "ALREADY_REVOKED";
 	private static final String REASON_SESSION_UNKNOWN = "SESSION_UNKNOWN";
 	private static final String REASON_LOGOUT = "LOGOUT";
+	private static final String REASON_USER_REVOKED = "USER_REVOKED";
 
 	private final UserRepository userRepository;
 	private final AuthSessionRepository authSessionRepository;
@@ -264,10 +268,48 @@ public class AuthService {
 		return count;
 	}
 
+	@Transactional(readOnly = true)
+	public List<SessionView> listOwnSessions(AuthenticatedUser principal) {
+		Instant now = clock.instant();
+		UUID currentSessionId = principal.sessionId();
+		return authSessionRepository.findByUserIdAndRevokedAtIsNull(principal.userId()).stream()
+				.filter(session -> session.getExpiresAt().isAfter(now))
+				.sorted(java.util.Comparator.comparing(AuthSession::getCreatedAt).reversed())
+				.map(session -> toSessionView(session, currentSessionId))
+				.toList();
+	}
+
+	@Transactional
+	public boolean revokeOwnSession(AuthenticatedUser principal, UUID sessionId, String ip, String userAgent) {
+		AuthSession session = authSessionRepository.findById(sessionId)
+				.filter(candidate -> candidate.getUser().getId().equals(principal.userId()))
+				.orElseThrow(() -> new NotFoundException("Session introuvable."));
+		return revokeSession(session, REASON_USER_REVOKED, ACTION_SESSION_REVOKED, ip, userAgent);
+	}
+
+	@Transactional
+	public int revokeOtherOwnSessions(AuthenticatedUser principal, String ip, String userAgent) {
+		int count = 0;
+		for (AuthSession session : authSessionRepository.findByUserIdAndRevokedAtIsNull(principal.userId())) {
+			if (!session.getId().equals(principal.sessionId())
+					&& revokeSession(session, REASON_USER_REVOKED, ACTION_SESSION_REVOKED, ip, userAgent)) {
+				count++;
+			}
+		}
+		return count;
+	}
+
 	private void revokeSession(AuthSession session, String reason, String ip, String userAgent) {
+		revokeSession(session, reason, ACTION_LOGOUT, ip, userAgent);
+	}
+
+	private boolean revokeSession(AuthSession session, String reason, String action, String ip, String userAgent) {
 		Instant now = clock.instant();
 		if (session.getRevokedAt() != null) {
-			return;
+			auditService.record(AuditService.ACTOR_USER, session.getUser().getId(), action,
+					AuditService.OUTCOME_SUCCESS, REASON_ALREADY_REVOKED, ENTITY_SESSION,
+					session.getId().toString(), ip, userAgent);
+			return false;
 		}
 		session.setRevokedAt(now);
 		session.setRevokedReason(reason);
@@ -278,7 +320,15 @@ public class AuthService {
 				refreshTokenRepository.save(refreshToken);
 			}
 		}
-		auditService.record(AuditService.ACTOR_USER, session.getUser().getId(), ACTION_LOGOUT, AuditService.OUTCOME_SUCCESS, reason, ENTITY_SESSION, session.getId().toString(), ip, userAgent);
+		auditService.record(AuditService.ACTOR_USER, session.getUser().getId(), action,
+				AuditService.OUTCOME_SUCCESS, reason, ENTITY_SESSION, session.getId().toString(), ip, userAgent);
+		return true;
+	}
+
+	private static SessionView toSessionView(AuthSession session, UUID currentSessionId) {
+		return new SessionView(session.getId(), session.getDeviceId(), session.getIp(), session.getUserAgent(),
+				session.getCreatedAt(), session.getLastSeenAt(), session.getExpiresAt(),
+				session.getId().equals(currentSessionId));
 	}
 	private AuthResult openSession(User user, LoginRequest request, String identifierHash, String ip, String userAgent,
 			Instant now) {		Instant expiry = now.plus(properties.getRefreshTokenTtl());

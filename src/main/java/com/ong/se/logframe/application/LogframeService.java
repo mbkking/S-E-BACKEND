@@ -119,7 +119,12 @@ public class LogframeService {
 	public void deleteResult(AuthenticatedUser actor, UUID resultId, String ip, String userAgent) {
 		LogframeResult r = resultRepository.findById(resultId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		Logframe lf = requireDraft(actor, r.getLogframe().getId());
+		// Le schéma déclare ON DELETE CASCADE sur les hypothèses ; la suppression JPA
+		// doit refléter ce comportement pour ne pas laisser d'entité gérée référençant
+		// un résultat supprimé.
+		assumptionRepository.deleteAll(assumptionRepository.findByResultIdOrderByCreatedAtAsc(resultId));
 		resultRepository.delete(r);
+		resultRepository.flush();
 		audit(actor, "LOGFRAME_RESULT_DELETED", lf.getId(), ip, userAgent);
 	}
 

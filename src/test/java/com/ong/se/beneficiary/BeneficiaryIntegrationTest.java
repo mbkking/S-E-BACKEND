@@ -42,7 +42,7 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        var admin = support.newUserWithRole("ADMIN");
+        var admin = support.newUserWithRoles("ADMIN", "SE");
         token = login(admin.getEmail());
     }
 

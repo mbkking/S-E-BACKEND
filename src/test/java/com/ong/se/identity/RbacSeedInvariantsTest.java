@@ -42,15 +42,24 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 	}
 
 	@Test
-	void adminHoldsExactlyTheCatalogueAndNothingMore() {
+	void adminHoldsTheTechnicalCatalogueButNoNominativeOrDocumentRead() {
 		Role admin = roleRepository.findByCode("ADMIN").orElseThrow();
 		Set<String> catalogue = permissionRepository.findAll().stream().map(Permission::getCode)
 				.collect(Collectors.toSet());
 		Set<String> adminPermissions = admin.getPermissions().stream().map(Permission::getCode)
 				.collect(Collectors.toSet());
 
-		assertEquals(catalogue, adminPermissions);
+		Set<String> withdrawnFromAdmin = Set.of("beneficiary:read", "beneficiary:read_nominative",
+				"household:read", "household:read_nominative", "document:read", "document:read_sensitive",
+				"document:download");
+		Set<String> expected = catalogue.stream().filter(code -> !withdrawnFromAdmin.contains(code))
+				.collect(Collectors.toSet());
+
+		assertEquals(expected, adminPermissions);
+		assertTrue(adminPermissions.containsAll(
+				Set.of("user:manage", "audit:read", "permission:read", "project:manage")));
 	}
+
 
 	@Test
 	void agentHasLeastPrivilegeAndNoAdministrativeRight() {

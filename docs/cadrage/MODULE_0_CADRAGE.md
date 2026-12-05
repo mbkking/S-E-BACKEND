@@ -620,3 +620,20 @@ Sous réserve de validation :
 6. **B-09 — ADMIN :** autoriser `project:read_metadata` borné pour les affectations, sans accès métier ?
 7. **B-11 — MFA :** reporter en P1 après E8, ou l'inclure dans le socle ?
 8. **B-13/B-14 — Nommage :** codes de rôles `ADMIN/DIR/COORD/CP/SE/SUP/AGENT/FIN/BAIL` et package `com.ong.se` ?
+
+---
+
+## 13. État de livraison du socle (2026-12-05)
+
+Cette section décrit le **comportement implémenté et testé**, à distinguer des exigences validées et des arbitrages encore ouverts.
+
+| Élément | État | Preuve / limite |
+|---|---|---|
+| A-12 — sessions listables/révocables | **Livré** | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others`, `revoke-all` protégé par `session:revoke_own`. 12 tests `M0SocleSecurityIntegrationTest`. |
+| Révocation immédiate des access tokens | **Livré** | Contrôle `sid` (owner + non révoquée + non expirée) à chaque requête ; logout exempté pour rester idempotent. ADR-0026. |
+| A-13 — appareils reconnus | **Non livré** | `device_id` existe dans `auth_sessions` mais aucun endpoint `/auth/devices` n'est exposé. |
+| A-15 — MFA comptes privilégiés | **Partiellement livré** | `enroll/verify/disable/status` sous `mfa:manage_own`, rate limit 5/5 min, audits d'échec. Codes de récupération non implémentés (`recovery_code_hashes` inutilisé) ; secret TOTP en clair (V48). |
+| B-09 — ADMIN sans accès métier nominatif | **Partiellement livré** | V51 retire 7 permissions de **lecture** (bénéficiaires, ménages, documents). Les `project:*` ADMIN et les écritures métier restent conservés → **à arbitrer**. |
+| Matrice de permissions | **Documentée, non validée** | `docs/recette/E8_MATRICE_PERMISSIONS.md` (état réel + points ouverts). |
+
+Points ouverts détaillés : ADR-0026 §« Points à confirmer » et `E8_MATRICE_PERMISSIONS.md` §3.
