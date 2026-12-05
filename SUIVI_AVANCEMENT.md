@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Durcissement transversal H1-H5 mergé ; suite résidus faisables à poursuivre.
-**Dernière mise à jour :** 2026-12-04
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main.
+**Lot courant :** Audit transversal M0 + corrections A1.2/A1.7 (permissions, tests, OpenAPI) ; suite = audit module par module M1→M11.
+**Dernière mise à jour :** 2026-12-05
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audit transversal M0 corrigé et testé (2026-12-05).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -104,7 +104,8 @@
 | A1.3 | Parcours post-soumission/review/notifications | `PARTIEL` | Workflow soumission/validation/rejet M4 livré ; notifications réelles hors MVP (M11 prefs seulement).
 | A1.4 | Consultation pièces jointes/reprise upload | `PARTIEL` | M10 livré (métadonnées, download-url, finalize) ; reprise/abort/upload-status non implémentés.
 | A1.6 | Idempotence générale/offline | `PARTIEL` | Idempotence sync M4 (clientUuid) + import jobs M11 ; généralisation hors périmètre MVP.
-| A3-A5 | Priorité P2 / harmonisation / décisions | `CADRÉ (À VALIDER)` | `docs/cadrage/A3_A5_DECISIONS_A_VALIDER.md` ; smoke+postman MVP ajoutés (`docs/recette/*`) ; décisions métier/infra requises pour clôture définitive.
+| A3-A5 | Priorité P2 / harmonisation / décisions | `CADRÉ (À VALIDER)` | `docs/cadrage/A3_A5_DECISIONS_A_VALIDER.md` ; smoke+postman MVP ajoutés (`docs/recette/*`) ; décisions métier/infra requises pour clôture définitive. |
+| M0-AUDIT | Audit transversal M0 : permissions manquantes, endpoints sans test, OpenAPI, docs | `TESTÉ` | `mvnw verify` vert **250 tests** ; V49 seeds `project:manage`/`user:manage` ; 7 tests A1.2/A1.7 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés ; voir §3.10. |
 
 ---
 
@@ -404,6 +405,53 @@ Contrat appliqué d'après ADR-0007 (D-01 à D-05, N-04), NFR-AUD-01/RG-30, le c
 
 ---
 
+### 3.10 M0-AUDIT — Audit transversal et corrections (2026-12-05)
+
+Audit de conformité du backend complet (M0-M11 + annexes) aux sources obligatoires (README, ARCHITECTURE, SUIVI, cadrages M0-M11, A3_A5_DECISIONS_A_VALIDER, recette, ADR, PDF) et au code réel (142 permissions référencées, contrôleurs, migrations V1-V48, tests, OpenAPI).
+
+#### Anomalies identifiées
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M0-A1 | Permissions `project:manage` et `user:manage` référencées par `@PreAuthorize` mais **absentes du seed** : les endpoints partage projet (A1.2) et effacement (A1.7) renvoyaient 403 systématiquement. | **Corrigé** (V49) — arbitrage utilisateur 2026-12-05 : `project:manage` → ADMIN/DIR/COORD/CP, `user:manage` → ADMIN seul. |
+| M0-A2 | Même cause que A1 sur l'ensemble des endpoints A1.2/A1.7 (aucun test ne couvrait ces flux). | **Corrigé** (V49 + 7 tests). |
+| M0-A3 | Endpoints `delegations` (A2.6) et `budget-lines` (A2.10) livrés « compile OK » **sans test d'intégration** (MVP annexes). | **Écart restant** — à traiter au lot d'audit du module correspondant (M2/M11). |
+| M0-A4 | Export `docs/openapi/openapi.json` obsolète (31 paths) vs ~252 paths réellement exposés. | **Corrigé** — régénéré depuis `/v3/api-docs` (252 paths, 387 schémas). |
+| M0-A5 | Tableaux de statuts `README.md` (arrêté à M4) et `ARCHITECTURE.md` (« couvre le Module 0 ») obsolètes. | **Corrigé** — README (M0-M11, arborescence 17 packages, V1..V49) et ARCHITECTURE (M0 + M1-M11). |
+| M0-A6 | 6 permissions « orphelines » seedées (V12/V13) qu'aucun endpoint n'utilise : `settings:read`, `settings:update` (doublons de `setting:*` V37), `project:read_metadata`, `notification:read_own`, `session:read_own`, `session:revoke_own`, `mfa:manage_own` (endpoints MFA/sessions en `isAuthenticated()`). Inertes : aucun accès ouvert, aucun risque sécurité. | **Décision utilisateur 2026-12-05 : conserver + documenter.** Aucune migration de suppression. |
+
+#### Corrections livrées
+
+| Élément | Fichier |
+|---|---|
+| Migration seed permissions | `src/main/resources/db/migration/V49__seed_share_and_erasure_permissions.sql` (`project:manage` ADMIN/DIR/COORD/CP ; `user:manage` ADMIN ; idempotent `WHERE NOT EXISTS`) |
+| Tests partage projet (A1.2) | `src/test/java/com/ong/se/project/ProjectShareIntegrationTest.java` (4 tests) |
+| Tests effacement (A1.7) | `src/test/java/com/ong/se/beneficiary/ErasureIntegrationTest.java` (3 tests) |
+| Compteur de migrations | `FlywayMigrationIntegrationTest` et `SeBackendApplicationTests` : 48 → **49** |
+| Export OpenAPI | `docs/openapi/openapi.json` régénéré (252 paths, dont `/projects/{id}/shares*` et `/privacy/erasure-requests*`) |
+| Documentation | `README.md` (statuts M0-M11, arborescence, migrations V49), `ARCHITECTURE.md` (périmètre M0+M1-M11) |
+
+**Endpoints couverts par les nouveaux tests :** `GET/POST /api/v1/projects/{projectId}/shares`, `DELETE /api/v1/projects/{projectId}/shares/{shareId}` (`project:manage`) ; `GET/POST /api/v1/privacy/erasure-requests`, `POST .../{id}/approve`, `POST .../{id}/execute` (`user:manage`).
+
+**Preuves d'exécution (2026-12-05) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **250 tests**, 0 échec, 0 erreur (baseline 243 + 7 nouveaux). |
+| `ProjectShareIntegrationTest` | 4/4 PASS (201/200/409/204, 403 sans permission, 401 sans jeton, 404 hors périmètre, 404 inconnu). |
+| `ErasureIntegrationTest` | 3/3 PASS (flux PENDING→APPROVED→EXECUTED + anonymisation vérifiée, 403/401, 404 inconnu). |
+| Démarrage réel (jar, base locale) | Flyway : `Successfully applied 1 migration … now at version v49` ; `/actuator/health` 200 ; `/v3/api-docs` 200 → export régénéré. |
+
+#### Écarts restants après M0-AUDIT
+
+- **M0-A3** : tests d'intégration `delegations` et `budget-lines` non écrits (à faire avec l'audit du module porteur).
+- **M0-A6** : permissions orphelines conservées (décision 2026-12-05), à revoir si un endpoint les adopte un jour.
+- **Décisions A5** (`docs/cadrage/A3_A5_DECISIONS_A_VALIDER.md`) toujours ouvertes et non implémentées comme règles : partage bailleurs, privacy/effacement, workflow rapports, delegations, MFA, budget, visibilité transversale.
+
+**Statut final du lot : `TESTÉ`** — corrections implémentées, tests exécutés, migration vérifiée (49), documentation et OpenAPI actualisés.
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -499,7 +547,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **184 tests** (E5 + E6 + E7), 0 échec, 0 erreur, jar empaqueté. |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **250 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
@@ -525,6 +573,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 **Vérifications E6 (2026-12-01) :** 176 tests verts (+47) dont 21 tests d'intégration d'administration de bout en bout (`UserAdministrationIntegrationTest`, `RoleAssignmentIntegrationTest`, `RoleAdministrationIntegrationTest`), 6 tests d'invariants B-10, 2 tests de catalogue de permissions, 5 tests de documentation OpenAPI admin ; ADR-0013 ; revue du diff : aucun secret, aucun endpoint de production au-delà des 15 endpoints d'administration, aucune donnée nominative dans l'audit.
 
 **Vérifications E7 (2026-12-01) :** 184 tests verts (+8) dont 7 tests d'intégration d'audit (`AuditIntegrationTest` : 401/403 RBAC `audit:read`, filtres action/outcome, tri invalide 400, détail 200/404) et extension OpenAPI admin (+1) ; ADR-0014 ; aucune opération d'écriture exposée ; consultation en lecture seule, DTO minimisé (D-05).
+
+**Vérifications M0-AUDIT (2026-12-05) :** 250 tests verts (+7) dont `ProjectShareIntegrationTest` (4 : lifecycle partage 201/200/409/204, 403 sans `project:manage`, 401 sans jeton, 404 hors périmètre et inconnu) et `ErasureIntegrationTest` (3 : flux PENDING→APPROVED→EXECUTED avec anonymisation contrôlée, 403/401, 404) ; V49 appliquée sur la base locale au démarrage réel (`now at version v49`) ; export `docs/openapi/openapi.json` régénéré (252 paths) ; `README.md`/`ARCHITECTURE.md` alignés sur M0-M11. Aucune sécurité désactivée : les tests exercent bien les refus 401/403/404.
 
 ---
 
@@ -634,3 +684,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | QA recette | Postman/smoke MVP enrichis (MFA, rapports workflow, budget, shares, delegations, erasure, upload status, revoke sessions). | Agent |
 | 2026-12-04 | A1.4 reprise upload | Ajout endpoint PUT /documents/{id}/content/append (X-Upload-Offset, stockage local append) + statut upload expose uploadedBytes/expectedSizeBytes. DocumentIntegrationTest PASS. | Agent |
 | 2026-12-04 | Postman auth collection | Mise a jour postman-auth-collection.json avec modules M6-M11 + annexes MVP (MFA, shares, delegations, erasure, budget, upload append/status). | Agent |
+| 2026-12-05 | M0-AUDIT | Audit transversal M0 (sources + code + migrations V1-V48 + tests + OpenAPI) : 6 anomalies M0-A1..A6. Corrections : V49 seeds `project:manage` (ADMIN/DIR/COORD/CP) et `user:manage` (ADMIN) sur arbitrage utilisateur ; `ProjectShareIntegrationTest` (4) + `ErasureIntegrationTest` (7 tests nouveaux au total) ; compteurs Flyway 48→49 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés M0-M11 ; M0-A6 arbitré « conserver + documenter ». `mvnw verify` **250 tests verts** ; V49 appliquée sur base locale. Écart restant : M0-A3 (tests delegations/budget-lines). | Agent |

@@ -7,10 +7,11 @@ Ce document explique l'architecture du backend, les technologies utilisées, et 
 
 ## 2. Vue d'ensemble
 
-Le projet est un **backend API** pour la plateforme S&E (Suivi & Évaluation) d'une ONG. Il couvre actuellement le **Module 0** du catalogue API :
+Le projet est un **backend API** pour la plateforme S&E (Suivi & Évaluation) d'une ONG. Il couvre le **Module 0 (socle)** ainsi que les **Modules M1 à M11** du catalogue API :
 
 - **Chapitre 0 — Conventions et contrats communs** : enveloppe de réponse, pagination, erreurs RFC 9457, sécurité, OpenAPI, traçabilité.
 - **Chapitre 1 — Socle** : authentification, utilisateurs, rôles, permissions, référentiels géographiques, audit.
+- **M1–M11** : projets/programmes, cadre logique, indicateurs, formulaires/collecte/sync, suivi d'exécution, tableaux de bord, évaluations, bénéficiaires, risques, gestion documentaire, services transversaux (voir `SUIVI_AVANCEMENT.md` pour le statut lot par lot).
 
 Le backend expose des API REST consommées par un frontend (Angular prévu côté cahier des charges), avec Swagger/OpenAPI pour la documentation et les tests manuels.
 

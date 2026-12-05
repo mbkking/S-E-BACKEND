@@ -139,19 +139,28 @@ Les tests d’intégration utilisent **Testcontainers** : Docker doit être dém
 
 ```text
 .
-├── docs/                    # ADR, cadrage, recette
+├── docs/                    # ADR, cadrage, recette, OpenAPI exporté
 ├── src/main/java/com/ong/se/
-│   ├── audit/               # Audit
+│   ├── audit/               # Journal d'audit (consultation)
+│   ├── beneficiary/         # M8 Bénéficiaires, ménages, interventions ; effacement A1.7
 │   ├── collection/          # M4 Formulaires, soumissions, sync
 │   ├── common/              # Erreurs, sécurité, API, web
-│   ├── identity/            # Auth, users, rôles
+│   ├── dashboard/           # M6 Tableaux de bord et analyses
+│   ├── document/            # M10 Gestion documentaire
+│   ├── evaluation/          # M7 Évaluations et recommandations
+│   ├── execution/           # M5 Suivi d'exécution et actions correctives
+│   ├── health/              # Santé du service
+│   ├── identity/            # Auth, users, rôles, MFA
 │   ├── indicator/           # M3 Indicateurs, cibles, réalisations
 │   ├── logframe/            # M2 Cadre logique
-│   ├── organization/        # Organisation/référentiels
-│   └── project/             # M1 Projets/programmes
+│   ├── organization/        # Organisation
+│   ├── project/             # M1 Projets/programmes, structure, partages (A1.2)
+│   ├── reference/           # Référentiels géographiques
+│   ├── risk/                # M9 Risques et mesures d'atténuation
+│   └── transversal/         # M11 Paramètres, rapports, imports/exports, notifications
 ├── src/main/resources/
 │   ├── application*.yml
-│   └── db/migration/        # Migrations Flyway V1..V23+
+│   └── db/migration/        # Migrations Flyway V1..V49
 ├── src/test/java/           # Tests unitaires/intégration
 ├── SUIVI_AVANCEMENT.md      # Suivi des modules/lots
 └── pom.xml
@@ -163,11 +172,18 @@ Le suivi détaillé est dans [`SUIVI_AVANCEMENT.md`](./SUIVI_AVANCEMENT.md).
 
 | Module | Statut |
 |---|---|
-| M0 — Socle transverse | TESTÉ (résidus acceptés) |
+| M0 — Socle transverse | TESTÉ (résidus E8 acceptés) |
 | M1 — Projets et programmes | TESTÉ |
 | M2 — Cadre logique / théorie du changement | TESTÉ |
 | M3 — Indicateurs, cibles, réalisations | TESTÉ |
 | M4 — Formulaires, collecte, workflow, sync offline | TESTÉ (MVP) |
+| M5 — Suivi d'exécution et actions correctives | TESTÉ |
+| M6 — Tableaux de bord et analyses | TESTÉ |
+| M7 — Évaluations et recommandations | TESTÉ |
+| M8 — Bénéficiaires, ménages, interventions | TESTÉ |
+| M9 — Risques et mesures d'atténuation | TESTÉ |
+| M10 — Gestion documentaire | TESTÉ |
+| M11 — Services transversaux (paramètres, rapports, imports/exports) | TESTÉ |
 
 ## Dépannage
 
