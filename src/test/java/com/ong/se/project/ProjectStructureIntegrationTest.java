@@ -1,6 +1,8 @@
 // Test d'integration M1-E3 : structure projet (zones, equipe, composantes, activites, calendrier, objectifs, summary).
 package com.ong.se.project;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -30,8 +32,14 @@ import com.ong.se.organization.domain.Organization;
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 import com.ong.se.project.domain.Donor;
 import com.ong.se.project.infrastructure.DonorRepository;
+import com.ong.se.reference.domain.Commune;
+import com.ong.se.reference.domain.Department;
 import com.ong.se.reference.domain.Region;
+import com.ong.se.reference.domain.Village;
+import com.ong.se.reference.infrastructure.persistence.CommuneRepository;
+import com.ong.se.reference.infrastructure.persistence.DepartmentRepository;
 import com.ong.se.reference.infrastructure.persistence.RegionRepository;
+import com.ong.se.reference.infrastructure.persistence.VillageRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
 @SpringBootTest
@@ -49,12 +57,18 @@ class ProjectStructureIntegrationTest extends PostgresIntegrationTest {
 	@Autowired private PasswordEncoder passwordEncoder;
 	@Autowired private DonorRepository donorRepository;
 	@Autowired private RegionRepository regionRepository;
+	@Autowired private DepartmentRepository departmentRepository;
+	@Autowired private CommuneRepository communeRepository;
+	@Autowired private VillageRepository villageRepository;
 
 	private AuthTestSupport support;
 	private String token;
 	private Organization org;
 	private Donor donor;
 	private Region region;
+	private Department department;
+	private Commune commune;
+	private Village village;
 
 	@BeforeEach
 	void setUp() throws Exception {
@@ -64,6 +78,9 @@ class ProjectStructureIntegrationTest extends PostgresIntegrationTest {
 		token = login(admin.getEmail());
 		donor = donorRepository.save(new Donor(org, "D-" + UUID.randomUUID().toString().substring(0, 6), "Donor"));
 		region = regionRepository.save(new Region("R-" + UUID.randomUUID().toString().substring(0, 4), "Region Test"));
+		department = departmentRepository.save(new Department(region, "D-" + UUID.randomUUID().toString().substring(0, 4), "Departement Test"));
+		commune = communeRepository.save(new Commune(department, "C-" + UUID.randomUUID().toString().substring(0, 4), "Commune Test"));
+		village = villageRepository.save(new Village(commune, "V-" + UUID.randomUUID().toString().substring(0, 4), "Village Test"));
 	}
 
 	@Test
@@ -129,6 +146,96 @@ class ProjectStructureIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.components").value(1))
 				.andExpect(jsonPath("$.data.activities").value(1));
+	}
+
+	@Test
+	void hierarchicalZonesStoreDeepestLevelAndFilterProjects() throws Exception {
+		String projectId = createProject("PRJ-HIER");
+
+		mockMvc.perform(put(PROJECTS + "/" + projectId + "/zones").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"zones\":[{" + zoneJson(region.getId(), department.getId(), commune.getId(), village.getId()) + "}]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.length()").value(1))
+				.andExpect(jsonPath("$.data[0].level").value("VILLAGE"))
+				.andExpect(jsonPath("$.data[0].villageId").value(village.getId().toString()))
+				.andExpect(jsonPath("$.data[0].communeId").value(commune.getId().toString()))
+				.andExpect(jsonPath("$.data[0].departmentId").value(department.getId().toString()))
+				.andExpect(jsonPath("$.data[0].regionId").value(region.getId().toString()));
+
+		mockMvc.perform(get(PROJECTS + "/" + projectId + "/zones").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data[0].level").value("VILLAGE"));
+
+		mockMvc.perform(get(PROJECTS).header("Authorization", "Bearer " + token).param("regionId", region.getId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content[?(@.id == '" + projectId + "')]").value(hasSize(1)));
+		mockMvc.perform(get(PROJECTS).header("Authorization", "Bearer " + token).param("departmentId", department.getId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content[?(@.id == '" + projectId + "')]").value(hasSize(1)));
+		mockMvc.perform(get(PROJECTS).header("Authorization", "Bearer " + token).param("communeId", commune.getId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content[?(@.id == '" + projectId + "')]").value(hasSize(1)));
+		mockMvc.perform(get(PROJECTS).header("Authorization", "Bearer " + token).param("villageId", village.getId().toString()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content[?(@.id == '" + projectId + "')]").value(hasSize(1)));
+	}
+
+	@Test
+	void incoherentZoneChainIsRejected() throws Exception {
+		String projectId = createProject("PRJ-ZONE-KO");
+		Region otherRegion = regionRepository.save(new Region("RX-" + UUID.randomUUID().toString().substring(0, 4), "Autre region"));
+
+		mockMvc.perform(put(PROJECTS + "/" + projectId + "/zones").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"zones\":[{" + zoneJson(otherRegion.getId(), department.getId(), commune.getId(), village.getId()) + "}]}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+		mockMvc.perform(get(PROJECTS + "/" + projectId + "/zones").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.length()").value(0));
+	}
+
+	@Test
+	void duplicateZonesAreDeduplicatedAndAncestorsAreOptional() throws Exception {
+		String projectId = createProject("PRJ-ZONE-DUP");
+
+		mockMvc.perform(put(PROJECTS + "/" + projectId + "/zones").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"zones\":[{" + zoneJson(region.getId(), department.getId(), commune.getId(), village.getId()) + "},"
+						+ "{" + zoneJson(region.getId(), department.getId(), commune.getId(), village.getId()) + "},"
+						+ "{\"regionId\":\"" + region.getId() + "\"},"
+						+ "{\"regionId\":\"" + region.getId() + "\"},"
+						+ "{\"departmentId\":\"" + department.getId() + "\"}]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.length()").value(3))
+				.andExpect(jsonPath("$.data[?(@.level == 'VILLAGE')]").value(hasSize(1)))
+				.andExpect(jsonPath("$.data[?(@.level == 'REGION')]").value(hasSize(1)))
+				.andExpect(jsonPath("$.data[?(@.level == 'DEPARTMENT')]").value(hasSize(1)))
+				.andExpect(jsonPath("$.data[?(@.level == 'DEPARTMENT')].regionId").value(
+						contains(region.getId().toString())));
+	}
+
+	@Test
+	void emptyZoneListClearsProjectZones() throws Exception {
+		String projectId = createProject("PRJ-ZONE-EMPTY");
+
+		mockMvc.perform(put(PROJECTS + "/" + projectId + "/zones").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"zones\":[{\"regionId\":\"" + region.getId() + "\"}]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.length()").value(1));
+
+		mockMvc.perform(put(PROJECTS + "/" + projectId + "/zones").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"zones\":[]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.length()").value(0));
+	}
+
+	private String zoneJson(UUID regionId, UUID departmentId, UUID communeId, UUID villageId) {
+		return "\"regionId\":\"" + regionId + "\",\"departmentId\":\"" + departmentId + "\","
+				+ "\"communeId\":\"" + communeId + "\",\"villageId\":\"" + villageId + "\"";
 	}
 
 	private String createProject(String code) throws Exception {

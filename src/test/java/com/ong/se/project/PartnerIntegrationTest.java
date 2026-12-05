@@ -1,6 +1,7 @@
 // Test d'integration M1/A2.2 : partenaires et liens projet-partenaire (RBAC et perimetre).
 package com.ong.se.project;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -62,7 +63,7 @@ class PartnerIntegrationTest extends PostgresIntegrationTest {
         String created = mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Fonds Solidaire\",\"contactEmail\":\"contact@fonds.test\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.name").value("Fonds Solidaire"))
                 .andExpect(jsonPath("$.data.active").value(true))
                 .andReturn().getResponse().getContentAsString();
@@ -70,7 +71,7 @@ class PartnerIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(get("/api/v1/partners").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].id").value(partnerId));
+                .andExpect(jsonPath("$.data.content[0].id").value(partnerId));
 
         mockMvc.perform(get("/api/v1/partners/" + partnerId).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
@@ -169,11 +170,98 @@ class PartnerIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void partnerCodeIsUniqueWithinOrganizationOnly() throws Exception {
+        String code = "PART-" + UUID.randomUUID().toString().substring(0, 6);
+        String created = mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"name\":\"Partenaire codé\",\"type\":\"IMPLEMENTATION\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.code").value(code))
+                .andExpect(jsonPath("$.data.type").value("IMPLEMENTATION"))
+                .andReturn().getResponse().getContentAsString();
+        String partnerId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(get("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
+                .param("type", "IMPLEMENTATION").param("q", code))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[?(@.id == '" + partnerId + "')]").value(hasSize(1)));
+
+        mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code.toLowerCase() + "\",\"name\":\"Doublon\"}"))
+                .andExpect(status().isConflict());
+
+        // Le meme code reste disponible dans une autre organisation.
+        String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
+        mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + foreignAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"name\":\"Partenaire autre organisation\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void partnerArchiveIsBlockedWhileLinkedToOpenProject() throws Exception {
+        String code = "PART-" + UUID.randomUUID().toString().substring(0, 6);
+        String created = mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"name\":\"Partenaire lié\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String partnerId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        String url = PROJECT_PARTNERS.formatted(projectId);
+        mockMvc.perform(post(url).header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"partnerId\":\"" + partnerId + "\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/partners/" + partnerId + "/archive").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Inactif\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(delete(url + "/" + partnerId).header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/partners/" + partnerId + "/archive").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Inactif\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.active").value(false))
+                .andExpect(jsonPath("$.data.archiveReason").value("Inactif"));
+
+        mockMvc.perform(post("/api/v1/partners/" + partnerId + "/restore").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.active").value(true));
+    }
+
+    @Test
+    void partnerIsScopedToCallerOrganization() throws Exception {
+        String code = "PART-" + UUID.randomUUID().toString().substring(0, 6);
+        String created = mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"name\":\"Partenaire privé\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String partnerId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
+
+        mockMvc.perform(get("/api/v1/partners/" + partnerId).header("Authorization", "Bearer " + foreignAdmin))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+
+        mockMvc.perform(get("/api/v1/partners").header("Authorization", "Bearer " + foreignAdmin).param("q", code))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(0));
+
+        mockMvc.perform(patch("/api/v1/partners/" + partnerId).header("Authorization", "Bearer " + foreignAdmin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Intrusion\"}"))
+                .andExpect(status().isNotFound());
+    }
+
     private String createPartner() throws Exception {
         String created = mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Partenaire test\"}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(created).read("$.data.id", String.class);
     }
 

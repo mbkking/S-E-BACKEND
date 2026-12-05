@@ -9,12 +9,16 @@ import java.util.UUID;
 
 public record ProjectDetail(
 		UUID id, String code, String name, String description, String status,
-		UUID organizationId, UUID donorId, BigDecimal budget, String currency,
-		LocalDate startDate, LocalDate endDate, Integer directHouseholdsTarget,
+		UUID organizationId, String organizationName,
+		UUID donorId, String donorName,
+		BigDecimal budget, String currency,
+		LocalDate startDate, LocalDate endDate,
+		String generalObjective, List<ProjectObjectiveView> objectives,
+		Integer directHouseholdsTarget, Integer beneficiariesTarget,
 		String progressMethod,
-		UUID managerId, Instant submittedAt, Instant approvedAt, Instant suspendedAt, Instant closedAt,
-		String suspensionReason, String closureNote, Instant createdAt, Instant updatedAt, long version,
-		List<ProjectObjectiveView> objectives
+		UUID managerId, String managerName,
+		Instant startedAt, Instant submittedAt, Instant approvedAt, Instant suspendedAt, Instant closedAt,
+		String suspensionReason, String closureNote, Instant createdAt, Instant updatedAt, long version
 ) {
 	public record ProjectObjectiveView(UUID id, String type, String text, int sortOrder) {}
 }

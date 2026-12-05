@@ -4,7 +4,9 @@ package com.ong.se.project.application;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -50,6 +52,7 @@ import com.ong.se.project.api.dto.ProjectHistoryView;
 import com.ong.se.project.api.dto.ProjectListItem;
 import com.ong.se.project.api.dto.ProjectSummaryView;
 import com.ong.se.project.api.dto.ProjectTeamView;
+import com.ong.se.project.api.dto.ProjectZoneInput;
 import com.ong.se.project.api.dto.ProjectZoneView;
 import com.ong.se.project.api.dto.ReplaceCalendarRequest;
 import com.ong.se.project.api.dto.ReplaceProjectZonesRequest;
@@ -99,6 +102,12 @@ import com.ong.se.reference.infrastructure.persistence.CommuneRepository;
 import com.ong.se.reference.infrastructure.persistence.DepartmentRepository;
 import com.ong.se.reference.infrastructure.persistence.RegionRepository;
 import com.ong.se.reference.infrastructure.persistence.VillageRepository;
+
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
 @Service
 public class ProjectService {
@@ -181,7 +190,8 @@ public class ProjectService {
 
 	@Transactional(readOnly = true)
 	public Page<ProjectListItem> list(AuthenticatedUser actor, String q, String status, UUID donorId, UUID managerId,
-			UUID regionId, LocalDate from, LocalDate to, Pageable pageable) {
+			UUID regionId, UUID departmentId, UUID communeId, UUID villageId, LocalDate from, LocalDate to,
+			Pageable pageable) {
 		// Perimetre projet : une affectation limitee a un projet ne doit pas exposer les autres projets de l organisation (aligne sur ScopeGuard.requireProject).
 		Set<UUID> orgWide = new LinkedHashSet<>();
 		Set<UUID> scopedProjects = new LinkedHashSet<>();
@@ -219,15 +229,61 @@ public class ProjectService {
 		if (to != null) {
 			spec = spec.and((root, query, cb) -> cb.lessThanOrEqualTo(root.get("endDate"), to));
 		}
-		if (regionId != null) {
-			spec = spec.and((root, query, cb) -> {
-				var sub = query.subquery(UUID.class);
-				var z = sub.from(ProjectZone.class);
-				sub.select(z.get("project").get("id")).where(cb.equal(z.get("region").get("id"), regionId));
-				return root.get("id").in(sub);
-			});
+		Specification<ProjectRef> zoneFilter = zoneFilter(regionId, departmentId, communeId, villageId);
+		if (zoneFilter != null) {
+			spec = spec.and(zoneFilter);
 		}
 		return projectRepository.findAll(spec, pageable).map(this::toListItem);
+	}
+
+	/**
+	 * Filtre les projets dont au moins une zone couvre le niveau demande. Un
+	 * projet peut stocker seulement le niveau le plus profond : un filtre region
+	 * doit donc remonter la chaine village -> commune -> departement -> region.
+	 */
+	private static Specification<ProjectRef> zoneFilter(UUID regionId, UUID departmentId, UUID communeId, UUID villageId) {
+		if (regionId == null && departmentId == null && communeId == null && villageId == null) {
+			return null;
+		}
+		return (root, query, cb) -> {
+			Subquery<UUID> sub = query.subquery(UUID.class);
+			Root<ProjectZone> z = sub.from(ProjectZone.class);
+			Join<?, ?> region = z.join("region", JoinType.LEFT);
+			Join<?, ?> dept = z.join("department", JoinType.LEFT);
+			Join<?, ?> deptRegion = dept.join("region", JoinType.LEFT);
+			Join<?, ?> commune = z.join("commune", JoinType.LEFT);
+			Join<?, ?> communeDept = commune.join("department", JoinType.LEFT);
+			Join<?, ?> communeRegion = communeDept.join("region", JoinType.LEFT);
+			Join<?, ?> village = z.join("village", JoinType.LEFT);
+			Join<?, ?> villageCommune = village.join("commune", JoinType.LEFT);
+			Join<?, ?> villageDept = villageCommune.join("department", JoinType.LEFT);
+			Join<?, ?> villageRegion = villageDept.join("region", JoinType.LEFT);
+
+			List<Predicate> predicates = new ArrayList<>();
+			if (regionId != null) {
+				predicates.add(cb.or(
+						cb.equal(region.get("id"), regionId),
+						cb.equal(deptRegion.get("id"), regionId),
+						cb.equal(communeRegion.get("id"), regionId),
+						cb.equal(villageRegion.get("id"), regionId)));
+			}
+			if (departmentId != null) {
+				predicates.add(cb.or(
+						cb.equal(dept.get("id"), departmentId),
+						cb.equal(communeDept.get("id"), departmentId),
+						cb.equal(villageDept.get("id"), departmentId)));
+			}
+			if (communeId != null) {
+				predicates.add(cb.or(
+						cb.equal(commune.get("id"), communeId),
+						cb.equal(villageCommune.get("id"), communeId)));
+			}
+			if (villageId != null) {
+				predicates.add(cb.equal(village.get("id"), villageId));
+			}
+			sub.select(z.get("project").get("id")).where(cb.and(predicates.toArray(new Predicate[0])));
+			return root.get("id").in(sub);
+		};
 	}
 
 	@Transactional
@@ -243,35 +299,42 @@ public class ProjectService {
 		}
 		validateDates(request.startDate(), request.endDate());
 		validateBudget(request.budget(), request.currency());
-		validateTarget(request.directHouseholdsTarget());
+		validateTarget(request.directHouseholdsTarget(), "directHouseholdsTarget");
+		validateTarget(request.beneficiariesTarget(), "beneficiariesTarget");
 
 		ProjectRef project = new ProjectRef(organization, code, name);
 		project.setDescription(trimToNull(request.description()));
+		project.setGeneralObjective(trimToNull(request.generalObjective()));
 		project.setBudgetAmount(request.budget());
-		project.setCurrency(trimToNull(request.currency()));
+		project.setCurrency(normalizeCurrency(request.currency()));
 		project.setStartDate(request.startDate());
 		project.setEndDate(request.endDate());
 		project.setDirectHouseholdsTarget(request.directHouseholdsTarget());
+		project.setBeneficiariesTarget(request.beneficiariesTarget());
 		project.setStatus(ProjectStatus.EN_PREPARATION);
+		project.setCreatedBy(actorUser);
 		if (request.donorId() != null) {
 			project.setDonor(requireDonor(request.donorId(), organization.getId()));
 		}
 		if (request.managerId() != null) {
-			project.setManager(requireUser(request.managerId()));
+			project.setManager(requireUserInOrganization(request.managerId(), organization.getId(), "managerId"));
 		}
 		projectRepository.save(project);
 
-		if (request.regionIds() != null) {
+		List<ProjectZoneInput> zoneInputs = new ArrayList<>();
+		if (request.zones() != null && !request.zones().isEmpty()) {
+			zoneInputs.addAll(request.zones());
+		}
+		else if (request.regionIds() != null) {
 			for (UUID regionId : request.regionIds()) {
-				Region region = regionRepository.findById(regionId)
-						.orElseThrow(() -> new ValidationException("regionIds", "région introuvable: " + regionId));
-				ProjectZone zone = new ProjectZone(project);
-				zone.setRegion(region);
-				zoneRepository.save(zone);
+				zoneInputs.add(new ProjectZoneInput(regionId, null, null, null));
 			}
 		}
+		saveZones(project, zoneInputs);
+
 		if (request.objectives() != null) {
 			int order = 0;
+			String derivedGeneralObjective = null;
 			for (CreateProjectRequest.ObjectiveInput in : request.objectives()) {
 				ProjectObjectiveType type = parseObjectiveType(in.type());
 				if (in.text() == null || in.text().isBlank()) {
@@ -280,6 +343,13 @@ public class ProjectService {
 				ProjectObjective obj = new ProjectObjective(project, type, in.text().trim());
 				obj.setSortOrder(order++);
 				objectiveRepository.save(obj);
+				if (type == ProjectObjectiveType.GENERAL && derivedGeneralObjective == null) {
+					derivedGeneralObjective = in.text().trim();
+				}
+			}
+			if (project.getGeneralObjective() == null && derivedGeneralObjective != null) {
+				project.setGeneralObjective(derivedGeneralObjective);
+				projectRepository.save(project);
 			}
 		}
 
@@ -309,8 +379,8 @@ public class ProjectService {
 		if (provided.contains("status")) {
 			throw new ValidationException("status", "le statut se modifie via les commandes workflow");
 		}
-		if (project.getStatus() == ProjectStatus.CLOTURE) {
-			throw new ConflictException("Projet clôturé : modification non autorisée.");
+		if (project.getStatus() != ProjectStatus.EN_PREPARATION) {
+			throw new ConflictException("La fiche projet n'est modifiable qu'en préparation.");
 		}
 
 		if (provided.contains("code")) {
@@ -322,13 +392,30 @@ public class ProjectService {
 		}
 		if (provided.contains("name")) project.setName(requireNonBlank(request.getName(), "name"));
 		if (provided.contains("description")) project.setDescription(trimToNull(request.getDescription()));
+		if (provided.contains("generalObjective")) project.setGeneralObjective(trimToNull(request.getGeneralObjective()));
 		if (provided.contains("donorId")) project.setDonor(request.getDonorId() == null ? null : requireDonor(request.getDonorId(), project.getOrganization().getId()));
-		if (provided.contains("budget")) { validateBudget(request.getBudget(), provided.contains("currency") ? request.getCurrency() : project.getCurrency()); project.setBudgetAmount(request.getBudget()); }
-		if (provided.contains("currency")) { validateBudget(provided.contains("budget") ? request.getBudget() : project.getBudgetAmount(), request.getCurrency()); project.setCurrency(trimToNull(request.getCurrency())); }
+		if (provided.contains("budget")) {
+			validateBudget(request.getBudget(), provided.contains("currency") ? request.getCurrency() : project.getCurrency());
+			project.setBudgetAmount(request.getBudget());
+		}
+		if (provided.contains("currency")) {
+			validateBudget(provided.contains("budget") ? request.getBudget() : project.getBudgetAmount(), request.getCurrency());
+			project.setCurrency(normalizeCurrency(request.getCurrency()));
+		}
 		if (provided.contains("startDate")) project.setStartDate(request.getStartDate());
 		if (provided.contains("endDate")) project.setEndDate(request.getEndDate());
-		if (provided.contains("directHouseholdsTarget")) { validateTarget(request.getDirectHouseholdsTarget()); project.setDirectHouseholdsTarget(request.getDirectHouseholdsTarget()); }
-		if (provided.contains("managerId")) project.setManager(request.getManagerId() == null ? null : requireUser(request.getManagerId()));
+		if (provided.contains("directHouseholdsTarget")) {
+			validateTarget(request.getDirectHouseholdsTarget(), "directHouseholdsTarget");
+			project.setDirectHouseholdsTarget(request.getDirectHouseholdsTarget());
+		}
+		if (provided.contains("beneficiariesTarget")) {
+			validateTarget(request.getBeneficiariesTarget(), "beneficiariesTarget");
+			project.setBeneficiariesTarget(request.getBeneficiariesTarget());
+		}
+		if (provided.contains("managerId")) {
+			project.setManager(request.getManagerId() == null ? null
+					: requireUserInOrganization(request.getManagerId(), project.getOrganization().getId(), "managerId"));
+		}
 		validateDates(project.getStartDate(), project.getEndDate());
 
 		projectRepository.save(project);
@@ -349,6 +436,7 @@ public class ProjectService {
 		ProjectRef project = requireProject(actor, projectId);
 		requireStatus(project, ProjectStatus.EN_PREPARATION, "soumettre");
 		requireSubmissionReady(project);
+		project.setSubmittedAt(Instant.now());
 		return transition(project, actor, ProjectStatus.SOUMIS, "PROJECT_SUBMITTED", null, ip, userAgent);
 	}
 
@@ -358,6 +446,39 @@ public class ProjectService {
 		requireStatus(project, ProjectStatus.SOUMIS, "approuver");
 		project.setApprovedAt(Instant.now());
 		return transition(project, actor, ProjectStatus.APPROUVE, "PROJECT_APPROVED", null, ip, userAgent);
+	}
+
+	@Transactional
+	public ProjectDetail start(AuthenticatedUser actor, UUID projectId, String ip, String userAgent) {
+		ProjectRef project = requireProject(actor, projectId);
+		requireStatus(project, ProjectStatus.APPROUVE, "démarrer");
+		project.setStartedAt(Instant.now());
+		project.setActive(true);
+		return transition(project, actor, ProjectStatus.EN_COURS, "PROJECT_STARTED", null, ip, userAgent);
+	}
+
+	@Transactional
+	public ProjectDetail returnForCorrection(AuthenticatedUser actor, UUID projectId, SuspendProjectRequest request,
+			String ip, String userAgent) {
+		ProjectRef project = requireProject(actor, projectId);
+		requireStatus(project, ProjectStatus.SOUMIS, "retourner pour correction");
+		String reason = request == null ? null : trimToNull(request.reason());
+		if (reason == null) {
+			throw new ValidationException("reason", "motif requis");
+		}
+		return transition(project, actor, ProjectStatus.EN_PREPARATION, "PROJECT_RETURNED", reason, ip, userAgent);
+	}
+
+	@Transactional
+	public ProjectDetail reject(AuthenticatedUser actor, UUID projectId, SuspendProjectRequest request,
+			String ip, String userAgent) {
+		ProjectRef project = requireProject(actor, projectId);
+		requireStatus(project, ProjectStatus.SOUMIS, "rejeter");
+		String reason = request == null ? null : trimToNull(request.reason());
+		if (reason == null) {
+			throw new ValidationException("reason", "motif requis");
+		}
+		return transition(project, actor, ProjectStatus.EN_PREPARATION, "PROJECT_REJECTED", reason, ip, userAgent);
 	}
 
 	@Transactional
@@ -379,6 +500,9 @@ public class ProjectService {
 		requireStatus(project, ProjectStatus.SUSPENDU, "reprendre");
 		project.setSuspendedAt(null);
 		project.setSuspensionReason(null);
+		if (project.getStartedAt() == null) {
+			project.setStartedAt(Instant.now());
+		}
 		return transition(project, actor, ProjectStatus.EN_COURS, "PROJECT_RESUMED", null, ip, userAgent);
 	}
 
@@ -406,11 +530,25 @@ public class ProjectService {
 	private void requireSubmissionReady(ProjectRef project) {
 		if (project.getName() == null || project.getName().isBlank()) throw new ValidationException("name", "requis pour soumission");
 		if (project.getBudgetAmount() == null) throw new ValidationException("budget", "requis pour soumission");
+		if (project.getCurrency() == null || project.getCurrency().isBlank()) throw new ValidationException("currency", "devise requise pour soumission");
 		if (project.getStartDate() == null) throw new ValidationException("startDate", "requis pour soumission");
 		if (project.getEndDate() == null) throw new ValidationException("endDate", "requis pour soumission");
 		if (project.getDonor() == null) throw new ValidationException("donorId", "requis pour soumission");
+		if (project.getGeneralObjective() == null || project.getGeneralObjective().isBlank()) {
+			String derived = objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(project.getId()).stream()
+					.filter(o -> o.getType() == ProjectObjectiveType.GENERAL)
+					.map(ProjectObjective::getText)
+					.filter(t -> t != null && !t.isBlank())
+					.findFirst().orElse(null);
+			if (derived == null) {
+				throw new ValidationException("generalObjective", "objectif général requis pour soumission");
+			}
+			project.setGeneralObjective(derived);
+		}
 		if (objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(project.getId()).isEmpty())
 			throw new ValidationException("objectives", "au moins un objectif requis pour soumission");
+		if (zoneRepository.findByProjectId(project.getId()).isEmpty())
+			throw new ValidationException("zones", "au moins une zone d'intervention requise pour soumission");
 		validateDates(project.getStartDate(), project.getEndDate());
 	}
 
@@ -430,13 +568,24 @@ public class ProjectService {
 		return userRepository.findById(actor.userId()).orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED, "Authentification requise."));
 	}
 
-	private User requireUser(UUID userId) {
-		return userRepository.findById(userId).orElseThrow(() -> new ValidationException("managerId", "utilisateur introuvable"));
+	/**
+	 * Un utilisateur affecte (responsable, equipe, responsable d'activite) doit
+	 * appartenir a l'organisation du projet. Verifier sa seule existence
+	 * permettrait de sortir du perimetre metier.
+	 */
+	private User requireUserInOrganization(UUID userId, UUID organizationId, String field) {
+		User user = userRepository.findById(userId)
+				.orElseThrow(() -> new ValidationException(field, "utilisateur introuvable"));
+		if (user.getOrganization() == null || !user.getOrganization().getId().equals(organizationId)) {
+			throw new ValidationException(field, "utilisateur hors organisation du projet");
+		}
+		return user;
 	}
 
 	private Donor requireDonor(UUID donorId, UUID organizationId) {
 		Donor donor = donorRepository.findById(donorId).orElseThrow(() -> new ValidationException("donorId", "bailleur introuvable"));
 		if (!donor.getOrganization().getId().equals(organizationId)) throw new ValidationException("donorId", "bailleur hors organisation");
+		if (!donor.isActive()) throw new ValidationException("donorId", "bailleur archivé");
 		return donor;
 	}
 
@@ -455,19 +604,34 @@ public class ProjectService {
 
 	private ProjectListItem toListItem(ProjectRef p) {
 		return new ProjectListItem(p.getId(), p.getCode(), p.getName(), p.getStatus().name(),
-				p.getDonor() == null ? null : p.getDonor().getId(), p.getManager() == null ? null : p.getManager().getId(),
-				p.getStartDate(), p.getEndDate());
+				p.getDonor() == null ? null : p.getDonor().getId(), p.getDonor() == null ? null : p.getDonor().getName(),
+				p.getManager() == null ? null : p.getManager().getId(), p.getManager() == null ? null : displayName(p.getManager()),
+				p.getStartDate(), p.getEndDate(), p.getBeneficiariesTarget());
 	}
 
 	private ProjectDetail toDetail(ProjectRef p) {
 		List<ProjectDetail.ProjectObjectiveView> objectives = objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(p.getId()).stream()
 				.map(o -> new ProjectDetail.ProjectObjectiveView(o.getId(), o.getType().name(), o.getText(), o.getSortOrder())).toList();
 		return new ProjectDetail(p.getId(), p.getCode(), p.getName(), p.getDescription(), p.getStatus().name(),
-				p.getOrganization().getId(), p.getDonor() == null ? null : p.getDonor().getId(), p.getBudgetAmount(), p.getCurrency(),
-				p.getStartDate(), p.getEndDate(), p.getDirectHouseholdsTarget(), p.getProgressMethod(),
-				p.getManager() == null ? null : p.getManager().getId(),
-				p.getSubmittedAt(), p.getApprovedAt(), p.getSuspendedAt(), p.getClosedAt(), p.getSuspensionReason(), p.getClosureNote(),
-				p.getCreatedAt(), p.getUpdatedAt(), p.getVersion(), objectives);
+				p.getOrganization().getId(), p.getOrganization().getName(),
+				p.getDonor() == null ? null : p.getDonor().getId(), p.getDonor() == null ? null : p.getDonor().getName(),
+				p.getBudgetAmount(), p.getCurrency(),
+				p.getStartDate(), p.getEndDate(), p.getGeneralObjective(), objectives,
+				p.getDirectHouseholdsTarget(), p.getBeneficiariesTarget(), p.getProgressMethod(),
+				p.getManager() == null ? null : p.getManager().getId(), p.getManager() == null ? null : displayName(p.getManager()),
+				p.getStartedAt(), p.getSubmittedAt(), p.getApprovedAt(), p.getSuspendedAt(), p.getClosedAt(),
+				p.getSuspensionReason(), p.getClosureNote(),
+				p.getCreatedAt(), p.getUpdatedAt(), p.getVersion());
+	}
+
+	private static String displayName(User user) {
+		if (user == null) {
+			return null;
+		}
+		String firstName = user.getFirstName() == null ? "" : user.getFirstName().trim();
+		String lastName = user.getLastName() == null ? "" : user.getLastName().trim();
+		String full = (firstName + " " + lastName).trim();
+		return full.isEmpty() ? user.getEmail() : full;
 	}
 
 	private ProjectHistoryView toHistoryView(ProjectHistory h) {
@@ -486,8 +650,13 @@ public class ProjectService {
 		if (currency != null && currency.isBlank()) throw new ValidationException("currency", "ne peut pas être vide");
 	}
 
-	private static void validateTarget(Integer target) {
-		if (target != null && target < 0) throw new ValidationException("directHouseholdsTarget", "doit être >= 0");
+	private static void validateTarget(Integer target, String field) {
+		if (target != null && target < 0) throw new ValidationException(field, "doit être >= 0");
+	}
+
+	private static String normalizeCurrency(String value) {
+		String currency = trimToNull(value);
+		return currency == null ? null : currency.toUpperCase(Locale.ROOT);
 	}
 
 	private static ProjectStatus parseStatus(String value, String field) {
@@ -532,12 +701,11 @@ public class ProjectService {
 		ProjectRef project = requireProject(actor, projectId);
 		if (project.getStatus() == ProjectStatus.CLOTURE) throw new ConflictException("Projet clôturé : modification non autorisée.");
 		zoneRepository.deleteByProjectId(projectId);
+		// Flush avant reinsertion : evite un conflit avec les index uniques de zones
+		// lorsque la meme zone est conservee d'un remplacement a l'autre.
+		zoneRepository.flush();
 		if (request != null && request.zones() != null) {
-			for (ReplaceProjectZonesRequest.ZoneInput in : request.zones()) {
-				ProjectZone zone = new ProjectZone(project);
-				applyZoneInput(zone, in);
-				zoneRepository.save(zone);
-			}
+			saveZones(project, request.zones());
 		}
 		User actorUser = requireActor(actor);
 		recordHistory(project, "PROJECT_ZONES_REPLACED", project.getStatus().name(), project.getStatus().name(), actorUser, null);
@@ -555,7 +723,7 @@ public class ProjectService {
 	public ProjectTeamView assignTeam(AuthenticatedUser actor, UUID projectId, AssignProjectTeamRequest request, String ip, String userAgent) {
 		ProjectRef project = requireProject(actor, projectId);
 		if (project.getStatus() == ProjectStatus.CLOTURE) throw new ConflictException("Projet clôturé : modification non autorisée.");
-		User user = userRepository.findById(request.userId()).orElseThrow(() -> new ValidationException("userId", "utilisateur introuvable"));
+		User user = requireUserInOrganization(request.userId(), project.getOrganization().getId(), "userId");
 		ProjectTeamAssignment a = new ProjectTeamAssignment(project, user);
 		a.setRoleLabel(trimToNull(request.roleLabel()));
 		a.setStartDate(request.startDate());
@@ -586,23 +754,122 @@ public class ProjectService {
 		audit(actor.userId(), "PROJECT_TEAM_REMOVED", null, "{\"assignmentId\":\"" + assignmentId + "\"}", project.getId().toString(), ip, userAgent);
 	}
 
-	private void applyZoneInput(ProjectZone zone, ReplaceProjectZonesRequest.ZoneInput in) {
-		int count = (in.regionId() != null ? 1 : 0) + (in.departmentId() != null ? 1 : 0) + (in.communeId() != null ? 1 : 0) + (in.villageId() != null ? 1 : 0);
-		if (count != 1) throw new ValidationException("zones", "exactement un niveau géographique doit être renseigné");
-		if (in.regionId() != null) zone.setRegion(regionRepository.findById(in.regionId()).orElseThrow(() -> new ValidationException("regionId", "région introuvable")));
-		if (in.departmentId() != null) zone.setDepartment(departmentRepository.findById(in.departmentId()).orElseThrow(() -> new ValidationException("departmentId", "département introuvable")));
-		if (in.communeId() != null) zone.setCommune(communeRepository.findById(in.communeId()).orElseThrow(() -> new ValidationException("communeId", "commune introuvable")));
-		if (in.villageId() != null) zone.setVillage(villageRepository.findById(in.villageId()).orElseThrow(() -> new ValidationException("villageId", "village introuvable")));
+	private void saveZones(ProjectRef project, List<ProjectZoneInput> inputs) {
+		Set<String> seen = new HashSet<>();
+		for (ProjectZoneInput in : inputs) {
+			if (in == null) {
+				continue;
+			}
+			ProjectZone zone = buildZone(project, in);
+			if (seen.add(zoneKey(zone))) {
+				zoneRepository.save(zone);
+			}
+		}
+	}
+
+	/**
+	 * Stocke uniquement le niveau le plus profond. Les niveaux ancetres
+	 * eventuellement fournis servent a verifier que la chaine geographique est
+	 * coherente.
+	 */
+	private ProjectZone buildZone(ProjectRef project, ProjectZoneInput in) {
+		int count = (in.regionId() != null ? 1 : 0) + (in.departmentId() != null ? 1 : 0)
+				+ (in.communeId() != null ? 1 : 0) + (in.villageId() != null ? 1 : 0);
+		if (count == 0) {
+			throw new ValidationException("zones", "au moins un niveau géographique doit être renseigné");
+		}
+		ProjectZone zone = new ProjectZone(project);
+		if (in.villageId() != null) {
+			Village village = villageRepository.findById(in.villageId())
+					.orElseThrow(() -> new ValidationException("villageId", "village introuvable"));
+			Commune commune = village.getCommune();
+			Department department = commune.getDepartment();
+			Region region = department.getRegion();
+			requireMatching(in.communeId(), commune.getId(), "communeId");
+			requireMatching(in.departmentId(), department.getId(), "departmentId");
+			requireMatching(in.regionId(), region.getId(), "regionId");
+			zone.setVillage(village);
+			return zone;
+		}
+		if (in.communeId() != null) {
+			Commune commune = communeRepository.findById(in.communeId())
+					.orElseThrow(() -> new ValidationException("communeId", "commune introuvable"));
+			Department department = commune.getDepartment();
+			Region region = department.getRegion();
+			requireMatching(in.departmentId(), department.getId(), "departmentId");
+			requireMatching(in.regionId(), region.getId(), "regionId");
+			zone.setCommune(commune);
+			return zone;
+		}
+		if (in.departmentId() != null) {
+			Department department = departmentRepository.findById(in.departmentId())
+					.orElseThrow(() -> new ValidationException("departmentId", "département introuvable"));
+			requireMatching(in.regionId(), department.getRegion().getId(), "regionId");
+			zone.setDepartment(department);
+			return zone;
+		}
+		Region region = regionRepository.findById(in.regionId())
+				.orElseThrow(() -> new ValidationException("regionId", "région introuvable"));
+		zone.setRegion(region);
+		return zone;
+	}
+
+	private static void requireMatching(UUID provided, UUID actual, String field) {
+		if (provided != null && !provided.equals(actual)) {
+			throw new ValidationException(field, "combinaison géographique incohérente");
+		}
+	}
+
+	private static String zoneKey(ProjectZone zone) {
+		if (zone.getVillage() != null) return "VILLAGE:" + zone.getVillage().getId();
+		if (zone.getCommune() != null) return "COMMUNE:" + zone.getCommune().getId();
+		if (zone.getDepartment() != null) return "DEPARTMENT:" + zone.getDepartment().getId();
+		return "REGION:" + zone.getRegion().getId();
 	}
 
 	private ProjectZoneView toZoneView(ProjectZone z) {
-		return new ProjectZoneView(z.getId(), z.getRegion() == null ? null : z.getRegion().getId(),
-				z.getDepartment() == null ? null : z.getDepartment().getId(), z.getCommune() == null ? null : z.getCommune().getId(),
-				z.getVillage() == null ? null : z.getVillage().getId());
+		String level;
+		Region region;
+		Department department = null;
+		Commune commune = null;
+		Village village = null;
+		if (z.getVillage() != null) {
+			village = z.getVillage();
+			commune = village.getCommune();
+			department = commune.getDepartment();
+			region = department.getRegion();
+			level = "VILLAGE";
+		}
+		else if (z.getCommune() != null) {
+			commune = z.getCommune();
+			department = commune.getDepartment();
+			region = department.getRegion();
+			level = "COMMUNE";
+		}
+		else if (z.getDepartment() != null) {
+			department = z.getDepartment();
+			region = department.getRegion();
+			level = "DEPARTMENT";
+		}
+		else {
+			region = z.getRegion();
+			level = region == null ? null : "REGION";
+		}
+		return new ProjectZoneView(z.getId(), level,
+				region == null ? null : region.getId(), region == null ? null : region.getCode(),
+				region == null ? null : region.getName(),
+				department == null ? null : department.getId(), department == null ? null : department.getCode(),
+				department == null ? null : department.getName(),
+				commune == null ? null : commune.getId(), commune == null ? null : commune.getCode(),
+				commune == null ? null : commune.getName(),
+				village == null ? null : village.getId(), village == null ? null : village.getCode(),
+				village == null ? null : village.getName());
 	}
 
 	private ProjectTeamView toTeamView(ProjectTeamAssignment a) {
-		return new ProjectTeamView(a.getId(), a.getUser().getId(), a.getRoleLabel(), a.getZone() == null ? null : a.getZone().getId(),
+		User user = a.getUser();
+		return new ProjectTeamView(a.getId(), user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
+				a.getRoleLabel(), a.getZone() == null ? null : a.getZone().getId(),
 				a.getStartDate(), a.getEndDate(), a.isActive());
 	}
 
@@ -691,7 +958,7 @@ public class ProjectService {
 		validateDates(a.getStartDate(), a.getEndDate());
 		if (request.quantity() != null && request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity", "doit être >= 0");
 		a.setQuantity(request.quantity()); a.setUnit(trimToNull(request.unit()));
-		if (request.responsibleId() != null) a.setResponsible(requireUser(request.responsibleId()));
+		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
 		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
 		activityRepository.save(a);
 		audit(actor.userId(), "PROJECT_ACTIVITY_CREATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -719,7 +986,7 @@ public class ProjectService {
 		validateDates(a.getStartDate(), a.getEndDate());
 		if (request.quantity() != null) { if (request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity","doit être >= 0"); a.setQuantity(request.quantity()); }
 		if (request.unit() != null) a.setUnit(trimToNull(request.unit()));
-		if (request.responsibleId() != null) a.setResponsible(requireUser(request.responsibleId()));
+		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
 		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
 		activityRepository.save(a);
 		audit(actor.userId(), "PROJECT_ACTIVITY_UPDATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -738,7 +1005,7 @@ public class ProjectService {
 		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		ProjectRef project = requireProject(actor, a.getProject().getId());
 		requireNotClosed(project);
-		User user = userRepository.findById(request.userId()).orElseThrow(() -> new ValidationException("userId", "utilisateur introuvable"));
+		User user = requireUserInOrganization(request.userId(), project.getOrganization().getId(), "userId");
 		ProjectActivityAssignment asg = new ProjectActivityAssignment(a, user);
 		asg.setRoleLabel(trimToNull(request.roleLabel())); asg.setStartDate(request.startDate()); asg.setEndDate(request.endDate());
 		if (request.zoneId() != null) {
@@ -821,9 +1088,18 @@ public class ProjectService {
 	public ProjectSummaryView summary(AuthenticatedUser actor, UUID projectId) {
 		ProjectRef p = requireProject(actor, projectId);
 		long components = componentRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId).size();
-		long activities = activityRepository.findByProjectId(projectId).size();
+		List<ProjectActivity> activities = activityRepository.findByProjectId(projectId);
 		long team = teamAssignmentRepository.findByProjectId(projectId).stream().filter(ProjectTeamAssignment::isActive).count();
-		return new ProjectSummaryView(p.getId(), p.getCode(), p.getName(), p.getStatus().name(), components, activities, team, java.util.Map.of());
+		long zones = zoneRepository.findByProjectId(projectId).size();
+		long objectives = objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId).size();
+		long completedActivities = activities.stream().filter(a -> "ACHEVEE".equals(a.getStatus())).count();
+		java.util.Map<String, Object> indicators = new java.util.LinkedHashMap<>();
+		indicators.put("activitiesTotal", (long) activities.size());
+		indicators.put("activitiesCompleted", completedActivities);
+		indicators.put("activitiesRunning", activities.size() - completedActivities);
+		return new ProjectSummaryView(p.getId(), p.getCode(), p.getName(), p.getStatus().name(), components,
+				activities.size(), team, zones, objectives, p.getBudgetAmount(), p.getCurrency(),
+				p.getBeneficiariesTarget(), indicators);
 	}
 
 	private void requireNotClosed(ProjectRef project) {
@@ -838,7 +1114,7 @@ public class ProjectService {
 		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		ProjectRef project = requireProject(actor, a.getProject().getId());
 		requireNotClosed(project);
-		a.setStatus("TERMINEE");
+		a.setStatus("ACHEVEE");
 		a.setCompletedAt(Instant.now());
 		a.setCancelledReason(null);
 		activityRepository.save(a);
@@ -961,7 +1237,12 @@ public class ProjectService {
 		return out;
 	}
 	private ActivityView toActivityView(ProjectActivity a) { return new ActivityView(a.getId(), a.getProject().getId(), a.getSubcomponent().getId(), a.getCode(), a.getName(), a.getDescription(), a.getStatus(), a.getStartDate(), a.getEndDate(), a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId(), a.getWeight(), a.getCompletedAt(), a.getCancelledReason()); }
-	private ActivityAssignmentView toActivityAssignmentView(ProjectActivityAssignment a) { return new ActivityAssignmentView(a.getId(), a.getActivity().getId(), a.getUser().getId(), a.getRoleLabel(), a.getZone() == null ? null : a.getZone().getId(), a.getStartDate(), a.getEndDate(), a.isActive()); }
+	private ActivityAssignmentView toActivityAssignmentView(ProjectActivityAssignment a) {
+		User user = a.getUser();
+		return new ActivityAssignmentView(a.getId(), a.getActivity().getId(), user.getId(), user.getEmail(),
+				user.getFirstName(), user.getLastName(), a.getRoleLabel(),
+				a.getZone() == null ? null : a.getZone().getId(), a.getStartDate(), a.getEndDate(), a.isActive());
+	}
 	private CalendarItemView toCalendarView(ProjectCalendarItem i) { return new CalendarItemView(i.getId(), i.getLabel(), i.getDescription(), i.getStartDate(), i.getEndDate(), i.isMilestone(), i.getSortOrder()); }
 	private ObjectiveView toObjectiveView(ProjectObjective o) { return new ObjectiveView(o.getId(), o.getType().name(), o.getText(), o.getSortOrder()); }
 

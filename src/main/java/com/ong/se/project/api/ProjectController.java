@@ -33,6 +33,8 @@ import com.ong.se.common.api.PageRequestFactory;
 import com.ong.se.common.api.PageResponse;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.web.ClientInfo;
+import com.ong.se.document.api.dto.DocumentView;
+import com.ong.se.document.application.DocumentService;
 import com.ong.se.project.api.dto.ActivityView;
 import com.ong.se.project.api.dto.AssignProjectTeamRequest;
 import com.ong.se.project.api.dto.CalendarItemView;
@@ -68,11 +70,14 @@ import jakarta.validation.Valid;
 public class ProjectController {
 
 	private final ProjectService projectService;
+	private final DocumentService documentService;
 	private final PageRequestFactory pageRequestFactory;
 	private final ApiResponseFactory responseFactory;
 
-	public ProjectController(ProjectService projectService, PageRequestFactory pageRequestFactory, ApiResponseFactory responseFactory) {
+	public ProjectController(ProjectService projectService, DocumentService documentService,
+			PageRequestFactory pageRequestFactory, ApiResponseFactory responseFactory) {
 		this.projectService = projectService;
+		this.documentService = documentService;
 		this.pageRequestFactory = pageRequestFactory;
 		this.responseFactory = responseFactory;
 	}
@@ -97,6 +102,9 @@ public class ProjectController {
 			@RequestParam(required = false) UUID donorId,
 			@RequestParam(required = false) UUID managerId,
 			@RequestParam(required = false) UUID regionId,
+			@RequestParam(required = false) UUID departmentId,
+			@RequestParam(required = false) UUID communeId,
+			@RequestParam(required = false) UUID villageId,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(required = false) Integer page,
@@ -104,7 +112,8 @@ public class ProjectController {
 			@RequestParam(required = false) String sort,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort), ProjectService.SORT_WHITELIST);
-		Page<ProjectListItem> result = projectService.list(principal, q, status, donorId, managerId, regionId, from, to, pageable);
+		Page<ProjectListItem> result = projectService.list(principal, q, status, donorId, managerId, regionId,
+				departmentId, communeId, villageId, from, to, pageable);
 		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
 	}
 
@@ -161,6 +170,32 @@ public class ProjectController {
 	public ResponseEntity<ApiResponse<ProjectDetail>> approve(@PathVariable UUID projectId,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ResponseEntity.ok(responseFactory.ok(projectService.approve(principal, projectId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@PostMapping("/{projectId}/start")
+	@PreAuthorize("hasAuthority('project:start')")
+	@Operation(summary = "Démarrer un projet", description = "APPROUVE -> EN_COURS. Droit: project:start.")
+	public ResponseEntity<ApiResponse<ProjectDetail>> start(@PathVariable UUID projectId,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.start(principal, projectId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@PostMapping("/{projectId}/return")
+	@PreAuthorize("hasAuthority('project:return')")
+	@Operation(summary = "Retourner un projet pour correction", description = "SOUMIS -> EN_PREPARATION, motif obligatoire. Droit: project:return.")
+	public ResponseEntity<ApiResponse<ProjectDetail>> returnForCorrection(@PathVariable UUID projectId,
+			@Valid @RequestBody SuspendProjectRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.returnForCorrection(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@PostMapping("/{projectId}/reject")
+	@PreAuthorize("hasAuthority('project:reject')")
+	@Operation(summary = "Rejeter un projet", description = "SOUMIS -> EN_PREPARATION, motif obligatoire. Droit: project:reject.")
+	public ResponseEntity<ApiResponse<ProjectDetail>> reject(@PathVariable UUID projectId,
+			@Valid @RequestBody SuspendProjectRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.reject(principal, projectId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
 	}
 
 	@PostMapping("/{projectId}/suspend")
@@ -300,6 +335,19 @@ public class ProjectController {
 	@Operation(summary = "Résumé projet")
 	public ResponseEntity<ApiResponse<ProjectSummaryView>> summary(@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.ok(responseFactory.ok(projectService.summary(principal, projectId)));
+	}
+
+	@GetMapping("/{projectId}/documents")
+	@PreAuthorize("hasAuthority('document:read')")
+	@Operation(summary = "Lister les documents du projet", description = "Droit: document:read.")
+	public ResponseEntity<ApiResponse<PageResponse<DocumentView>>> documents(@PathVariable UUID projectId,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+			@RequestParam(required = false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
+		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort),
+				com.ong.se.common.web.SortWhitelist.of("createdAt", "title")
+						.withDefault("createdAt", org.springframework.data.domain.Sort.Direction.DESC));
+		Page<DocumentView> result = documentService.list(principal, projectId, null, null, null, pageable);
+		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
 	}
 
 

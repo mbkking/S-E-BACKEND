@@ -32,6 +32,8 @@ import com.ong.se.project.domain.Donor;
 import com.ong.se.project.domain.ProjectRef;
 import com.ong.se.project.infrastructure.DonorRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
+import com.ong.se.reference.domain.Region;
+import com.ong.se.reference.infrastructure.persistence.RegionRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
 @SpringBootTest
@@ -57,11 +59,14 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 	private DonorRepository donorRepository;
 	@Autowired
 	private ProjectRefRepository projectRepository;
+	@Autowired
+	private RegionRepository regionRepository;
 
 	private AuthTestSupport support;
 	private String adminToken;
 	private Organization org;
 	private Donor donor;
+	private Region region;
 
 	@BeforeEach
 	void setUp() throws Exception {
@@ -70,6 +75,7 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 		org = admin.getOrganization();
 		adminToken = login(admin.getEmail());
 		donor = donorRepository.save(new Donor(org, "DON-" + UUID.randomUUID().toString().substring(0, 6), "Bailleur Test"));
+		region = regionRepository.save(new Region("REG-" + UUID.randomUUID().toString().substring(0, 6), "Région Test"));
 	}
 
 	@Test
@@ -148,8 +154,8 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 
 	private String createReadyProject(String code) throws Exception {
 		String body = """
-				{"code":"%s","name":"Projet prêt","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","objectives":[{"type":"GENERAL","text":"Obj"}]}
-				""".formatted(code, donor.getId());
+				{"code":"%s","name":"Projet prêt","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","generalObjective":"Objectif général","zones":[{"regionId":"%s"}],"objectives":[{"type":"GENERAL","text":"Obj"}]}
+				""".formatted(code, donor.getId(), region.getId());
 		String created = mockMvc.perform(post(PROJECTS).header("Authorization", "Bearer " + adminToken)
 				.contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -236,7 +242,7 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 		mockMvc.perform(post("/api/v1/activities/" + activityId + "/complete").header("Authorization", "Bearer " + adminToken)
 				.contentType(MediaType.APPLICATION_JSON).content("{}"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.status").value("TERMINEE"))
+				.andExpect(jsonPath("$.data.status").value("ACHEVEE"))
 				.andExpect(jsonPath("$.data.completedAt").isNotEmpty());
 
 		mockMvc.perform(post("/api/v1/activities/" + activityId + "/cancel").header("Authorization", "Bearer " + adminToken)
@@ -256,6 +262,85 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
     void activityLifecycleRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/v1/activities/00000000-0000-0000-0000-000000000000/milestones"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void startRequiresApprovedProjectAndSetsStartedAt() throws Exception {
+        String id = createReadyProject("PRJ-START");
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/start").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/approve").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/start").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("EN_COURS"))
+                .andExpect(jsonPath("$.data.startedAt").isNotEmpty());
+    }
+
+    @Test
+    void returnAndRejectMoveBackToPreparationWithReason() throws Exception {
+        String id = createReadyProject("PRJ-RET");
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/return").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/return").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Compléter le budget\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("EN_PREPARATION"));
+
+        mockMvc.perform(get(PROJECTS + "/" + id + "/history").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[?(@.action == 'PROJECT_RETURNED')]").isNotEmpty());
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/reject").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Hors priorités\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("EN_PREPARATION"));
+
+        mockMvc.perform(get(PROJECTS + "/" + id + "/history").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[?(@.action == 'PROJECT_REJECTED')]").isNotEmpty());
+    }
+
+    @Test
+    void submitRequiresAtLeastOneZone() throws Exception {
+        String body = """
+                {"code":"PRJ-NOZONE","name":"Projet sans zone","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","generalObjective":"Objectif","objectives":[{"type":"GENERAL","text":"Obj"}]}
+                """.formatted(donor.getId());
+        String created = mockMvc.perform(post(PROJECTS).header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void projectSheetIsOnlyEditableInPreparation() throws Exception {
+        String id = createReadyProject("PRJ-EDIT");
+
+        mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch(PROJECTS + "/" + id).header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Nom interdit\"}"))
+                .andExpect(status().isConflict());
     }
 
 }

@@ -9,10 +9,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import com.ong.se.project.domain.ProjectRef;
+import com.ong.se.project.domain.ProjectStatus;
 
 public interface ProjectRefRepository extends JpaRepository<ProjectRef, UUID>, JpaSpecificationExecutor<ProjectRef> {
 
 	List<ProjectRef> findByOrganizationId(UUID organizationId);
 
 	Optional<ProjectRef> findByOrganizationIdAndCode(UUID organizationId, String code);
+
+	long countByDonor_Id(UUID donorId);
+
+	long countByDonor_IdAndStatusNot(UUID donorId, ProjectStatus status);
 }

@@ -14,12 +14,14 @@ public class UpdateProjectRequest {
 	private String code;
 	private String name;
 	private String description;
+	private String generalObjective;
 	private UUID donorId;
 	private BigDecimal budget;
 	private String currency;
 	private LocalDate startDate;
 	private LocalDate endDate;
 	private Integer directHouseholdsTarget;
+	private Integer beneficiariesTarget;
 	private UUID managerId;
 	@JsonIgnore
 	private final Set<String> provided = new HashSet<>();
@@ -35,6 +37,8 @@ public class UpdateProjectRequest {
 	public void setName(String name) { provided.add("name"); this.name = name; }
 	public String getDescription() { return description; }
 	public void setDescription(String description) { provided.add("description"); this.description = description; }
+	public String getGeneralObjective() { return generalObjective; }
+	public void setGeneralObjective(String generalObjective) { provided.add("generalObjective"); this.generalObjective = generalObjective; }
 	public UUID getDonorId() { return donorId; }
 	public void setDonorId(UUID donorId) { provided.add("donorId"); this.donorId = donorId; }
 	public BigDecimal getBudget() { return budget; }
@@ -47,6 +51,8 @@ public class UpdateProjectRequest {
 	public void setEndDate(LocalDate endDate) { provided.add("endDate"); this.endDate = endDate; }
 	public Integer getDirectHouseholdsTarget() { return directHouseholdsTarget; }
 	public void setDirectHouseholdsTarget(Integer directHouseholdsTarget) { provided.add("directHouseholdsTarget"); this.directHouseholdsTarget = directHouseholdsTarget; }
+	public Integer getBeneficiariesTarget() { return beneficiariesTarget; }
+	public void setBeneficiariesTarget(Integer beneficiariesTarget) { provided.add("beneficiariesTarget"); this.beneficiariesTarget = beneficiariesTarget; }
 	public UUID getManagerId() { return managerId; }
 	public void setManagerId(UUID managerId) { provided.add("managerId"); this.managerId = managerId; }
 	public Set<String> getProvided() { return provided; }

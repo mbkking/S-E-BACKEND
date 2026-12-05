@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Module 0 finalisé (socle : révocation immédiate, sessions A-12, MFA, B-09, et **8 arbitrages du 2026-12-05 appliqués en V52**) ; audits M1-M4 clos ; suite = audit M5 (exécution) sur demande.
+**Lot courant :** Module 1 Projets et programmes **finalisé (V53, 2026-12-05)** ; Module 0 finalisé (socle + 8 arbitrages V52) ; audits M1-M4 clos ; suite = audit M5 (exécution) sur demande.
 **Dernière mise à jour :** 2026-12-05
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; Module 0 finalisé (8 arbitrages, V52) et audits M1, M2, M3 et M4 clos (2026-12-05, 301 tests verts).
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; Module 0 finalisé (V52) ; **M1 finalisé en V53 (bailleurs/partenaires complets, workflow start/return/reject, zones hiérarchiques)** ; audits M1, M2, M3 et M4 clos (2026-12-05, **315 tests verts**).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -40,9 +40,10 @@
 | E8 | Durcissement et recette du socle | `TESTÉ` | Livrables locaux E8 fournis (inventaire, JaCoCo, ASVS/API Top 10, matrice permissions état réel, runbook backup/restore, garde-fou surefire, référentiels géo read-only). **M0-FINAL 2026-12-05** : révocation immédiate (`sid`), A-12, MFA durcie (TOTP chiffré + codes de secours). **8 arbitrages 2026-12-05** appliqués en V52 (ADMIN strictement technique, masquage M8-V01, audit par organisation, `must_change_password`, secrets, BAIL, délégations P1). 301 tests verts. Résidus acceptés : scan CVE CI, preuve backup/restore, perf smoke, stabilisation verify CI. |
 | M1-E0 | Cadrage Projets et programmes | `TESTÉ` | Branche `m1-projets-et-programmes` ; cadrage + ADR-0015 Option A validés par utilisateur 2026-12-02 ; V02-V08 arbitrés par défaut catalogue/CDC. |
 | M1-E1 | M1 migrations/entités/permissions socle projet | `TERMINÉ` | Extension additive `projects` V3, tables M1, permissions `project:*`, seeds rôles ; compile OK. |
-| M1-E2 | CRUD projet + workflow statut + historique | `TESTÉ` | Endpoints M1 projet livrés ; `ProjectIntegrationTest` 4/4 PASS sous Docker (2026-12-02). |
-| M1-E3 | Structure projet (zones, équipe, composantes, activités, calendrier, objectifs, summary) | `TESTÉ` | Endpoints M1 structure livrés ; `ProjectStructureIntegrationTest` 1/1 PASS sous Docker (2026-12-02). |
-| M1-E4 | Durcissement, tests E3, OpenAPI baseline, recette | `TESTÉ` | `ProjectStructureIntegrationTest` ajouté ; recette `docs/recette/M1_RECETTE_INVENTAIRE.md` ; IT M1 exécutées avec Docker le 2026-12-02. |
+| M1-E2 | CRUD projet + workflow statut + historique | `TESTÉ` | 13/13 `ProjectIntegrationTest` ; workflow submit/approve/start/return/reject/suspend/resume/close, RG-03, fiche modifiable en `EN_PREPARATION`. |
+| M1-E3 | Structure projet (zones, équipe, composantes, activités, calendrier, objectifs, summary) | `TESTÉ` | 5/5 `ProjectStructureIntegrationTest` ; zones hiérarchiques multi-niveaux, filtres, structure complète. |
+| M1-E4 | Durcissement, tests E3, OpenAPI baseline, recette | `TESTÉ` | `ProjectStructureIntegrationTest` segmenté ; recette `docs/recette/M1_RECETTE_INVENTAIRE.md` ; IT M1 exécutées avec Docker. |
+| M1-E5 | Finalisation M1 : bailleurs, partenaires, workflow, zones, champs projet (V53) | `TESTÉ` | `DonorIntegrationTest` 3/3, `PartnerIntegrationTest` 7/7, projet/structure verts ; suite **315 tests** ; cadrage/recette/SUIVI alignés. |
 | M2-E0 | Cadrage M2 cadre logique | `TESTÉ` | Cadrage + ADR-0016 créés (V01-V05 défauts proposés). |
 | M2-E1 | Migrations/entités/repos/permissions M2 | `TESTÉ` | V18/V19, entités Logframe/Result/Assumption, repos ; compile OK. |
 | M2-E2 | API M2 cadre logique (CRUD, résultats, hypothèses, liens, validation/publication) | `TESTÉ` | Endpoints M2 livrés ; `LogframeIntegrationTest` 2/2 PASS Docker. |
@@ -738,6 +739,29 @@ Les 8 arbitrages validés par l'utilisateur le 2026-12-05 sont appliqués via la
 
 ---
 
+### 3.17 M1-E5 — Finalisation du module M1 Projets et programmes (2026-12-05)
+
+Finalisation complète du module M1 sans réécriture d'architecture, via la migration additive **V53** et des tests d'intégration dédiés. Objectif : permettre de créer, compléter, financer, localiser, organiser, approuver, démarrer, suivre et clôturer un projet d'ONG.
+
+| # | Élément | Contenu | Preuve / fichiers |
+|---|---|---|---|
+| 1 | Migration | `V53__finalize_m1_projects_donors_partners.sql` : colonnes bailleurs/partenaires/projets, reprises, index zones, permissions `project:start/return/reject` | Flyway 53 migrations, `ddl-auto=validate` |
+| 2 | Fiche projet | `general_objective`, `beneficiaries_target`, `created_by`, `started_at` ; brouillon incomplet autorisé ; fiche modifiable uniquement en `EN_PREPARATION` | `ProjectRef`, `CreateProjectRequest`, `UpdateProjectRequest`, `ProjectDetail`, `ProjectService` |
+| 3 | Soumission RG-03 | Devise, objectif général, au moins un objectif, au moins une zone, budget, dates et bailleur exigés | `ProjectService.submit` ; `ProjectIntegrationTest` |
+| 4 | Workflow | `/start` (`APPROUVE`→`EN_COURS`, `startedAt`), `/return` et `/reject` (`SOUMIS`→`EN_PREPARATION`, motif obligatoire, actions `PROJECT_RETURNED`/`PROJECT_REJECTED` distinctes) | `ProjectController`, `ProjectService` ; tests dédiés |
+| 5 | Bailleurs | `DonorService` + `/api/v1/donors` : CRUD, types, unicité de code par organisation, archivage/restauration, blocage si projets non clôturés, scoping | `DonorController`, `DonorService`, `DonorIntegrationTest` 3/3 |
+| 6 | Partenaires | `Partner` typé (`IMPLEMENTATION`/`INSTITUTIONAL`/`OTHER`), `organization_id`, CRUD paginé, unicité, archivage/restauration, blocage si liens actifs, scoping, liens projet conservés | `PartnerService`, `PartnerController`, `PartnerIntegrationTest` 7/7 |
+| 7 | Zones | Multi-niveaux région→département→commune→village ; stockage du niveau le plus profond ; contrôle des ancêtres fournis ; déduplication ; filtres liste par niveau | `ProjectZoneInput`, `ProjectZoneView`, `ProjectService.buildZone/zoneFilter` ; `ProjectStructureIntegrationTest` |
+| 8 | Affectations | Responsable/équipe/activités : utilisateur obligatoirement dans l'organisation du projet, zone limitée au projet, dates contrôlées | `ProjectService.assignTeam`, `ProjectService.assignActivity` |
+| 9 | Documents | `GET /projects/{id}/documents` exposé via `DocumentService.list` sous `document:read` | `ProjectController` |
+| 10 | Tests | `DonorIntegrationTest` (3), `PartnerIntegrationTest` (7), `ProjectIntegrationTest` (13), `ProjectStructureIntegrationTest` (5) ; suite complète **315 tests verts** | `mvnw.cmd -B verify` |
+
+**Points d'arbitrage résolus :** M1-V02 (Donor/Partner séparés), M1-A5 (`partners.organization_id`), RG-01 conservé sans statut `REJETE` (retour/rejet = `EN_PREPARATION` + historique), permissions `project:start/return/reject` limitées aux rôles opérationnels.
+
+**Statut final du lot : `TESTÉ`** — 315 tests verts, documentation alignée, aucune régression.
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -822,6 +846,8 @@ Conventions : préfixe `/api/v1`, enveloppe `data`/`meta`, pagination dès la pa
 | V12 | `V12__seed_permissions.sql` | Catalogue des permissions |
 | V13 | `V13__seed_system_roles.sql` | Rôles système + matrice |
 | V14 | `V14__create_indexes_and_constraints.sql` | Index et contraintes complémentaires |
+| V52 | `V52__module0_arbitrations_scope.sql` | Arbitrages Module 0 (scope ADMIN/BAIL/audit, `must_change_password`) |
+| V53 | `V53__finalize_m1_projects_donors_partners.sql` | Finalisation M1 (bailleurs, partenaires, champs projet, zones, permissions start/return/reject) |
 
 Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appliquée réécrite, sauvegarde `pg_dump` avant migration, rollback = restauration ou migration corrective forward-only. Aucun secret ni compte réel dans les migrations ; bootstrap admin par commande documentée.
 
@@ -833,7 +859,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **301 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2/M3/M4 + M0-FINAL + M0-ARBITRAGES), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **315 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2/M3/M4 + M0-FINAL + M0-ARBITRAGES + M1-FINAL), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
@@ -874,6 +900,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 **Vérifications M0-ARBITRAGES (2026-12-05) :** 301 tests verts (+10) : `Module0ArbitrationsIntegrationTest` 9/9 (ADMIN `project:read_metadata` OK / `GET`+`POST /projects` 403 ; BAIL sans projet ; masquage M8 détail+liste ; `must_change_password` 403 puis déblocage ; audit DIR cloisonné / ADMIN global ; audit immuable update/delete ; délégations 501 ; TOTP chiffré + code de secours usage unique) ; `RbacSeedInvariantsTest` réécrit (ADMIN ⊆ whitelist technique et ∩ métier = ∅, DIR `audit:read` sans `audit:read_all`, BAIL sans `project:*`) ; `M0SocleSecurityIntegrationTest` (écritures ADMIN 403) ; tests métier migrés vers utilisateur opérationnel multi-rôles ; compteurs Flyway V51→**V52**. Aucune sécurité désactivée.
 
+**Vérifications M1-FINAL (2026-12-05) :** 315 tests verts (+14) : `DonorIntegrationTest` 3/3 (CRUD/unicité insensible à la casse/archivage/restauration, archivage bloqué si projet non clôturé, 404 hors organisation) ; `PartnerIntegrationTest` 7/7 (CRUD typé/unicité par organisation, archivage bloqué par lien actif puis autorisé après retrait, scoping 404, liens projet, RBAC/périmètre) ; `ProjectIntegrationTest` 13/13 (workflow complet dont `start`/`return`/`reject`, RG-03, zones obligatoires, fiche non modifiable après soumission) ; `ProjectStructureIntegrationTest` 5/5 (village + ancêtres → niveau `VILLAGE`, chaîne incohérente 400, doublons dédupliqués, filtres région/département/commune/village, vidage des zones) ; compteurs Flyway V52→**V53**. Aucune sécurité désactivée.
+
 ---
 
 ## 9. Risques et points ouverts
@@ -882,7 +910,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 |---|---|---|
 | Décisions B-01 à B-14 | **Levé** : validées le 2026-11-30 ; B-06 appliquée en E3 (RS256, clés hors dépôt, `kid`, rotation documentée) ; **B-12 (403/404) appliquée en E5** (`ScopeGuard` 404 masqué, `@PreAuthorize` 403). | B-10 (dernier admin) appliqué en E6 (RB-10 + audit FAILURE). |
 | Dépôt Git | **Levé** : E0, E1, E2, E4, E5, E6 commités et validés ; E3 commité (`3ba7730`) mais en attente de revue. | Maintenir la règle « même commit » code + suivi. |
-| Matrice de permissions | **Levée** : seed V12/V13 + V49 + V51 + **V52** ; ADMIN strictement technique (whitelist 34 permissions, `project:read_metadata` seul), DIR `audit:read` organisation, BAIL `reference:read` seul, `audit:read_all` ADMIN. | État réel documenté dans `docs/recette/E8_MATRICE_PERMISSIONS.md` (arbitrages résolus) — ADR-0026. Toute évolution par migration V53+. |
+| Matrice de permissions | **Levée** : seed V12/V13 + V49 + V51 + **V52** ; ADMIN strictement technique (whitelist 34 permissions, `project:read_metadata` seul), DIR `audit:read` organisation, BAIL `reference:read` seul, `audit:read_all` ADMIN. | État réel documenté dans `docs/recette/E8_MATRICE_PERMISSIONS.md` (arbitrages résolus) — ADR-0026. Toute évolution par migration V54+. |
 | Bootstrap admin | Compte initial sans mot de passe par défaut : dépend de `BOOTSTRAP_*`. | Fournir les variables via secrets d'environnement, exécuter une fois, changer le mot de passe. |
 | Compatibilité Spring Boot 4.2.0 / Springdoc 3.2.1 / Jackson 3 / Security 7 | **Levé en E1/E2** : démarrage réel, mapping JPA et tests verts. | Surveiller les montées de version mineures. |
 | Docker/Testcontainers | **Levé** : Docker 29.7.2, conteneur singleton `postgres:18.4-alpine`. | Garder l'image figée en CI. |
@@ -912,7 +940,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 1. **M0-ARBITRAGES TESTÉ** (2026-12-05) : les 8 arbitrages sont appliqués en **V52** (ADMIN strictement technique et `project:read_metadata`, écritures ADMIN retirées, masquage M8-V01, audit ADMIN global / DIR par organisation, `must_change_password` bloquant, secrets sans défaut + TOTP chiffré + codes de secours, BAIL sans projet, délégations P1/501). ADR-0026, matrice/recette E8 et cadrage M0 alignés ; **301 tests verts**. Aucun résidu bloquant Module 0.
 2. **M4-AUDIT TESTÉ** (2026-12-05) : 32/32 endpoints protégés, 5 anomalies de sécurité corrigées, migration **V50**, `CollectionIntegrationTest` 13/13. Résidus M4 : BF-M4-06, `REJETEE` terminal, N1 sans contrôle créateur≠validateur, verrou `clientUuid` par receipt `REJECTED`, stub `POST /imports/collections` (M11), OpenAPI N-09 détaillé, décisions M4-V01..V06.
-3. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
+3. **M1-E5 FINALISÉ** (2026-12-05) : bailleurs/partenaires complets (V53), workflow `start`/`return`/`reject`, zones hiérarchiques, champs projet et RG-03 renforcée ; `DonorIntegrationTest` 3/3, `PartnerIntegrationTest` 7/7, `ProjectIntegrationTest` 13/13, `ProjectStructureIntegrationTest` 5/5 ; suite **315 tests verts**. Résidus non bloquants : OpenAPI N-09 détaillé + régénération, preuve CI stable, RG-31 hors M1.
 4. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, stabilisation verify CI.
 5. **Audit M5** (exécution) puis M6 à M11 : appliquer la même règle de progression (audit → corrections → tests → documentation → commit) — **ne pas démarrer sans demande utilisateur**.
 
@@ -990,3 +1018,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-05 | M4-AUDIT | Audit M4 formulaires/collecte/sync (cadrage + ADR-0018 + recette + 32 endpoints) : 32/32 protégés, 16 permissions `form:*`/`submission:*`/`sync:*`/`attachment:upload`/`import:collections` seedées V23 — aucun endpoint sans droit. **5 anomalies de sécurité corrigées** : M4-A1 fuite multi-tenant critique (`GET /forms` + `GET /submissions` sans `projectId` = toutes organisations, filtre `formId` sans périmètre) → filtrage par projets accessibles + 404 masqué (`FormService.list`, `SubmissionService.list`) ; M4-A2 oracle de création (`findByClientUuid` avant `requireProject` → 409 inter-tenant) → périmètre d'abord, doublon étranger 404 masqué, même projet 409 (`SubmissionService.create`) ; M4-A3 fuite `serverId` + empoisonnement receipts (DUPLICATE avant `requireProject`) → scope d'abord sans écriture hors périmètre, CONFLICT sans `serverId` pour un doublon étranger (`SyncService.processItem`) ; M4-A4 IDOR `GET /sync/status` (aucun contrôle de propriétaire sur `deviceId`) → filtrage par périmètre avec **migration V50** `sync_receipts.project_id` (backfill, FK, index ; V22/V23 inchangées), device hors périmètre = liste vide anti-oracle (`SyncService.status`) ; M4-A5 IDOR attachments (`chunks`/`complete` sans propriétaire) → `createdBy == principal`, 404 masqué (`AttachmentController`). M4-A6 : 17/32 endpoints sans test, aucun 401/403 isolé/404 périmètre → `CollectionIntegrationTest` 4→13. M4-A7 : note d'alignement `form:manage`/`submission:validate_n1/n2` (indicatif → réel V23) dans cadrage M0 §3.3. M4-A8 : compteurs Flyway V49→V50 (`FlywayMigrationIntegrationTest`, `SeBackendApplicationTests`). Résidus documentés : BF-M4-06, `@Valid` absent sur reject/corrections, lat/lon sans bornes, `REJETEE` terminal, N1 sans contrôle créateur≠validateur, `reactivate`+`expiresAt`, verrou `clientUuid` par receipt `REJECTED`, stub imports 400, ADR-0018 « Proposé ». Contrat OpenAPI inchangé (régénération non requise). `mvnw verify` **275 tests verts**. | Agent |
 | 2026-12-05 | M0-FINAL | Finalisation du socle : **révocation immédiate** des access tokens (contrôle `sid` owner/non révoquée/non expirée à chaque requête, sans cache ; logout exempté pour rester idempotent) ; **A-12** (`GET /auth/sessions` sans secret, `DELETE /auth/sessions/{id}` avec 404 anti-IDOR, `POST /auth/sessions/revoke-others`, `revoke-all` sous `session:revoke_own`) ; **MFA durcie** (`mfa:manage_own` sur les 4 endpoints, rate limit 5/5 min, audits d'échec) ; **V51** retire 7 permissions de lecture à ADMIN (B-09 : `beneficiary:read`/`read_nominative`, `household:read`/`read_nominative`, `document:read`/`read_sensitive`/`download`), écritures et `project:*` conservés sous arbitrage ; correctif latent M2 `deleteResult` (suppression explicite des hypothèses, alignée `ON DELETE CASCADE`) ; tests `M0SocleSecurityIntegrationTest` (12) + `MfaSecurityIntegrationTest` (2) + `JwtAuthenticationFilterTest` (+2), ADMIN→ADMIN+SE sur bénéficiaires/documents, Flyway V50→V51 ; ADR-0026 (proposé), matrice/recette E8 refondues, cadrage M0 §13. `mvnw.cmd -B verify` **291 tests verts**, BUILD SUCCESS. | Agent |
 | 2026-12-05 | M0-ARBITRAGES | Application des 8 arbitrages de finalisation (V52 `V52__module0_arbitrations_scope.sql`) : **ADMIN strictement technique** (whitelist 34 permissions, `project:read_metadata` seul accès projet, aucune écriture métier) ; **masquage M8-V01** backend (`***` sans `read_nominative`, détails/listes) ; **audit par organisation** (`audit:read_all` ADMIN global, `audit:read` DIR filtré, `audit_events.organization_id` + backfill + index, événements immuables) ; **`must_change_password`** bloquant 403 `PASSWORD_CHANGE_REQUIRED` (change-password/logout/me autorisés, flag remis à `false`) ; **secrets** (`DB_PASSWORD` sans défaut, `ProductionSecretValidator`, TOTP chiffré AES-GCM avec clé hors base, 8 codes de secours hachés à usage unique) ; **BAIL** `reference:read` seul ; **délégations P1** désactivées → 501. Tests : `Module0ArbitrationsIntegrationTest` (9) + `RbacSeedInvariantsTest` réécrit + tests métier migrés ADMIN→utilisateur opérationnel ; Flyway V51→**V52** ; ADR-0026 §5–§9 + arbitrages résolus, matrice/recette E8 et cadrage M0 §13 alignés. `mvnw.cmd -B verify` **301 tests verts**, BUILD SUCCESS. | Agent |
+| 2026-12-05 | M1-E5 | Finalisation M1 Projets et programmes (migration additive **V53** `V53__finalize_m1_projects_donors_partners.sql`, sans réécrire V15/V16/V17/V38/V40/V46) : **bailleurs** `Donor` enrichis + `DonorService`/`/api/v1/donors` (CRUD, `DonorType`, unicité code/org, archivage/restauration, blocage si projets non clôturés, scoping, audit) ; **partenaires** `Partner` typés (`IMPLEMENTATION`/`INSTITUTIONAL`/`OTHER`) + `organization_id`, CRUD paginé `/api/v1/partners`, unicité et archivage, liens projet conservés ; **projet** `general_objective`, `beneficiaries_target`, `created_by`, `started_at`, fiche modifiable seulement en `EN_PREPARATION`, soumission RG-03 renforcée (devise, objectif général, objectif, zone, budget, dates, bailleur) ; **workflow** `/start` (`APPROUVE`→`EN_COURS`), `/return` et `/reject` (`SOUMIS`→`EN_PREPARATION`, motif obligatoire, historique distinct), permissions V53 `project:start/return/reject` ; **zones** multi-niveaux région→département→commune→village (niveau le plus profond, chaîne d'ancêtres contrôlée, déduplication, filtres liste par niveau) ; **affectations** limitées à l'organisation du projet et aux zones du projet ; **documents** `GET /projects/{id}/documents` ; correction statut activité `ACHEVEE`. Tests : `DonorIntegrationTest` (3), `PartnerIntegrationTest` 4→7, `ProjectIntegrationTest` 9→13, `ProjectStructureIntegrationTest` 1→5 ; Flyway V52→**V53** ; cadrage M1, recette M1 et ce suivi alignés. `mvnw.cmd -B verify` **315 tests verts**, BUILD SUCCESS. | Agent |

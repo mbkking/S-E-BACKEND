@@ -42,6 +42,9 @@ public class ProjectRef {
 	@Column(columnDefinition = "TEXT")
 	private String description;
 
+	@Column(name = "general_objective", columnDefinition = "TEXT")
+	private String generalObjective;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "donor_id")
 	private Donor donor;
@@ -65,12 +68,22 @@ public class ProjectRef {
 	@Column(name = "direct_households_target")
 	private Integer directHouseholdsTarget;
 
+	@Column(name = "beneficiaries_target")
+	private Integer beneficiariesTarget;
+
 	@Column(name = "progress_method", nullable = false, length = 40)
 	private String progressMethod = "QUANTITY_RATIO";
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "manager_user_id")
 	private User manager;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "created_by")
+	private User createdBy;
+
+	@Column(name = "started_at")
+	private Instant startedAt;
 
 	@Column(name = "submitted_at")
 	private Instant submittedAt;
@@ -143,6 +156,8 @@ public class ProjectRef {
 	public void setName(String name) { this.name = name; }
 	public String getDescription() { return description; }
 	public void setDescription(String description) { this.description = description; }
+	public String getGeneralObjective() { return generalObjective; }
+	public void setGeneralObjective(String generalObjective) { this.generalObjective = generalObjective; }
 	public Donor getDonor() { return donor; }
 	public void setDonor(Donor donor) { this.donor = donor; }
 	public BigDecimal getBudgetAmount() { return budgetAmount; }
@@ -157,11 +172,17 @@ public class ProjectRef {
 	public void setStatus(ProjectStatus status) { this.status = status; }
 	public Integer getDirectHouseholdsTarget() { return directHouseholdsTarget; }
 	public void setDirectHouseholdsTarget(Integer directHouseholdsTarget) { this.directHouseholdsTarget = directHouseholdsTarget; }
+	public Integer getBeneficiariesTarget() { return beneficiariesTarget; }
+	public void setBeneficiariesTarget(Integer beneficiariesTarget) { this.beneficiariesTarget = beneficiariesTarget; }
 
 	public String getProgressMethod() { return progressMethod; }
 	public void setProgressMethod(String progressMethod) { this.progressMethod = progressMethod; }
 	public User getManager() { return manager; }
 	public void setManager(User manager) { this.manager = manager; }
+	public User getCreatedBy() { return createdBy; }
+	public void setCreatedBy(User createdBy) { this.createdBy = createdBy; }
+	public Instant getStartedAt() { return startedAt; }
+	public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
 	public Instant getSubmittedAt() { return submittedAt; }
 	public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
 	public Instant getApprovedAt() { return approvedAt; }
