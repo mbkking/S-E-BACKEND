@@ -15,6 +15,8 @@ import com.ong.se.collection.domain.*;
 import com.ong.se.collection.infrastructure.*;
 import com.ong.se.common.error.*; import com.ong.se.common.security.AuthenticatedUser; import com.ong.se.common.security.ScopeGuard;
 import com.ong.se.common.web.SortWhitelist;
+import com.ong.se.identity.domain.UserRoleAssignment;
+import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 import com.ong.se.project.domain.ProjectRef; import com.ong.se.project.infrastructure.ProjectRefRepository;
 
@@ -24,16 +26,29 @@ public class FormService {
  private static final String NOT_FOUND = "Ressource introuvable.";
  private final FormRepository formRepository; private final FormVersionRepository versionRepository;
  private final ProjectRefRepository projectRepository; private final UserRepository userRepository;
+ private final UserRoleAssignmentRepository assignmentRepository;
  private final ScopeGuard scopeGuard; private final AuditService auditService; private final ObjectMapper objectMapper;
 
- public FormService(FormRepository formRepository, FormVersionRepository versionRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper) {
-  this.formRepository=formRepository; this.versionRepository=versionRepository; this.projectRepository=projectRepository; this.userRepository=userRepository; this.scopeGuard=scopeGuard; this.auditService=auditService; this.objectMapper=objectMapper;
+ public FormService(FormRepository formRepository, FormVersionRepository versionRepository, ProjectRefRepository projectRepository, UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper) {
+  this.formRepository=formRepository; this.versionRepository=versionRepository; this.projectRepository=projectRepository; this.userRepository=userRepository; this.assignmentRepository=assignmentRepository; this.scopeGuard=scopeGuard; this.auditService=auditService; this.objectMapper=objectMapper;
  }
 
  @Transactional(readOnly=true)
  public Page<FormListItem> list(AuthenticatedUser actor, UUID projectId, String status, Pageable pageable) {
   if (projectId!=null) scopeGuard.requireProject(actor.userId(), projectId);
-  Specification<FormEntity> spec = (root,q,cb) -> cb.conjunction();
+  // M4-A1 : perimetre organisation/projet des listes (aligne sur ScopeGuard.requireProject, meme regle que M3-A1) — une affectation limitee a un projet ne doit pas exposer les formulaires des autres projets.
+  Set<UUID> orgWide = new LinkedHashSet<>(); Set<UUID> scopedProjects = new LinkedHashSet<>();
+  for (UserRoleAssignment a : assignmentRepository.findByUserId(actor.userId())){
+   if (a.getProject()!=null) scopedProjects.add(a.getProject().getId());
+   else if (a.getOrganization()!=null) orgWide.add(a.getOrganization().getId());
+  }
+  if (orgWide.isEmpty() && scopedProjects.isEmpty()) return Page.empty(pageable);
+  Specification<FormEntity> spec = (root,q,cb) -> {
+   List<jakarta.persistence.criteria.Predicate> parts = new ArrayList<>();
+   if (!orgWide.isEmpty()) parts.add(root.get("project").get("organization").get("id").in(orgWide));
+   if (!scopedProjects.isEmpty()) parts.add(root.get("project").get("id").in(scopedProjects));
+   return cb.or(parts.toArray(new jakarta.persistence.criteria.Predicate[0]));
+  };
   if (projectId!=null) spec = spec.and((root,q,cb)->cb.equal(root.get("project").get("id"), projectId));
   if (status!=null && !status.isBlank()) spec = spec.and((root,q,cb)->cb.equal(root.get("status"), parseStatus(status)));
   return formRepository.findAll(spec, pageable).map(this::toListItem);

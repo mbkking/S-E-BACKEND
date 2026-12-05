@@ -12,7 +12,8 @@ import com.ong.se.collection.domain.*;
 import com.ong.se.collection.infrastructure.*;
 import com.ong.se.common.error.*; import com.ong.se.common.security.AuthenticatedUser; import com.ong.se.common.security.ScopeGuard;
 import com.ong.se.common.web.SortWhitelist;
-import com.ong.se.identity.domain.User; import com.ong.se.identity.infrastructure.persistence.UserRepository;
+import com.ong.se.identity.domain.User; import com.ong.se.identity.domain.UserRoleAssignment;
+import com.ong.se.identity.infrastructure.persistence.UserRepository; import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
 
 @Service
@@ -21,16 +22,34 @@ public class SubmissionService {
  private static final String NOT_FOUND = "Ressource introuvable.";
  private final SubmissionRepository submissionRepository; private final SubmissionVersionRepository versionRepository; private final SubmissionDecisionRepository decisionRepository;
  private final FormRepository formRepository; private final FormVersionRepository formVersionRepository; private final ProjectRefRepository projectRepository; private final UserRepository userRepository;
+ private final UserRoleAssignmentRepository assignmentRepository;
  private final ScopeGuard scopeGuard; private final AuditService auditService;
 
- public SubmissionService(SubmissionRepository submissionRepository, SubmissionVersionRepository versionRepository, SubmissionDecisionRepository decisionRepository, FormRepository formRepository, FormVersionRepository formVersionRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService){
-  this.submissionRepository=submissionRepository; this.versionRepository=versionRepository; this.decisionRepository=decisionRepository; this.formRepository=formRepository; this.formVersionRepository=formVersionRepository; this.projectRepository=projectRepository; this.userRepository=userRepository; this.scopeGuard=scopeGuard; this.auditService=auditService;
+ public SubmissionService(SubmissionRepository submissionRepository, SubmissionVersionRepository versionRepository, SubmissionDecisionRepository decisionRepository, FormRepository formRepository, FormVersionRepository formVersionRepository, ProjectRefRepository projectRepository, UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard, AuditService auditService){
+  this.submissionRepository=submissionRepository; this.versionRepository=versionRepository; this.decisionRepository=decisionRepository; this.formRepository=formRepository; this.formVersionRepository=formVersionRepository; this.projectRepository=projectRepository; this.userRepository=userRepository; this.assignmentRepository=assignmentRepository; this.scopeGuard=scopeGuard; this.auditService=auditService;
  }
 
  @Transactional(readOnly=true)
  public Page<SubmissionListItem> list(AuthenticatedUser actor, UUID projectId, UUID formId, String status, Pageable pageable){
   if (projectId!=null) scopeGuard.requireProject(actor.userId(), projectId);
-  Specification<SubmissionEntity> spec = (root,q,cb)->cb.conjunction();
+  if (formId!=null){
+   // M4-A1 : un filtre formId hors perimetre doit renvoyer 404 masque (sinon la liste d un formulaire etrangere serait exposee).
+   FormEntity form = formRepository.findById(formId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+   scopeGuard.requireProject(actor.userId(), form.getProject().getId());
+  }
+  // M4-A1 : perimetre organisation/projet des listes (aligne sur ScopeGuard.requireProject, meme regle que M3-A1).
+  Set<UUID> orgWide = new LinkedHashSet<>(); Set<UUID> scopedProjects = new LinkedHashSet<>();
+  for (UserRoleAssignment a : assignmentRepository.findByUserId(actor.userId())){
+   if (a.getProject()!=null) scopedProjects.add(a.getProject().getId());
+   else if (a.getOrganization()!=null) orgWide.add(a.getOrganization().getId());
+  }
+  if (orgWide.isEmpty() && scopedProjects.isEmpty()) return Page.empty(pageable);
+  Specification<SubmissionEntity> spec = (root,q,cb)->{
+   List<jakarta.persistence.criteria.Predicate> parts = new ArrayList<>();
+   if (!orgWide.isEmpty()) parts.add(root.get("project").get("organization").get("id").in(orgWide));
+   if (!scopedProjects.isEmpty()) parts.add(root.get("project").get("id").in(scopedProjects));
+   return cb.or(parts.toArray(new jakarta.persistence.criteria.Predicate[0]));
+  };
   if (projectId!=null) spec = spec.and((root,q,cb)->cb.equal(root.get("project").get("id"), projectId));
   if (formId!=null) spec = spec.and((root,q,cb)->cb.equal(root.get("form").get("id"), formId));
   if (status!=null && !status.isBlank()) spec = spec.and((root,q,cb)->cb.equal(root.get("status"), parseStatus(status)));
@@ -39,9 +58,13 @@ public class SubmissionService {
 
  @Transactional
  public SubmissionView create(AuthenticatedUser actor, CreateSubmissionRequest req, String ip, String ua){
-  submissionRepository.findByClientUuid(req.clientUuid()).ifPresent(s->{ throw new ConflictException("clientUuid déjà utilisé."); });
+  // M4-A1 : perimetre d abord — un doublon appartenant a un autre projet doit rendre un 404 identique a une ressource inconnue (anti-oracle clientUuid), jamais un 409 revelant son existence.
   FormEntity form = formRepository.findById(req.formId()).orElseThrow(() -> new NotFoundException(NOT_FOUND));
   scopeGuard.requireProject(actor.userId(), form.getProject().getId());
+  submissionRepository.findByClientUuid(req.clientUuid()).ifPresent(s->{
+   if (!s.getProject().getId().equals(form.getProject().getId())) throw new NotFoundException(NOT_FOUND);
+   throw new ConflictException("clientUuid déjà utilisé.");
+  });
   FormVersionEntity fv = formVersionRepository.findById(req.formVersionId()).orElseThrow(() -> new NotFoundException("Version de formulaire introuvable."));
   if (!fv.getForm().getId().equals(form.getId())) throw new ValidationException("formVersionId","n'appartient pas au formulaire");
   User user = userRepository.findById(actor.userId()).orElseThrow(() -> new NotFoundException(NOT_FOUND));

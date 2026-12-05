@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Audits de modules en cours (M0 à M3 clos) ; suite = audit M4 (formulaires/collecte/sync).
+**Lot courant :** Audits de modules en cours (M0 à M4 clos) ; suite = audit M5 (exécution).
 **Dernière mise à jour :** 2026-12-05
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0, M1, M2 et M3 clos (2026-12-05, 266 tests verts).
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0, M1, M2, M3 et M4 clos (2026-12-05, 275 tests verts).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -109,6 +109,7 @@
 | M1-AUDIT | Audit M1 projets/programmes : périmètre partenaires, couverture tests | `TESTÉ` | Correction IDOR partages projet (ScopeGuard) + 8 tests partners/budget ; `mvnw verify` vert **258 tests** ; voir §3.11. |
 | M2-AUDIT | Audit M2 cadre logique : couverture endpoints, périmètre, docs | `TESTÉ` | 18/18 endpoints protégés, ScopeGuard complet ; +3 tests (6/6) couvrant les 7 endpoints non testés, 403 isolés et 404 périmètre ; recette et cadrage M0 alignés ; `mvnw verify` vert **261 tests** ; voir §3.12. |
 | M3-AUDIT | Audit M3 indicateurs/cibles/réalisations : périmètre projet des listes, couverture, docs | `TESTÉ` | 19/19 endpoints protégés ; correction périmètre des listes `GET /indicators` + `GET /projects` (M3-A1, transverse M1-A7) ; +5 tests (Indicator 2→6, Project 8→9) ; note `indicator:manage`/`target:manage` alignée ; recette M3 actualisée ; `mvnw verify` vert **266 tests** ; voir §3.13. |
+| M4-AUDIT | Audit M4 formulaires/collecte/sync : fuites multi-tenant des listes, oracles clientUuid, IDOR sync/status et attachments | `TESTÉ` | 32/32 endpoints protégés ; corrections M4-A1..A5 (listes `GET /forms`+`GET /submissions` multi-tenant, oracle création, `serverId` sync, `sync/status` IDOR, propriétaire attachments) ; migration **V50** (`sync_receipts.project_id`) ; +9 tests (Collection 4→13) ; note `form:manage`/`submission:validate_n1/n2` alignée ; `mvnw verify` vert **275 tests** ; voir §3.14. |
 
 ---
 
@@ -584,6 +585,60 @@ Audit de M3 contre `docs/cadrage/M3_INDICATEURS_CIBLES_REALISATIONS_CADRAGE.md`,
 
 ---
 
+### 3.14 M4-AUDIT — Audit du module M4 Formulaires, collecte, workflow et synchronisation offline (2026-12-05)
+
+Audit de M4 contre `docs/cadrage/M4_FORMULAIRES_COLLECTE_SYNC_CADRAGE.md`, ADR-0018, `docs/recette/M4_RECETTE_INVENTAIRE.md` et le code réel : **32 endpoints, 32/32 avec `@PreAuthorize`** (15 form + 11 submission + 2 sync + 3 attachment + 1 import, droits seedés en V23 avec mapping ADMIN complet, SE formulaires+validate/reject, SUP lecture+validate_supervisor/reject, AGENT create/submit/correct+sync+upload), **`FormService`/`SubmissionService`/`SyncService` appliquent `scopeGuard.requireProject` sur les opérations sur ressource**. **Aucun endpoint sans droit, aucune permission fantôme en code** — mais **5 anomalies de périmètre/oracle en sécurité** et une couverture très incomplète.
+
+#### Anomalies identifiées
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M4-A1 | **Fuite multi-tenant des listes (critique)** : `FormService.list` et `SubmissionService.list` partaient de `cb.conjunction()` **sans aucun filtre** — `GET /forms` et `GET /submissions` sans `projectId` retournaient les données de **toutes les organisations** ; `GET /submissions?formId=<formulaire étranger>` exposait les soumissions d'un formulaire d'une autre organisation, alors que les accès directs renvoient 404 (`ScopeGuard`). | **Corrigé** — filtrage par projets accessibles (affectation organisation vs projet, pattern M3-A1/`DashboardService`) + 404 masqué sur `formId` hors périmètre. |
+| M4-A2 | **Oracle à la création (IDOR)** : `SubmissionService.create` appelait `findByClientUuid` **avant** `requireProject` — un clientUuid existant dans une autre organisation rendait **409** révélant son existence (les 404 de périmètre venaient après). | **Corrigé** — ordre : formulaire → périmètre → doublon ; doublon étranger → **404 masqué**, doublon du même projet → 409 explicite. |
+| M4-A3 | **Fuite `serverId` + empoisonnement sync** : `SyncService.processItem` traitait les branches DUPLICATE **avant** `requireProject` — un clientUuid étranger renvoyait `serverId`/`serverReceivedAt` de la soumission étrangère ; les receipts étaient écrits y compris pour un projet hors périmètre (contrainte unique `client_uuid` → empoisonnement possible). | **Corrigé** — périmètre d'abord (hors périmètre : REJECTED générique **sans écriture de receipt**), doublon même projet → DUPLICATE + `serverId`, doublon autre projet → CONFLICT **sans `serverId`** ; tous les receipts nouvellement écrits portent `project_id`. |
+| M4-A4 | **IDOR `GET /sync/status`** : aucun contrôle de propriété sur `deviceId` alors que le cadrage prévoit « Agent propriétaire » (M4-V04) — n'importe quel utilisateur listait les receipts de n'importe quel device. | **Corrigé** — filtrage par périmètre projet : nouvelle colonne `sync_receipts.project_id` (**migration V50**, backfill depuis `submissions`), couverture recalculée via `ScopeGuard.requireProject` (affectations + parts) ; device hors périmètre → **liste vide** (identique à un device inconnu, anti-oracle) ; receipts historiques sans `project_id` ni soumission exclus (documenté). |
+| M4-A5 | **IDOR attachments** : `PUT /attachments/{id}/chunks/{n}` et `POST /attachments/{id}/complete` acceptaient n'importe quel utilisateur sans vérifier le propriétaire alors que `upload-init` pose `createdBy`. | **Corrigé** — `createdBy == principal` exigé, sinon 404 masqué (`requireOwnedAttachment`), y compris pour un admin d'une autre organisation. |
+| M4-A6 | **Couverture incomplète** : 17 endpoints sur 32 sans aucun test (GET/PATCH formulaire, questions PATCH/DELETE, versions, offline-package, listes/détail soumissions, draft, reject, request-correction, corrections, sync/status, attachments ×3, imports) ; aucun 401, aucun 403 isolé, aucun 404 périmètre/projet, règle créateur≠validateur non testée. | **Corrigé** — `CollectionIntegrationTest` 4 → **13 tests**. |
+| M4-A7 | **Documentation** : `form:manage`, `submission:validate_n1`, `submission:validate_n2` référencés dans le tableau indicatif M0 §3.3 alors qu'aucune seed ne les utilise (réel : 16 permissions en V23 ; N1 = `submission:validate_supervisor`, N2 = `submission:validate`). | **Corrigé** — note d'alignement étendue sous le tableau. |
+| M4-A8 | **Migration** : le filtrage de `sync/status` exige `sync_receipts.project_id` (impossible de déterminer le périmètre d'un receipt sans soumission). | **Corrigé** — **V50__add_project_id_to_sync_receipts.sql** (nouvelle migration, V22/V23 inchangées) ; `FlywayMigrationIntegrationTest` et `SeBackendApplicationTests` portés de V49 à V50. |
+
+#### Corrections livrées
+
+| Élément | Fichier |
+|---|---|
+| Périmètre des listes forms/soumissions + `formId` | `src/main/java/com/ong/se/collection/application/FormService.java`, `src/main/java/com/ong/se/collection/application/SubmissionService.java` |
+| Oracle de création clientUuid | `src/main/java/com/ong/se/collection/application/SubmissionService.java` |
+| Sync : périmètre d'abord + doublons sans `serverId` étranger | `src/main/java/com/ong/se/collection/application/SyncService.java` |
+| Sync : filtrage `status` par périmètre | `src/main/java/com/ong/se/collection/application/SyncService.java`, `src/main/java/com/ong/se/collection/domain/SyncReceiptEntity.java` |
+| Attachments : propriétaire exigé | `src/main/java/com/ong/se/collection/api/AttachmentController.java` |
+| Migration périmètre receipts | `src/main/resources/db/migration/V50__add_project_id_to_sync_receipts.sql` (+ `FlywayMigrationIntegrationTest`, `SeBackendApplicationTests` V49→V50) |
+| Tests M4 étendus | `src/test/java/com/ong/se/collection/CollectionIntegrationTest.java` (+9 méthodes, 4 → 13) |
+| Recette M4 | `docs/recette/M4_RECETTE_INVENTAIRE.md` (13/13, anomalies M4-A1..A8, résidus) |
+| Cadrage M0 (note) | `docs/cadrage/MODULE_0_CADRAGE.md` §3.3 (alignement `form:manage`/`submission:validate_n1/n2` indicatif → réel V23) |
+
+**Couverture ajoutée :** 403 isolés (même organisation, aucun rôle) sur les **32 opérations** M4 + 401 sans jeton, **404 périmètre** (admin étranger sur formulaires/soumissions dont le nouveau filtre `formId`, listes vides 200, sync REJECTED sans serverId, attachments étrangers), **périmètre projet** (SE affecté : listes filtrées, 404 sur accès directs, accès au projet d'affectation préservé), **oracles/IDOR** (clientUuid étranger 404 masqué, `sync/status` filtré org+projet avec device étranger en liste vide, `sync/batch` sans fuite de `serverId`, attachments au propriétaire), **séparation des tâches** (créateur bloqué en 403 en validation finale) et nominativement les 17 endpoints non testés.
+
+**Points de conception documentés (non bloquants) :** BF-M4-06 (validation serveur du payload non implémentée) ; `@Valid` absent sur reject/request-correction/corrections ; `SyncBatchRequest.items` sans `@Size` ; lat/lon sans bornes (risque 500) ; `REJETEE` terminal ; contrôle créateur≠validateur au N2 uniquement (N1 sans contrôle — à confirmer) ; `reactivate` ne nettoie pas `expiresAt` ; receipt `REJECTED` verrouille définitivement le `clientUuid` ; receipts historiques sans `project_id` exclus de `sync/status` ; items hors périmètre sans trace dans `sync/status` (anti-empoisonnement) ; oracle résiduel d'existence d'un `clientUuid` déjà connu (UUIDv4 non devinable) ; listes sans les partages M0 (observation commune à M3) ; stub `POST /imports/collections` (400, M11) ; `assignedToMe` absent ; ADR-0018 « Proposé ».
+
+**Preuves d'exécution (2026-12-05) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **275 tests**, 0 échec, 0 erreur, jar empaqueté (266 + 9 nouveaux). |
+| `CollectionIntegrationTest` | 13/13 PASS (4 existants + 9 nouveaux). |
+| `FlywayMigrationIntegrationTest` / `SeBackendApplicationTests` | 3/3 PASS chacune (V50 courante, 50 migrations appliquées). |
+
+#### Écarts restants après M4-AUDIT
+
+- Résidus M4-V01..V06 (schéma JSONB MVP, notifications, stockage objets chunked, purge offline, import Excel/CSV stub, PWA) — choix d'origine, cf. recette M4.
+- BF-M4-06 (validation serveur du payload), workflows `REJETEE` terminal / N1 sans contrôle créateur≠validateur / `reactivate`+`expiresAt` — arbitrages métier à confirmer.
+- Verrouillage du `clientUuid` par un receipt `REJECTED`, receipts historiques sans `project_id` exclus de `sync/status`, oracle résiduel sur `clientUuid` connu — documentés en recette.
+- OpenAPI N-09 détaillé sur M4 ; contrat inchangé en audit (aucun endpoint/schéma modifié, la colonne V50 est interne) — régénération non requise.
+
+**Statut final du lot : `TESTÉ`** — 5 anomalies de sécurité corrigées (M4-A1..A5), migration V50 créée, documentation alignée, 275 tests verts.
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -679,7 +734,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **266 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2/M3), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **275 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2/M3/M4), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
@@ -713,6 +768,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 **Vérifications M2-AUDIT (2026-12-05) :** 261 tests verts (+3) : `LogframeIntegrationTest` 6/6 PASS — 403 create/validate/publish/export sans permission dans la même organisation, **404 périmètre projet** (admin étranger sur 5 opérations), couverture nominale 200 des 7 endpoints non testés (list, détail, PATCH/DELETE résultat, liens indicateurs/risques, GET/PATCH hypothèses, export json) ; 18/18 endpoints M2 protégés et `LogframeService` sous `ScopeGuard` vérifiés par inventaire ; recette M2 et note de cadrage M0 alignées.
 
 **Vérifications M3-AUDIT (2026-12-05) :** 266 tests verts (+5) : `IndicatorIntegrationTest` 6/6 PASS — couverture nominale 200 des 7 endpoints non testés (GET désagrégations/réalisations/détail réalisation, recalculate CALCULATED taux 80 %, PATCH cible, DELETE cible désactivée, reject 400 sans motif puis REJECTED), **403 isolés** (même organisation, aucun rôle) sur 19 opérations M3 + 401 sans jeton, **404 périmètre** (admin étranger sur 19 opérations + liste vide 200), **périmètre projet** (affectation limitée : liste filtrée sur le projet d'affectation, 404 sur accès directs, accès au projet d'affectation préservé) ; `ProjectIntegrationTest` 9/9 PASS (+1 : liste projet filtrée par affectation projet — M1-A7) ; corrections `IndicatorService.list` et `ProjectService.list` ; note `indicator:manage`/`target:manage` alignée dans le cadrage M0 §3.3 ; recette M3 actualisée. Contrat OpenAPI inchangé (aucun endpoint/schéma modifié) — régénération non requise. Aucune migration requise.
+
+**Vérifications M4-AUDIT (2026-12-05) :** 275 tests verts (+9) : `CollectionIntegrationTest` 13/13 PASS — couverture nominale 200 des **17 endpoints non testés** (liste forms, GET/PATCH formulaire, PATCH/DELETE question, versions, offline-package, listes/détail soumissions, PATCH draft v2, request-correction 400→A_CORRIGER, corrections, reject 400→REJETEE, `GET /sync/status`, upload-init/chunks/complete, stub imports 400), **403 isolés** (même organisation, aucun rôle) sur les **32 opérations** M4 + 401, **404 périmètre** (admin étranger : formulaires/soumissions dont le nouveau filtre `formId`, listes vides 200, sync REJECTED sans `serverId` ni receipt, attachments étrangers), **périmètre projet** (SE affecté : listes filtrées, 404 sur accès directs, accès au projet d'affectation préservé), **oracles/IDOR** (clientUuid étranger → 404 masqué vs 409 même projet, `sync/status` filtré org+projet avec device étranger en liste vide, `sync/batch` sans fuite de `serverId` — contenu de réponse vérifié contre l'ID étranger, attachments au propriétaire `createdBy`), **séparation des tâches** (créateur bloqué 403 en validation finale, autre validateur 200) ; corrections `FormService.list`, `SubmissionService.list`/`create`, `SyncService.processItem`/`status`, `AttachmentController` ; **migration V50** (`sync_receipts.project_id` + backfill) et compteurs Flyway V49→V50 ; note `form:manage`/`submission:validate_n1/n2` alignée dans le cadrage M0 §3.3 ; recette M4 actualisée. Contrat OpenAPI inchangé (aucun endpoint/schéma modifié — la colonne V50 est interne) — régénération non requise.
 
 ---
 
@@ -750,10 +807,10 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **M3-AUDIT TESTÉ** (2026-12-05) : 19/19 endpoints protégés, périmètre projet des listes corrigé (M3-A1 + M1-A7), `IndicatorIntegrationTest` 6/6 PASS. Résidus M3 : décision RG-12 (formule `DECREASE`), export csv/xlsx/pdf (M3-V03), OpenAPI N-09 détaillé, stub `POST /imports/indicators` (M11), partages M0 non reflétés dans la liste des indicateurs.
+1. **M4-AUDIT TESTÉ** (2026-12-05) : 32/32 endpoints protégés, 5 anomalies de sécurité corrigées (listes multi-tenant, oracle clientUuid, `serverId` sync, `sync/status` IDOR, propriétaire attachments), migration **V50**, `CollectionIntegrationTest` 13/13 PASS. Résidus M4 : BF-M4-06 (validation serveur du payload), `REJETEE` terminal, N1 sans contrôle créateur≠validateur, verrou `clientUuid` par receipt `REJECTED`, stub `POST /imports/collections` (M11), OpenAPI N-09 détaillé, décisions M4-V01..V06.
 2. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
 3. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, matrice permissions, stabilisation verify CI, arbitrages §9.
-4. **Audit M4** (formulaires/collecte/sync) : appliquer la même règle de progression (audit → corrections → tests → documentation → commit), puis M5 à M11.
+4. **Audit M5** (exécution) puis M6 à M11 : appliquer la même règle de progression (audit → corrections → tests → documentation → commit).
 
 ---
 
@@ -826,3 +883,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-05 | M1-AUDIT | Audit M1 projets/programmes (cadrage + ADR-0015 + recette + 56 endpoints package project) : tous protégés `@PreAuthorize`, toutes les permissions `project:*`/`budget:*` seedées (V17/V46/V49). Anomalie sécurité M1-A1 : `PartnerService` sans `ScopeGuard` sur les 4 endpoints projet-partenaire (IDOR lecture/écriture inter-organisations, 200/204 au lieu de 404) → corrigé (`requireProject` + `@AuthenticationPrincipal`). Anomalie M1-A2 : partners (8 endpoints) et budget (3) sans test → `PartnerIntegrationTest` (4) + `BudgetIntegrationTest` (4). Points ouverts documentés : M1-A5 modèle `partners` multi-org (M1-V02/A5), M1-A6 mono-test structure. `mvnw verify` **258 tests verts** ; OpenAPI régénéré (252 paths, contrat inchangé). | Agent |
 | 2026-12-05 | M2-AUDIT | Audit M2 cadre logique (cadrage + ADR-0016 + recette + 18 endpoints) : 18/18 protégés, `LogframeService` sous `ScopeGuard` partout, 5 permissions `logframe:*` seedées V19 — aucune anomalie sécurité. Corrections : couverture 7 endpoints non testés + 403 isolés (create/validate/publish/export, même org) + 404 périmètre (admin étranger, 5 opérations) → `LogframeIntegrationTest` 3→6 ; note d'alignement `logframe:manage` (indicatif) dans cadrage M0 §3.3 ; recette M2 2/2→6/6 et résidu « tests négatifs/périmètre » levé. `mvnw verify` **261 tests verts**. Écarts restants : export PDF/XLSX (M2-V04), OpenAPI N-09 détaillé. | Agent |
 | 2026-12-05 | M3-AUDIT | Audit M3 indicateurs (cadrage + ADR-0017 + recette + 19 endpoints) : 19/19 protégés, `IndicatorService` sous `ScopeGuard`, 9 permissions `indicator:*` seedées V21 — aucun endpoint sans droit. Anomalie sécurité M3-A1 : `GET /indicators` (sans `projectId`) et `GET /projects` (correction transverse **M1-A7**) filtraient par organisation sans tenir compte des affectations limitées à un projet (métadonnées inter-projets exposées alors que les accès directs renvoient 404 `ScopeGuard`) → `IndicatorService.list` et `ProjectService.list` filtrent sur les projets accessibles (aligné `DashboardService`/`ExecutionService`). Anomalie M3-A2 : 7 endpoints sans test, aucun 401/404 périmètre/projet → `IndicatorIntegrationTest` 2→6 et `ProjectIntegrationTest` 8→9. M3-A3 : note d'alignement `indicator:manage`/`target:manage` (indicatif → réel V21) dans cadrage M0 §3.3. M3-A4 : recette M3 1/1→6/6 et résidu « scope cross-project » levé ; recette M1 mise à jour (statut, vérifications, M1-A7). Points de conception documentés : RG-12 `DECREASE` non appliqué au taux (décision ouverte), workflow sans garde-fou d'état, `requireZone` inutilisé, stub `POST /imports/indicators` (M11), partages M0 absents de la liste. Contrat OpenAPI inchangé (régénération non requise), aucune migration. `mvnw verify` **266 tests verts**. | Agent |
+| 2026-12-05 | M4-AUDIT | Audit M4 formulaires/collecte/sync (cadrage + ADR-0018 + recette + 32 endpoints) : 32/32 protégés, 16 permissions `form:*`/`submission:*`/`sync:*`/`attachment:upload`/`import:collections` seedées V23 — aucun endpoint sans droit. **5 anomalies de sécurité corrigées** : M4-A1 fuite multi-tenant critique (`GET /forms` + `GET /submissions` sans `projectId` = toutes organisations, filtre `formId` sans périmètre) → filtrage par projets accessibles + 404 masqué (`FormService.list`, `SubmissionService.list`) ; M4-A2 oracle de création (`findByClientUuid` avant `requireProject` → 409 inter-tenant) → périmètre d'abord, doublon étranger 404 masqué, même projet 409 (`SubmissionService.create`) ; M4-A3 fuite `serverId` + empoisonnement receipts (DUPLICATE avant `requireProject`) → scope d'abord sans écriture hors périmètre, CONFLICT sans `serverId` pour un doublon étranger (`SyncService.processItem`) ; M4-A4 IDOR `GET /sync/status` (aucun contrôle de propriétaire sur `deviceId`) → filtrage par périmètre avec **migration V50** `sync_receipts.project_id` (backfill, FK, index ; V22/V23 inchangées), device hors périmètre = liste vide anti-oracle (`SyncService.status`) ; M4-A5 IDOR attachments (`chunks`/`complete` sans propriétaire) → `createdBy == principal`, 404 masqué (`AttachmentController`). M4-A6 : 17/32 endpoints sans test, aucun 401/403 isolé/404 périmètre → `CollectionIntegrationTest` 4→13. M4-A7 : note d'alignement `form:manage`/`submission:validate_n1/n2` (indicatif → réel V23) dans cadrage M0 §3.3. M4-A8 : compteurs Flyway V49→V50 (`FlywayMigrationIntegrationTest`, `SeBackendApplicationTests`). Résidus documentés : BF-M4-06, `@Valid` absent sur reject/corrections, lat/lon sans bornes, `REJETEE` terminal, N1 sans contrôle créateur≠validateur, `reactivate`+`expiresAt`, verrou `clientUuid` par receipt `REJECTED`, stub imports 400, ADR-0018 « Proposé ». Contrat OpenAPI inchangé (régénération non requise). `mvnw verify` **275 tests verts**. | Agent |

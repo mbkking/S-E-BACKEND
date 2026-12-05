@@ -23,17 +23,23 @@ public class AttachmentController {
   return ResponseEntity.created(URI.create("/api/v1/attachments/"+a.getId())).body(responseFactory.ok(out));
  }
  @PutMapping("/{attachmentId}/chunks/{chunkNo}") @PreAuthorize("hasAuthority('attachment:upload')") @Operation(summary="Envoyer fragment (MVP)")
- public ResponseEntity<ApiResponse<Map<String,Object>>> chunk(@PathVariable UUID attachmentId, @PathVariable int chunkNo){
-  AttachmentEntity a = attachmentRepository.findById(attachmentId).orElseThrow(() -> new NotFoundException("Pièce jointe introuvable."));
+ public ResponseEntity<ApiResponse<Map<String,Object>>> chunk(@PathVariable UUID attachmentId, @PathVariable int chunkNo, @AuthenticationPrincipal AuthenticatedUser principal){
+  AttachmentEntity a = requireOwnedAttachment(attachmentId, principal);
   Map<String,Object> out = new LinkedHashMap<>(); out.put("attachmentId", a.getId()); out.put("chunkNo", chunkNo); out.put("status", "RECEIVED_MVP");
   return ResponseEntity.ok(responseFactory.ok(out));
  }
  @PostMapping("/{attachmentId}/complete") @PreAuthorize("hasAuthority('attachment:upload')") @Operation(summary="Finaliser téléversement pièce jointe")
- public ResponseEntity<ApiResponse<Map<String,Object>>> complete(@PathVariable UUID attachmentId, @RequestBody(required=false) Map<String,Object> body){
-  AttachmentEntity a = attachmentRepository.findById(attachmentId).orElseThrow(() -> new NotFoundException("Pièce jointe introuvable."));
+ public ResponseEntity<ApiResponse<Map<String,Object>>> complete(@PathVariable UUID attachmentId, @RequestBody(required=false) Map<String,Object> body, @AuthenticationPrincipal AuthenticatedUser principal){
+  AttachmentEntity a = requireOwnedAttachment(attachmentId, principal);
   if (body!=null){ if(body.get("sha256")!=null) a.setSha256(String.valueOf(body.get("sha256"))); if(body.get("sizeBytes")!=null) try{ a.setSizeBytes(Long.valueOf(String.valueOf(body.get("sizeBytes")))); }catch(Exception ignored){} }
   a.setStatus("UPLOADED"); attachmentRepository.save(a);
   Map<String,Object> out = new LinkedHashMap<>(); out.put("attachmentId", a.getId()); out.put("status", a.getStatus()); out.put("sha256", a.getSha256()); out.put("sizeBytes", a.getSizeBytes());
   return ResponseEntity.ok(responseFactory.ok(out));
+ }
+ // M4-A1 : televersement mvp sans projet lie — le perimetre est le proprietaire (createdBy pose a upload-init) ; 404 masque pour tout autre utilisateur (anti-IDOR).
+ private AttachmentEntity requireOwnedAttachment(UUID attachmentId, AuthenticatedUser principal){
+  AttachmentEntity a = attachmentRepository.findById(attachmentId).orElseThrow(() -> new NotFoundException("Pièce jointe introuvable."));
+  if (a.getCreatedBy()==null || principal==null || !a.getCreatedBy().getId().equals(principal.userId())) throw new NotFoundException("Pièce jointe introuvable.");
+  return a;
  }
 }
