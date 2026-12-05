@@ -239,6 +239,8 @@ Légende des statuts : `À ANALYSER`, `À FAIRE`, `EN COURS`, `TESTÉ`, `VALIDÉ
 | `delegation:manage` | — | ? | ? | — | — | — | — | — | — |
 | `privacy:manage` | — | — | — | — | — | — | — | — | — |
 
+> **Note d'alignement (audit 2026-12-05) :** ce tableau est indicatif (hypothèses de cadrage) et n'a pas valeur de règle validée. Pour M2, les permissions réellement implémentées sont `logframe:read`, `logframe:create`, `logframe:update`, `logframe:validate`, `logframe:publish` (seed `V19`, mapping ADMIN/SE complets, DIR/COORD lecture+publish, CP lecture) — la permission groupée `logframe:manage` de ce tableau n'existe ni en seed ni dans le code.
+
 **Arbitrages à valider :**
 1. `SE` doit-il disposer du droit nominatif sur les bénéficiaires, ou seulement des agrégats ? Le catalogue le cite dans `GET /beneficiaries` « selon périmètre » mais la matrice p. 41 ne lui donne pas explicitement l'accès nominatif.
 2. `FIN` doit-il voir les projets individuels ou seulement les agrégats budgétaires ?

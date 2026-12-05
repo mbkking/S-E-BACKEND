@@ -137,4 +137,129 @@ class LogframeIntegrationTest extends PostgresIntegrationTest {
 		mockMvc.perform(get("/api/v1/logframes/" + java.util.UUID.randomUUID()).header("Authorization", "Bearer " + noPermToken))
 				.andExpect(status().isForbidden());
 	}
+
+	@Test
+	void logframeEndpointsRejectUserWithoutPermission() throws Exception {
+		// Meme organisation que le projet, aucun role : isole le refus de droit (403) du perimetre (404).
+		String noRoleToken = login(support.newUserInOrganization(project.getOrganization(), null).getEmail());
+		String lfId = createLogframe();
+		String listUrl = "/api/v1/projects/" + project.getId() + "/logframes";
+
+		mockMvc.perform(get(listUrl).header("Authorization", "Bearer " + noRoleToken))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+
+		mockMvc.perform(post(listUrl).header("Authorization", "Bearer " + noRoleToken)
+				.contentType(MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isForbidden());
+
+		mockMvc.perform(post("/api/v1/logframes/" + lfId + "/validate").header("Authorization", "Bearer " + noRoleToken))
+				.andExpect(status().isForbidden());
+
+		mockMvc.perform(post("/api/v1/logframes/" + lfId + "/publish").header("Authorization", "Bearer " + noRoleToken))
+				.andExpect(status().isForbidden());
+
+		mockMvc.perform(get("/api/v1/logframes/" + lfId + "/export").param("format", "json")
+				.header("Authorization", "Bearer " + noRoleToken))
+				.andExpect(status().isForbidden());
+
+		mockMvc.perform(get(listUrl))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+	}
+
+	@Test
+	void logframeOnForeignProjectReturnsNotFound() throws Exception {
+		// Perimetre projet (B-12) : un admin d une autre organisation doit obtenir 404 identique a un inconnu.
+		String foreignAdmin = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+		String lfId = createLogframe();
+		String listUrl = "/api/v1/projects/" + project.getId() + "/logframes";
+
+		mockMvc.perform(get(listUrl).header("Authorization", "Bearer " + foreignAdmin))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+
+		mockMvc.perform(post(listUrl).header("Authorization", "Bearer " + foreignAdmin)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Hors perimetre\"}"))
+				.andExpect(status().isNotFound());
+
+		mockMvc.perform(get("/api/v1/logframes/" + lfId).header("Authorization", "Bearer " + foreignAdmin))
+				.andExpect(status().isNotFound());
+
+		mockMvc.perform(post("/api/v1/logframes/" + lfId + "/results").header("Authorization", "Bearer " + foreignAdmin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"level\":\"IMPACT\",\"code\":\"X\",\"title\":\"X\"}"))
+				.andExpect(status().isNotFound());
+
+		mockMvc.perform(get("/api/v1/logframes/" + lfId + "/export").param("format", "json")
+				.header("Authorization", "Bearer " + foreignAdmin))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void resultsAssumptionsLinksAndExportCovered() throws Exception {
+		String lfId = createLogframe();
+
+		// GET list et GET detail (jamais testes en 200).
+		mockMvc.perform(get("/api/v1/projects/" + project.getId() + "/logframes").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data[0].id").value(lfId));
+		mockMvc.perform(get("/api/v1/logframes/" + lfId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.id").value(lfId));
+
+		// Creation resultat puis PATCH et DELETE (endpoints non couverts).
+		String created = mockMvc.perform(post("/api/v1/logframes/" + lfId + "/results")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"level\":\"PRODUIT\",\"code\":\"PRD1\",\"title\":\"Produit\"}"))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		String resultId = JsonPath.parse(created).read("$.data.results[0].id", String.class);
+
+		mockMvc.perform(patch("/api/v1/results/" + resultId).header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Produit modifie\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.results[0].title").value("Produit modifie"));
+
+		// Liens indicateurs et risques (UUID libres M2-V02/V03, sans FK dure).
+		mockMvc.perform(post("/api/v1/results/" + resultId + "/indicators").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"indicatorIds\":[\"" + UUID.randomUUID() + "\"]}"))
+				.andExpect(status().isOk());
+		mockMvc.perform(post("/api/v1/results/" + resultId + "/risks").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"riskIds\":[\"" + UUID.randomUUID() + "\"]}"))
+				.andExpect(status().isOk());
+
+		// List et PATCH des hypotheses (endpoints non couverts).
+		String assumptionId = JsonPath.parse(mockMvc.perform(post("/api/v1/results/" + resultId + "/assumptions")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"description\":\"H1\",\"likelihood\":\"LOW\",\"impact\":\"LOW\"}"))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+				.read("$.data.id", String.class);
+		mockMvc.perform(get("/api/v1/results/" + resultId + "/assumptions").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.length()").value(1));
+		mockMvc.perform(patch("/api/v1/assumptions/" + assumptionId).header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"description\":\"H1 revisee\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.description").value("H1 revisee"));
+
+		// Export nominal json (le cas pdf -> 400 est deja couvert).
+		mockMvc.perform(get("/api/v1/logframes/" + lfId + "/export").param("format", "json")
+				.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk());
+
+		// Suppression du resultat brouillon.
+		mockMvc.perform(delete("/api/v1/results/" + resultId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk());
+		mockMvc.perform(get("/api/v1/results/" + resultId + "/assumptions").header("Authorization", "Bearer " + token))
+				.andExpect(status().isNotFound());
+	}
+
+	private String createLogframe() throws Exception {
+		String create = mockMvc.perform(post("/api/v1/projects/" + project.getId() + "/logframes")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		return JsonPath.parse(create).read("$.data.id", String.class);
+	}
 }

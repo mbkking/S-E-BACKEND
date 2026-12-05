@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Audits de modules en cours (M0 et M1 clos) ; suite = audit M2 (cadre logique).
+**Lot courant :** Audits de modules en cours (M0, M1 et M2 clos) ; suite = audit M3 (indicateurs).
 **Dernière mise à jour :** 2026-12-05
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0 et M1 clos (2026-12-05, 258 tests verts).
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0, M1 et M2 clos (2026-12-05, 261 tests verts).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -107,6 +107,7 @@
 | A3-A5 | Priorité P2 / harmonisation / décisions | `CADRÉ (À VALIDER)` | `docs/cadrage/A3_A5_DECISIONS_A_VALIDER.md` ; smoke+postman MVP ajoutés (`docs/recette/*`) ; décisions métier/infra requises pour clôture définitive. |
 | M0-AUDIT | Audit transversal M0 : permissions manquantes, endpoints sans test, OpenAPI, docs | `TESTÉ` | `mvnw verify` vert **250 tests** ; V49 seeds `project:manage`/`user:manage` ; 7 tests A1.2/A1.7 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés ; voir §3.10. |
 | M1-AUDIT | Audit M1 projets/programmes : périmètre partenaires, couverture tests | `TESTÉ` | Correction IDOR partages projet (ScopeGuard) + 8 tests partners/budget ; `mvnw verify` vert **258 tests** ; voir §3.11. |
+| M2-AUDIT | Audit M2 cadre logique : couverture endpoints, périmètre, docs | `TESTÉ` | 18/18 endpoints protégés, ScopeGuard complet ; +3 tests (6/6) couvrant les 7 endpoints non testés, 403 isolés et 404 périmètre ; recette et cadrage M0 alignés ; `mvnw verify` vert **261 tests** ; voir §3.12. |
 
 ---
 
@@ -496,6 +497,45 @@ Audit de M1 contre `docs/cadrage/M1_PROJETS_PROGRAMMES_CADRAGE.md`, ADR-0015, `d
 
 ---
 
+### 3.12 M2-AUDIT — Audit du module M2 Cadre logique (2026-12-05)
+
+Audit de M2 contre `docs/cadrage/M2_CADRE_LOGIQUE_CADRAGE.md`, ADR-0016, `docs/recette/M2_RECETTE_INVENTAIRE.md` et le code réel : **18 endpoints, 18/18 avec `@PreAuthorize`** (`logframe:read/create/update/validate/publish`, toutes seedées en V19 avec mapping rôles), **`LogframeService` applique `scopeGuard.requireProject` sur les 17 méthodes publiques** (via `requireProject`/`requireLogframe`). **Aucun endpoint sans droit, aucune permission fantôme en code, aucun service sans périmètre.**
+
+#### Anomalies identifiées
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M2-A1 | **Couverture incomplète** : 7 endpoints sur 18 sans aucun test (GET list, PATCH/DELETE résultat, lien indicateurs, GET hypothèses, lien risques, PATCH hypothèse) ; GET détail testé uniquement en 403 ; export `json` (200) jamais testé (seul le 400 pdf) ; aucun test de périmètre projet pour M2 (résidu déclaré en recette M3 « tests négatifs/périmètre à compléter »). | **Corrigé** — 3 méthodes ajoutées à `LogframeIntegrationTest` (3 → 6). |
+| M2-A2 | **Documentation** : `logframe:manage` référencé dans le tableau indicatif du cadrage M0 §3.3 alors qu'aucune seed ni aucun code ne l'utilise (réel : les 5 permissions `logframe:*` de V19). | **Corrigé** — note d'alignement ajoutée sous le tableau (le tableau reste indicatif, aucune règle réécrite). |
+| M2-A3 | **Recette obsolète** : `M2_RECETTE_INVENTAIRE.md` annonçait `2/2 PASS` (3 tests réels) et le résidu « tests négatifs/périmètre à compléter ». | **Corrigé** — 6/6 PASS détaillé, résidu levé. |
+
+#### Corrections livrées
+
+| Élément | Fichier |
+|---|---|
+| Tests M2 étendus | `src/test/java/com/ong/se/logframe/LogframeIntegrationTest.java` (+3 méthodes) |
+| Recette M2 | `docs/recette/M2_RECETTE_INVENTAIRE.md` (6/6, résidu levé) |
+| Cadrage M0 (note) | `docs/cadrage/MODULE_0_CADRAGE.md` §3.3 (alignement `logframe:manage` indicatif → réel V19) |
+
+**Couverture ajoutée :** 403 sur create/validate/publish/export **dans la même organisation** (isole le droit du périmètre), **404 périmètre** (admin d'une autre organisation : list, create, détail, ajout résultat, export), 401 sans jeton, et nominativement les 7 endpoints non testés (list/détail en 200, PATCH/DELETE résultat, liens indicateurs/risques, GET/PATCH hypothèses, export `format=json` → 200).
+
+**Preuves d'exécution (2026-12-05) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **261 tests**, 0 échec, 0 erreur (258 + 3 nouveaux). |
+| `LogframeIntegrationTest` | 6/6 PASS (3 existants + 3 nouveaux). |
+
+#### Écarts restants après M2-AUDIT
+
+- M2-V04 : export PDF/XLSX réel non implémenté (stub 400 documenté, décision d'origine).
+- OpenAPI N-09 détaillé sur M2 (résidu de recette antérieur).
+- Liens indicateurs/risques sans FK dure (M2-V02/V03, choix assumé en attendant M3/M9).
+
+**Statut final du lot : `TESTÉ`** — aucune anomalie de sécurité, couverture et documentation corrigées, 261 tests verts, aucune migration requise.
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -591,7 +631,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **258 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **261 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
@@ -621,6 +661,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 **Vérifications M0-AUDIT (2026-12-05) :** 250 tests verts (+7) dont `ProjectShareIntegrationTest` (4 : lifecycle partage 201/200/409/204, 403 sans `project:manage`, 401 sans jeton, 404 hors périmètre et inconnu) et `ErasureIntegrationTest` (3 : flux PENDING→APPROVED→EXECUTED avec anonymisation contrôlée, 403/401, 404) ; V49 appliquée sur la base locale au démarrage réel (`now at version v49`) ; export `docs/openapi/openapi.json` régénéré (252 paths) ; `README.md`/`ARCHITECTURE.md` alignés sur M0-M11. Aucune sécurité désactivée : les tests exercent bien les refus 401/403/404.
 
 **Vérifications M1-AUDIT (2026-12-05) :** 258 tests verts (+8) dont `PartnerIntegrationTest` (4 : lifecycle partenaires/lien projet, 403 sans `project:update`, 401, **404 hors périmètre sur les 4 opérations projet** = non-régression de la correction IDOR M1-A1, 404 inconnu) et `BudgetIntegrationTest` (4 : lifecycle 201/200 avec doublon 409, 403 sans `budget:*`, 401, 404 hors périmètre/inconnu) ; correction `PartnerService` (ajout `scopeGuard.requireProject`) ; export OpenAPI régénéré (252 paths, contrat HTTP inchangé).
+
+**Vérifications M2-AUDIT (2026-12-05) :** 261 tests verts (+3) : `LogframeIntegrationTest` 6/6 PASS — 403 create/validate/publish/export sans permission dans la même organisation, **404 périmètre projet** (admin étranger sur 5 opérations), couverture nominale 200 des 7 endpoints non testés (list, détail, PATCH/DELETE résultat, liens indicateurs/risques, GET/PATCH hypothèses, export json) ; 18/18 endpoints M2 protégés et `LogframeService` sous `ScopeGuard` vérifiés par inventaire ; recette M2 et note de cadrage M0 alignées.
 
 ---
 
@@ -732,3 +774,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-04 | Postman auth collection | Mise a jour postman-auth-collection.json avec modules M6-M11 + annexes MVP (MFA, shares, delegations, erasure, budget, upload append/status). | Agent |
 | 2026-12-05 | M0-AUDIT | Audit transversal M0 (sources + code + migrations V1-V48 + tests + OpenAPI) : 6 anomalies M0-A1..A6. Corrections : V49 seeds `project:manage` (ADMIN/DIR/COORD/CP) et `user:manage` (ADMIN) sur arbitrage utilisateur ; `ProjectShareIntegrationTest` (4) + `ErasureIntegrationTest` (7 tests nouveaux au total) ; compteurs Flyway 48→49 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés M0-M11 ; M0-A6 arbitré « conserver + documenter ». `mvnw verify` **250 tests verts** ; V49 appliquée sur base locale. Écart restant : M0-A3 (tests delegations/budget-lines). | Agent |
 | 2026-12-05 | M1-AUDIT | Audit M1 projets/programmes (cadrage + ADR-0015 + recette + 56 endpoints package project) : tous protégés `@PreAuthorize`, toutes les permissions `project:*`/`budget:*` seedées (V17/V46/V49). Anomalie sécurité M1-A1 : `PartnerService` sans `ScopeGuard` sur les 4 endpoints projet-partenaire (IDOR lecture/écriture inter-organisations, 200/204 au lieu de 404) → corrigé (`requireProject` + `@AuthenticationPrincipal`). Anomalie M1-A2 : partners (8 endpoints) et budget (3) sans test → `PartnerIntegrationTest` (4) + `BudgetIntegrationTest` (4). Points ouverts documentés : M1-A5 modèle `partners` multi-org (M1-V02/A5), M1-A6 mono-test structure. `mvnw verify` **258 tests verts** ; OpenAPI régénéré (252 paths, contrat inchangé). | Agent |
+| 2026-12-05 | M2-AUDIT | Audit M2 cadre logique (cadrage + ADR-0016 + recette + 18 endpoints) : 18/18 protégés, `LogframeService` sous `ScopeGuard` partout, 5 permissions `logframe:*` seedées V19 — aucune anomalie sécurité. Corrections : couverture 7 endpoints non testés + 403 isolés (create/validate/publish/export, même org) + 404 périmètre (admin étranger, 5 opérations) → `LogframeIntegrationTest` 3→6 ; note d'alignement `logframe:manage` (indicatif) dans cadrage M0 §3.3 ; recette M2 2/2→6/6 et résidu « tests négatifs/périmètre » levé. `mvnw verify` **261 tests verts**. Écarts restants : export PDF/XLSX (M2-V04), OpenAPI N-09 détaillé. | Agent |

@@ -30,10 +30,10 @@
 
 ## 3. Vérifications
 - `mvnw -DskipTests compile` : BUILD SUCCESS.
-- `mvnw -Dtest=LogframeIntegrationTest test` : 2/2 PASS.
+- `mvnw -Dtest=LogframeIntegrationTest test` : **6/6 PASS** (2026-12-05, audit M2) : lifecycle (création, résultats, hypothèses, liens activités, diagram, validate, publish, immutabilité publié, versions), stub export pdf 400 + validate sans résultat 400, 403 sans `logframe:read`, **403 create/validate/publish/export sans permission (même organisation, isolé du 404)**, **404 périmètre projet (admin d'une autre organisation sur les 5 opérations testées)**, couverture nominale 200 des endpoints précédemment non testés (GET list, GET détail, PATCH/DELETE résultat, liens indicateurs/risqs, GET/PATCH hypothèses, export `format=json`).
 
 ## 4. Résidus
 - Export PDF/XLSX réel (M2-V04) non implémenté.
-- Tests négatifs/périmètre à compléter.
+- ~~Tests négatifs/périmètre à compléter~~ — **levé le 2026-12-05** (audit M2).
 - OpenAPI N-09 détaillé.
 - Liens indicateurs/risques sans FK dure tant que M3/M9 absents (M2-V02/V03).
