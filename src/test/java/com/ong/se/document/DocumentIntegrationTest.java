@@ -44,7 +44,7 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        token = login(support.newUserWithRoles("ADMIN", "SE").getEmail());
+        token = login(support.newOperationalUser().getEmail());
     }
 
     @Test

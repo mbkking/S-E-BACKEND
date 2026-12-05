@@ -49,7 +49,7 @@ class ProjectShareIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        var admin = support.newUserWithRole("ADMIN");
+        var admin = support.newOperationalUser();
         adminToken = login(admin.getEmail());
         var target = support.newUserInOrganization(admin.getOrganization(), "AGENT");
         targetUserId = target.getId();
@@ -109,7 +109,7 @@ class ProjectShareIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     void shareOnForeignProjectReturnsNotFound() throws Exception {
-        String otherAdmin = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        String otherAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
         mockMvc.perform(get(SHARES.formatted(projectId)).header("Authorization", "Bearer " + otherAdmin))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));

@@ -42,22 +42,52 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 	}
 
 	@Test
-	void adminHoldsTheTechnicalCatalogueButNoNominativeOrDocumentRead() {
+	void adminHoldsOnlyTheTechnicalCatalogueAndNoBusinessData() {
 		Role admin = roleRepository.findByCode("ADMIN").orElseThrow();
-		Set<String> catalogue = permissionRepository.findAll().stream().map(Permission::getCode)
-				.collect(Collectors.toSet());
 		Set<String> adminPermissions = admin.getPermissions().stream().map(Permission::getCode)
 				.collect(Collectors.toSet());
 
-		Set<String> withdrawnFromAdmin = Set.of("beneficiary:read", "beneficiary:read_nominative",
-				"household:read", "household:read_nominative", "document:read", "document:read_sensitive",
-				"document:download");
-		Set<String> expected = catalogue.stream().filter(code -> !withdrawnFromAdmin.contains(code))
-				.collect(Collectors.toSet());
+		Set<String> technicalWhitelist = Set.of(
+				"user:read", "user:create", "user:update", "user:activate", "user:deactivate", "user:unlock",
+				"user:assign_role", "user:revoke_role", "user:manage",
+				"role:create", "role:read", "role:update", "role:update_permissions", "permission:read",
+				"setting:read", "setting:update", "settings:read", "settings:update",
+				"audit:read", "audit:read_all", "reference:read", "reference:manage", "project:read_metadata",
+				"notification:manage", "notification:read_own", "session:read_own", "session:revoke_own",
+				"mfa:manage_own", "import:read", "import:project", "import:beneficiary", "import:collections",
+				"import:indicator", "export:read");
 
-		assertEquals(expected, adminPermissions);
-		assertTrue(adminPermissions.containsAll(
-				Set.of("user:manage", "audit:read", "permission:read", "project:manage")));
+		assertTrue(technicalWhitelist.containsAll(adminPermissions),
+				"ADMIN ne doit porter que des droits techniques : " + difference(adminPermissions, technicalWhitelist));
+		assertTrue(adminPermissions.containsAll(Set.of("user:manage", "audit:read", "audit:read_all",
+				"permission:read", "project:read_metadata", "settings:update")));
+
+		Set<String> forbidden = Set.of("project:read", "project:manage", "project:create",
+				"beneficiary:read", "beneficiary:read_nominative", "beneficiary:create", "beneficiary:update",
+				"household:read", "household:read_nominative", "household:create", "household:update",
+				"document:create", "document:update", "document:delete", "document:read",
+				"document:read_sensitive", "document:download", "budget:read", "budget:manage",
+				"indicator:read", "execution:read", "evaluation:read", "risk:read",
+				"dashboard:portfolio:read", "report:read");
+		assertTrue(adminPermissions.stream().noneMatch(forbidden::contains),
+				"ADMIN ne doit conserver aucun droit metier : " + intersection(adminPermissions, forbidden));
+	}
+
+	@Test
+	void directorAuditsOnlyOwnOrganizationAndBailHasNoProjectAccess() {
+		Role director = roleRepository.findByCode("DIR").orElseThrow();
+		Set<String> directorPermissions = director.getPermissions().stream().map(Permission::getCode)
+				.collect(Collectors.toSet());
+		assertTrue(directorPermissions.contains("audit:read"));
+		assertTrue(!directorPermissions.contains("audit:read_all"));
+
+		Role bail = roleRepository.findByCode("BAIL").orElseThrow();
+		Set<String> bailPermissions = bail.getPermissions().stream().map(Permission::getCode)
+				.collect(Collectors.toSet());
+		assertTrue(bailPermissions.contains("reference:read"));
+		assertTrue(bailPermissions.stream().noneMatch(code -> code.startsWith("project:")),
+				"BAIL ne doit avoir aucun acces projet avant le partage A1.2 : "
+						+ bailPermissions.stream().filter(code -> code.startsWith("project:")).toList());
 	}
 
 
@@ -75,5 +105,13 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 
 		assertTrue(codes.stream().noneMatch(code -> code.startsWith("user:") || code.startsWith("role:")
 				|| code.startsWith("permission:") || code.equals("audit:read") || code.equals("settings:manage")));
+	}
+
+	private static Set<String> difference(Set<String> actual, Set<String> allowed) {
+		return actual.stream().filter(code -> !allowed.contains(code)).collect(Collectors.toSet());
+	}
+
+	private static Set<String> intersection(Set<String> first, Set<String> second) {
+		return first.stream().filter(second::contains).collect(Collectors.toSet());
 	}
 }

@@ -32,6 +32,9 @@ public class AuditEvent {
 	@Column(name = "actor_id")
 	private UUID actorId;
 
+	@Column(name = "organization_id")
+	private UUID organizationId;
+
 	@Column(name = "actor_type", nullable = false, length = 30)
 	private String actorType;
 
@@ -120,6 +123,14 @@ public class AuditEvent {
 
 	public void setActorId(UUID actorId) {
 		this.actorId = actorId;
+	}
+
+	public UUID getOrganizationId() {
+		return organizationId;
+	}
+
+	public void setOrganizationId(UUID organizationId) {
+		this.organizationId = organizationId;
 	}
 
 	public String getActorType() {

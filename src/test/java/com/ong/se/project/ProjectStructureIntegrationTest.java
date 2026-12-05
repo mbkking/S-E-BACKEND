@@ -59,7 +59,7 @@ class ProjectStructureIntegrationTest extends PostgresIntegrationTest {
 	@BeforeEach
 	void setUp() throws Exception {
 		support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-		var admin = support.newUserWithRole("ADMIN");
+		var admin = support.newOperationalUser();
 		org = admin.getOrganization();
 		token = login(admin.getEmail());
 		donor = donorRepository.save(new Donor(org, "D-" + UUID.randomUUID().toString().substring(0, 6), "Donor"));

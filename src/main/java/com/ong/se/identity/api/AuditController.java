@@ -25,9 +25,11 @@ import com.ong.se.common.api.PageRequestFactory;
 import com.ong.se.common.api.PageResponse;
 import com.ong.se.common.error.NotFoundException;
 import com.ong.se.common.security.AuthenticatedUser;
+import com.ong.se.common.security.PermissionEvaluator;
 import com.ong.se.common.web.SortWhitelist;
 import com.ong.se.identity.api.dto.AuditEventFilter;
 import com.ong.se.identity.api.dto.AuditEventView;
+import com.ong.se.identity.infrastructure.persistence.UserRepository;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -54,11 +56,18 @@ public class AuditController {
 
 	private final ApiResponseFactory responseFactory;
 
+	private final PermissionEvaluator permissionEvaluator;
+
+	private final UserRepository userRepository;
+
 	public AuditController(AuditService auditService, PageRequestFactory pageRequestFactory,
-			ApiResponseFactory responseFactory) {
+			ApiResponseFactory responseFactory, PermissionEvaluator permissionEvaluator,
+			UserRepository userRepository) {
 		this.auditService = auditService;
 		this.pageRequestFactory = pageRequestFactory;
 		this.responseFactory = responseFactory;
+		this.permissionEvaluator = permissionEvaluator;
+		this.userRepository = userRepository;
 	}
 
 	@GetMapping
@@ -91,10 +100,11 @@ public class AuditController {
 			@Parameter(description = "Numéro de page, à partir de 0") @RequestParam(value = "page", required = false) Integer page,
 			@Parameter(description = "Taille de page, de 1 à 100") @RequestParam(value = "size", required = false) Integer size,
 			@Parameter(description = "Tri au format champ[,asc|desc] : occurredAt, action, entityType ou outcome")
-			@RequestParam(value = "sort", required = false) String sort) {
+			@RequestParam(value = "sort", required = false) String sort,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
 		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort), SORT_WHITELIST);
 		Page<AuditEventView> events = auditService.search(new AuditEventFilter(actorId, action, entityType, outcome, from,
-				to), pageable);
+				to), organizationScope(principal), pageable);
 		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(events, sortString(pageable))));
 	}
 
@@ -117,9 +127,27 @@ public class AuditController {
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
 					description = "Événement inconnu (NOT_FOUND)") })
 	public ResponseEntity<ApiResponse<AuditEventView>> detail(
-			@Parameter(description = "Identifiant de l'événement") @PathVariable UUID eventId) {
-		return ResponseEntity
-				.ok(responseFactory.ok(auditService.findById(eventId).orElseThrow(() -> new NotFoundException("Ressource introuvable."))));
+			@Parameter(description = "Identifiant de l'événement") @PathVariable UUID eventId,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(auditService.findById(eventId, organizationScope(principal))
+				.orElseThrow(() -> new NotFoundException("Ressource introuvable."))));
+	}
+
+	/**
+	 * Portée de consultation : globale uniquement pour le droit technique
+	 * {@code audit:read_all} (ADMIN). Les autres détenteurs de {@code audit:read}
+	 * (DIR) sont strictement restreints à leur organisation.
+	 */
+	private UUID organizationScope(AuthenticatedUser principal) {
+		if (principal == null) {
+			throw new NotFoundException("Ressource introuvable.");
+		}
+		if (permissionEvaluator.hasPermission(principal.userId(), "audit:read_all")) {
+			return null;
+		}
+		return userRepository.findById(principal.userId())
+				.map(user -> user.getOrganization().getId())
+				.orElseThrow(() -> new NotFoundException("Ressource introuvable."));
 	}
 
 	private static String sortString(Pageable pageable) {

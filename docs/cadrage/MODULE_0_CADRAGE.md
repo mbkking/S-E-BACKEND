@@ -4,7 +4,7 @@
 **Projet :** plateforme de suivi-évaluation ONG
 **Lot :** E0 — Lecture, analyse croisée et cadrage
 **Date :** 2026-11-30
-**Statut :** VALIDÉ — décisions B-01 à B-14 acceptées le 2026-11-30 ; développement E1 autorisé
+**Statut :** VALIDÉ — décisions B-01 à B-14 acceptées le 2026-11-30 ; **8 arbitrages de finalisation du Module 0 validés et appliqués le 2026-12-05** (V52)
 **Documents de référence :**
 
 - `Catalogue_API.pdf`, version 1.1, 67 pages (catalogue initial p. 1–44 + addendum p. 45–67).
@@ -54,17 +54,17 @@
 | Rôles / permissions | Cat. p. 6 : CRUD rôles, remplacement des permissions, catalogue des permissions. | Profils p. 3–4 ; RG-30 ; matrice p. 41 du catalogue. | `INCLUS` — E2/E6. |
 | Multi-rôles + périmètres | Cat. p. 5–6 : plusieurs rôles, limités par organisation, projet, zone. | Hypothèse p. 4 ; MLD p. 55 (`utilisateur_role` avec `projet_id`). | `INCLUS` — modèle validé (B-01/B-02/B-03). |
 | Refus par défaut | Cat. p. 5. | NFR-SEC-02 (p. 8–9). | `INCLUS` — E5. |
-| ADMIN sans accès nominatif | Cat. p. 5 et matrice p. 41. | Cahier p. 3 : « aucun accès métier nominatif implicite ». | `INCLUS` — invariant de sécurité. |
-| Audit | Cat. p. 7 : `GET /audit`, `GET /audit/{eventId}` ; p. 40. | NFR-AUD-01 et RG-30. | `INCLUS` — E7. |
+| ADMIN sans accès nominatif | Cat. p. 5 et matrice p. 41. | Cahier p. 3 : « aucun accès métier nominatif implicite ». | `VALIDÉ` — ADMIN strictement technique (V52) : `project:read_metadata` uniquement pour le projet ; aucune lecture/écriture métier. |
+| Audit | Cat. p. 7 : `GET /audit`, `GET /audit/{eventId}` ; p. 40. | NFR-AUD-01 et RG-30. | `INCLUS` — E7. ADMIN `audit:read_all` (global) ; DIR `audit:read` limité à son organisation ; événements immuables. |
 | Référentiels géographiques | Cat. p. 6 : lecture régions/départements/communes/villages ; A2.1 p. 53–54 : administration/import. | BF-M1-04 (p. 4) ; MLD p. 55. | `DÉPENDANCE` : schéma nécessaire au périmètre zone ; CRUD/import `HORS LOT` P1. |
 | Bailleurs / partenaires | Cat. p. 6–7 et A2.2 p. 54. | BF-M1-03 (p. 4). | `HORS LOT` — M1. |
 | Notifications | Cat. p. 7 et §12 p. 37. | Transversal. | `HORS LOT` — P1, après le socle. |
 | Santé / supervision | Cat. p. 7 : `GET /health`. | NFR-AVL-01 (p. 9). | `INCLUS` minimal — E1. |
 | Paramètres | Cat. §12 p. 37–38 : `GET/PATCH /settings`. | Non détaillé. | `HORS LOT` — P1/P2. |
 | Invitations / première connexion | Cat. A2.7 p. 57–58. | Non détaillé. | `VALIDÉ` : invitations en P1 (E9). |
-| Sessions / appareils | Cat. A2.7 p. 58. | Non détaillé. | `P1` : sessions de base incluses dans E3/E4 ; appareils et révocation avancée plus tard. |
-| MFA | Cat. A2.7 p. 58 ; Cahier p. 58 §13.1. | « Recommandé pour comptes privilégiés », rôles à configurer. | `VALIDÉ` : MFA en P1 après E8. |
-| Délégations | Cat. A2.6 p. 57. | Non détaillé. | `HORS LOT` — P1. |
+| Sessions / appareils | Cat. A2.7 p. 58. | Non détaillé. | `INCLUS` — sessions et révocation immédiate livrées (A-12) ; appareils (`A-13`) en P1. |
+| MFA | Cat. A2.7 p. 58 ; Cahier p. 58 §13.1. | « Recommandé pour comptes privilégiés », rôles à configurer. | `INCLUS` — MFA TOTP livré : secret chiffré (AES-GCM, clé hors base), 8 codes de secours hachés à usage unique, rate limit. |
+| Délégations | Cat. A2.6 p. 57. | Non détaillé. | `HORS LOT` — P1 : désactivées par `app.features.delegations-enabled=false`, endpoints 501. |
 | Protection des données / privacy | Cat. A1.7 p. 52–53. | NFR-DAT-01 (p. 9) ; analyse critique p. 59–60. | `HORS LOT` — P2, dépend d'arbitrages juridiques HAPDP. |
 
 ### 1.3 Alignement des profils entre les deux documents
@@ -120,12 +120,12 @@ Légende des statuts : `À ANALYSER`, `À FAIRE`, `EN COURS`, `TESTÉ`, `VALIDÉ
 | A-09 | Argon2id ou BCrypt — Cat. p. 5 ; NFR-SEC-01 | Hachage | Login/change/reset | `users.password_hash` | Hash non réversible, upgrade | VALIDÉ |
 | A-10 | Limitation de débit login/reset — Cat. p. 5 ; NFR-SEC-04 | Rate limiting | Login/forgot/reset | Mémoire/Redis | 429, pas de lockout global facile | VALIDÉ |
 | A-11 | Verrouillage temporaire et déverrouillage — Cat. p. 5, A2.7 p. 57–58 ; NFR-SEC-01 | Anti-bruteforce | Login, `POST /users/{id}/unlock` | `users.locked_until`, `login_attempts` | Lock après N échecs, unlock admin | À FAIRE |
-| A-12 | Sessions listables/révocables — Cat. A2.7 p. 58 | Gestion sessions | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others` | `auth_sessions` | Révocation ciblée/globale | P1 |
+| A-12 | Sessions listables/révocables — Cat. A2.7 p. 58 | Gestion sessions | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others` | `auth_sessions` | Révocation ciblée/globale | VALIDÉ |
 | A-13 | Appareils reconnus — Cat. A2.7 p. 58 | Gestion appareils | `GET /auth/devices`, `POST /auth/devices/{id}/revoke` | `auth_sessions` ou `devices` | Révocation sessions liées | P1 |
 | A-14 | Invitation / première connexion — Cat. A2.7 p. 57–58 | Cycle de vie compte | `POST /users/invitations`, `POST /auth/accept-invitation`, `POST /auth/first-login/complete` | `users`, `invitations` | Lien usage unique, expiration | P1 |
-| A-15 | MFA comptes privilégiés — Cat. A2.7 p. 58 ; Cahier p. 58 | MFA | `POST /auth/mfa/enroll`, `verify`, `disable`, recovery codes | `users`, secrets MFA | Rôles obligatoires configurables | P1 |
+| A-15 | MFA comptes privilégiés — Cat. A2.7 p. 58 ; Cahier p. 58 | MFA | `POST /auth/mfa/enroll`, `verify`, `disable`, recovery codes | `users`, `user_mfa` | Rôles obligatoires configurables ; secret chiffré ; codes de secours usage unique | VALIDÉ |
 | A-16 | CORS restrictif, HTTPS, CSRF cohérent — Cat. p. 40 ; NFR-SEC-04 | Durcissement transport | Tous | — | Origines, cookies, préflight | À FAIRE |
-| A-17 | Aucun secret dans les logs — Cat. p. 5, p. 40 ; NFR-AUD-01 | Journalisation sûre | Tous | — | Scan logs/tests | À FAIRE |
+| A-17 | Aucun secret dans les logs — Cat. p. 5, p. 40 ; NFR-AUD-01 | Journalisation sûre | Tous | — | Scan logs/tests ; TOTP jamais journalisé | VALIDÉ |
 
 ### 2.3 Utilisateurs, rôles, permissions et périmètres
 
@@ -140,10 +140,10 @@ Légende des statuts : `À ANALYSER`, `À FAIRE`, `EN COURS`, `TESTÉ`, `VALIDÉ
 | U-07 | Remplacement des permissions d'un rôle — Cat. p. 6 | Administration permissions | `PUT /roles/{roleId}/permissions` | `role_permissions` | Remplacement atomique, dernier admin protégé | À FAIRE |
 | U-08 | Catalogue des permissions — Cat. p. 6 | Référentiel RBAC | `GET /permissions` | `permissions` | Lecture seule, groupement par ressource | À FAIRE |
 | U-09 | Multi-rôles + organisation/projet/zone — Cat. p. 5–6 ; Cahier p. 4 ; MLD p. 55 | Périmètres | `/auth/me`, endpoints métier | `user_role_assignments` | Refus hors périmètre | VALIDÉ |
-| U-10 | Refus par défaut + ADMIN sans nominatif — Cat. p. 5, p. 41 ; Cahier p. 3 | Autorisation | Tous | — | Tests 403/404 et absence de fuite | À FAIRE |
+| U-10 | Refus par défaut + ADMIN sans nominatif — Cat. p. 5, p. 41 ; Cahier p. 3 | Autorisation | Tous | — | Tests 403/404 et absence de fuite ; ADMIN strictement technique (V52) | VALIDÉ |
 | U-11 | Matrice des profils — Cat. p. 41 ; Cahier p. 3–4, p. 59 | Seed rôles/permissions | — | `roles`, `permissions` | Revue métier signée | VALIDÉ |
 | U-12 | Déverrouillage compte — Cat. A2.7 p. 57–58 | Administration compte | `POST /users/{id}/unlock` | `users` | Admin habilité, audit | À FAIRE / P1 |
-| U-13 | Délégations d'approbation — Cat. A2.6 p. 57 | Délégation | `/delegations`, `/me/delegations` | `delegations` | Pas d'auto-délégation, portée limitée | HORS LOT / P1 |
+| U-13 | Délégations d'approbation — Cat. A2.6 p. 57 | Délégation | `/delegations`, `/me/delegations` | `approval_delegations` | Désactivées (`delegations-enabled=false`) → 501 ; P1 | HORS LOT / P1 |
 
 ### 2.4 Audit
 
@@ -151,8 +151,8 @@ Légende des statuts : `À ANALYSER`, `À FAIRE`, `EN COURS`, `TESTÉ`, `VALIDÉ
 |---|---|---|---|---|---|---|
 | D-01 | Audit connexions/échecs/déconnexions — Cat. p. 5, p. 40 ; NFR-AUD-01 | Événements auth | — | `audit_events` | Événements créés, sans secret | À FAIRE |
 | D-02 | Audit changements rôles/permissions/comptes — Cat. p. 5 ; RG-30 | Événements admin | — | `audit_events` | Avant/après minimisés | À FAIRE |
-| D-03 | Journal append-only — Cat. p. 40 ; NFR-AUD-01 | Immutabilité | — | `audit_events` + trigger | UPDATE/DELETE refusés | À FAIRE |
-| D-04 | Consultation audit — Cat. p. 7 | Recherche audit | `GET /audit`, `GET /audit/{eventId}` | `audit_events` | Filtres, pagination, RBAC | À FAIRE |
+| D-03 | Journal append-only — Cat. p. 40 ; NFR-AUD-01 | Immutabilité | — | `audit_events` + trigger | UPDATE/DELETE refusés (y compris ADMIN) | VALIDÉ |
+| D-04 | Consultation audit — Cat. p. 7 | Recherche audit | `GET /audit`, `GET /audit/{eventId}` | `audit_events` | Filtres, pagination, RBAC ; ADMIN global (`audit:read_all`), DIR par organisation (`audit:read`) | VALIDÉ |
 | D-05 | Minimisation des données personnelles — Cat. p. 40 ; NFR-DAT-01 | Audit privacy | — | `audit_events` | Pas de PII inutile, pas de secret | VALIDÉ |
 
 ### 2.5 Dépendances du chapitre 1 et éléments hors socle
@@ -200,16 +200,17 @@ Légende des statuts : `À ANALYSER`, `À FAIRE`, `EN COURS`, `TESTÉ`, `VALIDÉ
 | `role:read` / `role:create` / `role:update` | ✓ | — | — | — | — | — | — | — | — |
 | `role:update_permissions` | ✓ | — | — | — | — | — | — | — | — |
 | `permission:read` | ✓ | — | — | — | — | — | — | — | — |
-| `audit:read` | ✓ | ? | — | — | — | — | — | — | — |
+| `audit:read` | ✓ (organisation) | ✓ (organisation) | — | — | — | — | — | — | — |
+| `audit:read_all` | ✓ (global) | — | — | — | — | — | — | — | — |
 | `reference:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `reference:manage` | ✓ | — | — | — | — | — | — | — | — |
-| `project:read_metadata` | ✓ | ✓ | S | P | P | P | P | S | Partagé |
+| `project:read_metadata` | ✓ | ✓ | S | P | P | P | P | S | — |
 | `settings:read` / `settings:update` | ✓ | — | — | — | — | — | — | — | — |
 | `notification:read_own` | O | O | O | O | O | O | O | O | O |
 | `session:read_own` / `session:revoke_own` | O | O | O | O | O | O | O | O | O |
 | `mfa:manage_own` | O | O | O | O | O | O | O | O | O |
 
-**Point clé :** `ADMIN` ne reçoit aucune permission métier du type `beneficiary:read_nominative`, `indicator:read`, `project:read` détaillé ou `document:read`. Il ne voit que les métadonnées minimales de projet nécessaires à l'affectation des périmètres (`project:read_metadata`), ce qui est une exception explicitement bornée.
+**Point clé :** `ADMIN` ne reçoit aucune permission métier du type `beneficiary:read_nominative`, `indicator:read`, `project:read` détaillé ou `document:read`, et **aucune écriture** métier (bénéficiaire, ménage, document). Il ne voit que les métadonnées minimales de projet nécessaires à l'affectation des périmètres (`project:read_metadata`), ce qui est une exception explicitement bornée (arbitrage 1, V52).
 
 ### 3.3 Permissions métier prévues (indicatives, hors Module 0)
 
@@ -241,13 +242,13 @@ Légende des statuts : `À ANALYSER`, `À FAIRE`, `EN COURS`, `TESTÉ`, `VALIDÉ
 
 > **Note d'alignement (audit 2026-12-05) :** ce tableau est indicatif (hypothèses de cadrage) et n'a pas valeur de règle validée. Pour M2, les permissions réellement implémentées sont `logframe:read`, `logframe:create`, `logframe:update`, `logframe:validate`, `logframe:publish` (seed `V19`, mapping ADMIN/SE complets, DIR/COORD lecture+publish, CP lecture) — la permission groupée `logframe:manage` de ce tableau n'existe ni en seed ni dans le code. Pour M3, les permissions réellement implémentées sont `indicator:read`, `indicator:create`, `indicator:update`, `indicator:manage_targets`, `indicator:manage_disaggregations`, `indicator:create_realisation`, `indicator:validate_realisation`, `indicator:recalculate`, `indicator:export` (seed `V21`, mapping ADMIN/SE complets, CP/COORD/DIR lecture + `manage_targets` + `export`) — ni la permission groupée `indicator:manage` ni `target:manage` de ce tableau n'existent en seed ni dans le code (`target:manage` correspond en réalité à `indicator:manage_targets`). Pour M4, les permissions réellement implémentées sont `form:read`, `form:create`, `form:update`, `form:validate`, `form:publish`, `submission:read`, `submission:create`, `submission:submit`, `submission:validate_supervisor`, `submission:validate`, `submission:reject`, `submission:correct`, `sync:batch`, `sync:status`, `attachment:upload`, `import:collections` (seed `V23`, mapping ADMIN complet, SE formulaires + `submission:validate`/`reject`, SUP lecture + `validate_supervisor`/`reject`, AGENT `submission:create`/`submit`/`correct` + sync + upload) — la permission groupée `form:manage` et les permissions `submission:validate_n1`/`submission:validate_n2` de ce tableau n'existent ni en seed ni dans le code (niveaux réels : `submission:validate_supervisor` = N1, `submission:validate` = N2).
 
-**Arbitrages à valider :**
-1. `SE` doit-il disposer du droit nominatif sur les bénéficiaires, ou seulement des agrégats ? Le catalogue le cite dans `GET /beneficiaries` « selon périmètre » mais la matrice p. 41 ne lui donne pas explicitement l'accès nominatif.
-2. `FIN` doit-il voir les projets individuels ou seulement les agrégats budgétaires ?
-3. `DIR` doit-il lire l'audit (`audit:read`) ou uniquement l'ADMIN technique ?
-4. `BAIL` est-il un rôle unique ou deux rôles (`BAIL` et `PARTENAIRE`) ?
-5. Les capacités « approbateur », « validateur N1/N2 », « gestionnaire de partage » doivent-elles être des permissions ou des rôles dédiés ? Proposition : permissions, avec règles de séparation des tâches.
-6. Un `ADMIN` peut-il attribuer un rôle qu'il ne possède pas lui-même ? Proposition de sécurité : interdire l'auto-escalade et exiger une double validation pour les rôles très privilégiés (`DIR`), mais cela n'est pas explicitement demandé par les documents.
+**Arbitrages (résolus le 2026-12-05) :**
+1. `SE` : accès nominatif aux bénéficiaires **selon périmètre** (`beneficiary:read_nominative` pour AGENT/SE/SUP) ; DIR lit sans nominatif, avec masquage backend (M8-V01).
+2. `FIN` : agrégats financiers uniquement ; pas de droit nominatif.
+3. `DIR` : `audit:read` **limité à son organisation** ; ADMIN conserve `audit:read_all` global.
+4. `BAIL` : rôle unique bailleurs/partenaires ; `reference:read` seul, aucun accès projet tant que le partage A1.2 n'est pas défini.
+5. Capacités « approbateur / validateur N1-N2 / gestionnaire de partage » : traitées comme **permissions**, avec séparation des tâches.
+6. Un `ADMIN` ne peut pas s'auto-attribuer un rôle ni retirer le dernier administrateur (invariants B-07/B-10).
 
 ---
 
@@ -524,6 +525,8 @@ erDiagram
 | V13 | `V13__seed_system_roles.sql` | Rôles système `ADMIN`, `DIR`, `COORD`, `CP`, `SE`, `SUP`, `AGENT`, `FIN`, `BAIL` + matrice minimale à valider. | V5, V12 |
 | V14 | `V14__create_indexes_and_constraints.sql` | Index complémentaires, contraintes de cohérence, si non inclus dans les tables. | V1–V13 |
 
+> **État réel au 2026-12-05 :** le plan V1–V14 ci-dessus est le plan initial. Les migrations ont depuis évolué par ajouts successifs jusqu'à **V52** (`V52__module0_arbitrations_scope.sql`), qui applique les 8 arbitrages de finalisation (whitelist ADMIN, `audit:read_all`, `audit:read` DIR, retrait des droits projet BAIL, `audit_events.organization_id` + backfill + index). Aucune migration appliquée n'a été réécrite.
+
 **Données de référence :**
 - Les permissions et rôles système sont des données de référence versionnées. Toute évolution ultérieure passe par une nouvelle migration (pas de modification de V12/V13).
 - L'organisation par défaut et le premier compte ADMIN ne doivent pas être insérés en clair dans une migration partagée. Prévoir une commande de bootstrap documentée (variables d'environnement, exécution unique, mot de passe temporaire, audit).
@@ -625,15 +628,19 @@ Sous réserve de validation :
 
 ## 13. État de livraison du socle (2026-12-05)
 
-Cette section décrit le **comportement implémenté et testé**, à distinguer des exigences validées et des arbitrages encore ouverts.
+Cette section décrit le **comportement implémenté et testé**. Les 8 arbitrages de finalisation sont appliqués (V52) et couverts par la suite complète.
 
 | Élément | État | Preuve / limite |
 |---|---|---|
-| A-12 — sessions listables/révocables | **Livré** | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others`, `revoke-all` protégé par `session:revoke_own`. 12 tests `M0SocleSecurityIntegrationTest`. |
+| A-12 — sessions listables/révocables | **Livré** | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `POST /auth/sessions/revoke-others`, `revoke-all` protégé par `session:revoke_own`. |
 | Révocation immédiate des access tokens | **Livré** | Contrôle `sid` (owner + non révoquée + non expirée) à chaque requête ; logout exempté pour rester idempotent. ADR-0026. |
 | A-13 — appareils reconnus | **Non livré** | `device_id` existe dans `auth_sessions` mais aucun endpoint `/auth/devices` n'est exposé. |
-| A-15 — MFA comptes privilégiés | **Partiellement livré** | `enroll/verify/disable/status` sous `mfa:manage_own`, rate limit 5/5 min, audits d'échec. Codes de récupération non implémentés (`recovery_code_hashes` inutilisé) ; secret TOTP en clair (V48). |
-| B-09 — ADMIN sans accès métier nominatif | **Partiellement livré** | V51 retire 7 permissions de **lecture** (bénéficiaires, ménages, documents). Les `project:*` ADMIN et les écritures métier restent conservés → **à arbitrer**. |
-| Matrice de permissions | **Documentée, non validée** | `docs/recette/E8_MATRICE_PERMISSIONS.md` (état réel + points ouverts). |
+| A-15 — MFA comptes privilégiés | **Livré** | `enroll/verify/disable/status` sous `mfa:manage_own`, rate limit 5/5 min ; secret TOTP **chiffré** (AES-GCM, clé hors base) ; 8 codes de secours hachés à usage unique. |
+| B-04 — `must_change_password` | **Livré** | 403 `PASSWORD_CHANGE_REQUIRED` sur routes métier/administration ; `change-password`, `logout`, `me` autorisés ; flag remis à `false` + cache invalidé. |
+| B-09 — ADMIN sans accès métier | **Livré** | V52 : ADMIN strictement technique (whitelist 34 permissions), `project:read_metadata` seul accès projet ; masquage M8-V01 sans `read_nominative`. |
+| Audit par organisation | **Livré** | ADMIN `audit:read_all` global ; DIR `audit:read` limité à son organisation (`audit_events.organization_id`) ; événements immuables. |
+| Secrets de production | **Livré** | `DB_PASSWORD` sans défaut ; `ProductionSecretValidator` refuse `prod` si secret absent/dangereux ; clé TOTP obligatoire. |
+| BAIL / délégations | **Livré (périmètre)** | BAIL `reference:read` seul, aucun accès projet ; délégations désactivées → 501 (P1). |
+| Matrice de permissions | **Documentée et validée** | `docs/recette/E8_MATRICE_PERMISSIONS.md` (état réel V52 + preuves de tests). |
 
-Points ouverts détaillés : ADR-0026 §« Points à confirmer » et `E8_MATRICE_PERMISSIONS.md` §3.
+Suite complète `.\mvnw.cmd -B verify` : **301 tests, 0 échec, BUILD SUCCESS**. Détail des arbitrages : ADR-0026 §5–§9 et « Arbitrages résolus ».

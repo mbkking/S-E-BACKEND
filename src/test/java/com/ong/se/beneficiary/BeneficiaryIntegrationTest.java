@@ -42,7 +42,7 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        var admin = support.newUserWithRoles("ADMIN", "SE");
+        var admin = support.newOperationalUser();
         token = login(admin.getEmail());
     }
 
@@ -95,7 +95,7 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
     @Test
     void beneficiaryStatsOutOfScopeReturnsNotFound() throws Exception {
         String projectId = createProject("PRJ-M8-SCOPE");
-        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        String otherToken = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
         mockMvc.perform(get("/api/v1/beneficiaries/statistics/unique?projectId=" + projectId).header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isNotFound());
     }

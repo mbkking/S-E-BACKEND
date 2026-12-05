@@ -40,7 +40,7 @@ class RiskIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        token = login(support.newUserWithRole("ADMIN").getEmail());
+        token = login(support.newOperationalUser().getEmail());
     }
 
     @Test
@@ -88,7 +88,7 @@ class RiskIntegrationTest extends PostgresIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"projectId\":\"" + projectId + "\",\"code\":\"RISK-S\",\"title\":\"Scope\",\"category\":\"LOGISTIQUE\",\"probability\":2,\"impact\":2,\"status\":\"OPEN\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String riskId = com.jayway.jsonpath.JsonPath.parse(risk).read("$.data.id", String.class);
-        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        String otherToken = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
         mockMvc.perform(get("/api/v1/risks/" + riskId).header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isNotFound());
     }

@@ -158,7 +158,8 @@ public class AuthService {
 			throw new com.ong.se.common.error.ApiException(com.ong.se.common.error.ErrorCode.ACCESS_DENIED, "MFA obligatoire pour le role ADMIN. Configurez MFA.");
 		}
 		if (mfaEnabled) {
-			if (request.mfaCode() == null || request.mfaCode().isBlank() || !mfaService.verifyCode(user.getId(), request.mfaCode())) {
+			if (request.mfaCode() == null || request.mfaCode().isBlank()
+					|| !mfaService.verifyCodeOrRecovery(user.getId(), request.mfaCode())) {
 				recordAttempt(user, identifierHash, ip, userAgent, false, "MFA_INVALID");
 				auditService.record(AuditService.ACTOR_USER, user.getId(), ACTION_LOGIN_FAILED, AuditService.OUTCOME_FAILURE, "MFA_INVALID", ENTITY_USER, user.getId().toString(), ip, userAgent);
 				return AuthResult.rejected();

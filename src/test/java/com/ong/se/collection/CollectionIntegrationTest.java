@@ -51,10 +51,10 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
  @BeforeEach
  void setUp() throws Exception {
   support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-  var adminA = support.newUserWithRole("ADMIN");
+  var adminA = support.newOperationalUser();
   Organization org = adminA.getOrganization();
   tokenA = login(adminA.getEmail());
-  var adminB = support.newUserInOrganization(org, "ADMIN");
+  var adminB = support.newOperationalUserInOrganization(org);
   tokenB = login(adminB.getEmail());
   project = projectRepository.save(new ProjectRef(org, "P-" + UUID.randomUUID().toString().substring(0, 6), "Projet M4"));
  }
@@ -315,7 +315,7 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
   String attachmentId = JsonPath.parse(init).read("$.data.attachmentId", String.class);
 
   // Perimetre organisation : un admin d une autre organisation obtient 404 identique a un inconnu.
-  String foreignAdmin = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+  String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
 
   // Formulaires.
   mockMvc.perform(get("/api/v1/forms").param("projectId", project.getId().toString()).header("Authorization", "Bearer " + foreignAdmin)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
@@ -407,7 +407,7 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
   // Organisation B : formulaire + soumission portant le clientUuid partage.
   Organization orgB = support.newOrganization();
   ProjectRef projectB = projectRepository.save(new ProjectRef(orgB, "P-" + UUID.randomUUID().toString().substring(0, 6), "Projet B M4"));
-  String foreignToken = login(support.newUserInOrganization(orgB, "ADMIN").getEmail());
+  String foreignToken = login(support.newOperationalUserInOrganization(orgB).getEmail());
   String formB = createForm(foreignToken, "F-OB", projectB);
   String verB = publishForm(foreignToken, formB);
   UUID shared = UUID.randomUUID();
@@ -477,7 +477,7 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
     .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
 
   // Admin d une autre organisation : liste vide, identique a un device inconnu (anti-oracle).
-  String foreignAdmin = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+  String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceMain.toString()).header("Authorization", "Bearer " + foreignAdmin))
     .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceOther.toString()).header("Authorization", "Bearer " + foreignAdmin))
@@ -489,7 +489,7 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
   // Organisation B a deja synchronise ce clientUuid.
   Organization orgB = support.newOrganization();
   ProjectRef projectB = projectRepository.save(new ProjectRef(orgB, "P-" + UUID.randomUUID().toString().substring(0, 6), "Projet B M4"));
-  String foreignToken = login(support.newUserInOrganization(orgB, "ADMIN").getEmail());
+  String foreignToken = login(support.newOperationalUserInOrganization(orgB).getEmail());
   String formB = createForm(foreignToken, "F-SB", projectB);
   String verB = publishForm(foreignToken, formB);
   UUID clientU = UUID.randomUUID();

@@ -44,18 +44,21 @@ class ReferenceDataSeedIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
-	void keepsAmbiguousRightsDeniedByDefault() {
-		assertEquals(0L, count("""
+	void keepsBailDeniedByDefaultAndRestrictsAuditToOwnOrganization() {
+		// DIR consulte le journal, mais uniquement pour sa propre organisation
+		// (le filtrage est applicatif : voir AuditController.organizationScope).
+		assertEquals(1L, count("""
 				SELECT count(*) FROM role_permissions rp
 				JOIN roles r ON r.id = rp.role_id
 				JOIN permissions p ON p.id = rp.permission_id
 				WHERE r.code = 'DIR' AND p.code = 'audit:read'
 				"""));
+		// BAIL ne recoit aucun droit projet tant que le partage A1.2 n'est pas defini.
 		assertEquals(0L, count("""
 				SELECT count(*) FROM role_permissions rp
 				JOIN roles r ON r.id = rp.role_id
 				JOIN permissions p ON p.id = rp.permission_id
-				WHERE r.code = 'BAIL' AND p.code = 'project:read_metadata'
+				WHERE r.code = 'BAIL' AND p.code IN ('project:read', 'project:read_metadata')
 				"""));
 	}
 

@@ -51,7 +51,7 @@ class PartnerIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        var admin = support.newUserWithRole("ADMIN");
+        var admin = support.newOperationalUser();
         adminToken = login(admin.getEmail());
         adminOrganization = admin.getOrganization();
         projectId = createProject();
@@ -130,7 +130,7 @@ class PartnerIntegrationTest extends PostgresIntegrationTest {
     @Test
     void projectPartnersOnForeignProjectReturnNotFound() throws Exception {
         // Regression M1-A1 : sans perimetre, un admin d'une autre organisation obtenait 200/204.
-        String foreignAdmin = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
         String partnerId = createPartner();
         String url = PROJECT_PARTNERS.formatted(projectId);
 

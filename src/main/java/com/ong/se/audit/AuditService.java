@@ -20,6 +20,7 @@ import com.ong.se.audit.infrastructure.AuditEventRepository;
 import com.ong.se.common.web.RequestContext;
 import com.ong.se.identity.api.dto.AuditEventFilter;
 import com.ong.se.identity.api.dto.AuditEventView;
+import com.ong.se.identity.infrastructure.persistence.UserRepository;
 
 import jakarta.persistence.criteria.Predicate;
 
@@ -34,10 +35,12 @@ public class AuditService {
 	public static final String OUTCOME_FAILURE = "FAILURE";
 
 	private final AuditEventRepository repository;
+	private final UserRepository userRepository;
 	private final Clock clock;
 
-	public AuditService(AuditEventRepository repository, Clock clock) {
+	public AuditService(AuditEventRepository repository, UserRepository userRepository, Clock clock) {
 		this.repository = repository;
+		this.userRepository = userRepository;
 		this.clock = clock;
 	}
 
@@ -62,8 +65,21 @@ public class AuditService {
 
 	@Transactional(readOnly = true)
 	public Page<AuditEventView> search(AuditEventFilter filter, Pageable pageable) {
+		return search(filter, null, pageable);
+	}
+
+	/**
+	 * Recherche paginée du journal d'audit. {@code organizationScope} non nul
+	 * restreint les résultats à une organisation (rôle DIR) ; {@code null}
+	 * conserve la portée globale technique (ADMIN).
+	 */
+	@Transactional(readOnly = true)
+	public Page<AuditEventView> search(AuditEventFilter filter, UUID organizationScope, Pageable pageable) {
 		Specification<AuditEvent> specification = (root, query, criteriaBuilder) -> {
 			List<Predicate> predicates = new ArrayList<>();
+			if (organizationScope != null) {
+				predicates.add(criteriaBuilder.equal(root.get("organizationId"), organizationScope));
+			}
 			if (filter.actorId() != null) {
 				predicates.add(criteriaBuilder.equal(root.get("actorId"), filter.actorId()));
 			}
@@ -90,7 +106,14 @@ public class AuditService {
 
 	@Transactional(readOnly = true)
 	public Optional<AuditEventView> findById(UUID eventId) {
-		return repository.findById(eventId).map(AuditService::toView);
+		return findById(eventId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<AuditEventView> findById(UUID eventId, UUID organizationScope) {
+		return repository.findById(eventId)
+				.filter(event -> organizationScope == null || organizationScope.equals(event.getOrganizationId()))
+				.map(AuditService::toView);
 	}
 
 	private static AuditEventView toView(AuditEvent event) {
@@ -104,6 +127,7 @@ public class AuditService {
 		event.setRequestId(RequestContext.requestId());
 		event.setCorrelationId(RequestContext.correlationId());
 		event.setActorId(actorId);
+		event.setOrganizationId(resolveOrganization(actorId));
 		event.setReason(reason);
 		event.setEntityType(entityType);
 		event.setEntityId(entityId);
@@ -112,5 +136,14 @@ public class AuditService {
 		event.setIp(ip);
 		event.setUserAgent(userAgent);
 		repository.save(event);
+	}
+
+	private UUID resolveOrganization(UUID actorId) {
+		if (actorId == null) {
+			return null;
+		}
+		return userRepository.findById(actorId)
+				.map(user -> user.getOrganization().getId())
+				.orElse(null);
 	}
 }

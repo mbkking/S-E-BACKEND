@@ -49,7 +49,7 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 	@BeforeEach
 	void setUp() throws Exception {
 		support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-		var admin = support.newUserWithRole("ADMIN");
+		var admin = support.newOperationalUser();
 		Organization org = admin.getOrganization();
 		token = login(admin.getEmail());
 		project = projectRepository.save(new ProjectRef(org, "P-" + UUID.randomUUID().toString().substring(0, 6), "Projet M3"));
@@ -254,7 +254,7 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 	@Test
 	void indicatorOnForeignOrganizationReturnsNotFound() throws Exception {
 		// Perimetre organisation : un admin d une autre organisation obtient 404 identique a un inconnu.
-		String foreignAdmin = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+		String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
 		String indId = createIndicator("IND-404");
 		String targetId = createTarget(indId);
 		String realId = createRealisation(indId);

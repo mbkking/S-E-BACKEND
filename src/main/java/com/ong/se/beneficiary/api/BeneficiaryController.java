@@ -91,8 +91,9 @@ public class BeneficiaryController {
     }
 
     @GetMapping("/beneficiaries/{beneficiaryId}")
-    @PreAuthorize("hasAuthority('beneficiary:read_nominative')")
-    @Operation(summary = "Obtenir beneficiaire")
+    @PreAuthorize("hasAuthority('beneficiary:read')")
+    @Operation(summary = "Obtenir beneficiaire",
+            description = "Sans beneficiary:read_nominative, les champs nominatifs sont masques (M8-V01).")
     public ResponseEntity<ApiResponse<BeneficiaryView>> getBeneficiary(@PathVariable UUID beneficiaryId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.getBeneficiary(principal, beneficiaryId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
@@ -112,7 +113,7 @@ public class BeneficiaryController {
     }
 
     @GetMapping("/beneficiaries/{beneficiaryId}/history")
-    @PreAuthorize("hasAuthority('beneficiary:read_nominative')")
+    @PreAuthorize("hasAuthority('beneficiary:read')")
     @Operation(summary = "Historique beneficiaire")
     public ResponseEntity<ApiResponse<List<InterventionView>>> beneficiaryHistory(@PathVariable UUID beneficiaryId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.beneficiaryHistory(principal, beneficiaryId)));
@@ -136,8 +137,9 @@ public class BeneficiaryController {
     }
 
     @GetMapping("/households/{householdId}")
-    @PreAuthorize("hasAuthority('household:read_nominative')")
-    @Operation(summary = "Obtenir menage")
+    @PreAuthorize("hasAuthority('household:read')")
+    @Operation(summary = "Obtenir menage",
+            description = "Sans household:read_nominative, le nom du chef de menage est masque (M8-V01).")
     public ResponseEntity<ApiResponse<HouseholdView>> getHousehold(@PathVariable UUID householdId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.getHousehold(principal, householdId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
@@ -166,7 +168,7 @@ public class BeneficiaryController {
     }
 
     @GetMapping("/households/{householdId}/history")
-    @PreAuthorize("hasAuthority('household:read_nominative')")
+    @PreAuthorize("hasAuthority('household:read')")
     @Operation(summary = "Historique menage")
     public ResponseEntity<ApiResponse<List<HouseholdMemberView>>> householdHistory(@PathVariable UUID householdId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.householdHistory(principal, householdId)));

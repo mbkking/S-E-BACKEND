@@ -53,7 +53,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        var admin = support.newUserWithRole("ADMIN");
+        var admin = support.newOperationalUser();
         org = admin.getOrganization();
         token = login(admin.getEmail());
         donorRepository.save(new Donor(org, "D-" + UUID.randomUUID().toString().substring(0, 6), "Donor"));
@@ -151,7 +151,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Test
     void otherOrganizationCannotAccessProjectExecution() throws Exception {
         String projectId = createProject("PRJ-M5-SCOPE");
-        var outsider = support.newUserWithRole("ADMIN");
+        var outsider = support.newOperationalUser();
         String outsiderToken = login(outsider.getEmail());
 
         mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution")
@@ -201,7 +201,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String caId = JsonPath.parse(caCreated).read("$.data.id", String.class);
 
-        var outsider = support.newUserWithRole("ADMIN");
+        var outsider = support.newOperationalUser();
         String outsiderToken = login(outsider.getEmail());
         mockMvc.perform(get("/api/v1/corrective-actions/" + caId)
                 .header("Authorization", "Bearer " + outsiderToken))

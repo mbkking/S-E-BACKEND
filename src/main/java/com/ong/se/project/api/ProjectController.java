@@ -77,6 +77,17 @@ public class ProjectController {
 		this.responseFactory = responseFactory;
 	}
 
+	@GetMapping("/metadata")
+	@PreAuthorize("hasAuthority('project:read_metadata')")
+	@Operation(summary = "Lister les metadonnees minimales de projet",
+			description = "Identifiant, code, intitulé, statut et indicateur actif/inactif uniquement. "
+					+ "Aucune donnée métier (budget, activités, indicateurs, bénéficiaires, documents). "
+					+ "Portée : organisation de l'appelant. Droit: project:read_metadata (exception B-09).")
+	public ResponseEntity<ApiResponse<List<com.ong.se.project.api.dto.ProjectMetadataView>>> metadata(
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.listMetadata(principal)));
+	}
+
 	@GetMapping
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Lister les projets", description = "Recherche et filtres projets dans le périmètre de l'appelant. Droit: project:read.")

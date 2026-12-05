@@ -1,7 +1,7 @@
 <!-- Document E8_RECETTE_INVENTAIRE.md du projet S&E. -->
 # E8 — Inventaire de recette (Module 0)
 
-**Statut** : TESTÉ — contrôles locaux livrés ; résidus CI/recette/env acceptés par validation utilisateur 2026-12-01 ; socle M0 finalisé le 2026-12-05
+**Statut** : TESTÉ — contrôles locaux livrés ; résidus CI/recette/env acceptés par validation utilisateur 2026-12-01 ; socle M0 finalisé le 2026-12-05 (8 arbitrages appliqués, V52)
 **Date** : 2026-12-05
 **Sources** : `docs/cadrage/MODULE_0_CADRAGE.md` §8/§9, `SUIVI_AVANCEMENT.md` §8/§9/§10, code `src/main/java/**/api/*Controller.java`.
 
@@ -9,7 +9,7 @@
 
 - `docs/recette/E8_RECETTE_INVENTAIRE.md` — inventaire et statut recette.
 - `docs/recette/E8_ASVS_API_TOP10_CHECKLIST.md` — checklist ASVS/API Top 10 ciblée, preuves, gaps.
-- `docs/recette/E8_MATRICE_PERMISSIONS.md` — matrice permissions (état réel, points à arbitrer).
+- `docs/recette/E8_MATRICE_PERMISSIONS.md` — matrice permissions (état réel V52, arbitrages résolus).
 - `docs/recette/E8_BACKUP_RESTORE_RUNBOOK.md` — runbook backup/restore PostgreSQL (preuve à exécuter).
 
 ## 1. Inventaire endpoints × OpenAPI × tests (heuristique)
@@ -19,6 +19,7 @@
 | Méthode | Chemin | Contrôleur | OpenAPI `@Operation` | Référence test (heuristique) |
 |---|---|---|:---:|:---:|
 | GET | `/api/v1/health` | `HealthController` | oui | oui |
+| GET | `/api/v1/projects/metadata` | `ProjectController` | oui | oui |
 | GET | `/api/v1/audit` | `AuditController` | oui | oui |
 | GET | `/api/v1/audit/{eventId}` | `AuditController` | oui | oui |
 | POST | `/api/v1/auth/login` | `AuthController` | oui | oui |
@@ -69,27 +70,32 @@
 
 ## 3. Contrôles recette (état)
 
-- [x] Inventaire endpoints/OpenAPI/tests (heuristique) — 33 endpoints, tous annotés `@Operation`, tous référencés en tests (heuristique).
+- [x] Inventaire endpoints/OpenAPI/tests (heuristique) — 41 endpoints, tous annotés `@Operation`, tous référencés en tests (heuristique).
 - [x] Couverture instrumentée — JaCoCo 0.8.14, rapport `target/site/jacoco/index.html`.
-- [x] Vérification locale ciblée — dernier `mvnw.cmd -B verify` complet : **291 tests, 0 échec, BUILD SUCCESS** (2026-12-05). Socle : `M0SocleSecurityIntegrationTest` 12/12, `MfaSecurityIntegrationTest` 2/2, `JwtAuthenticationFilterTest` 12/12.
+- [x] Vérification locale ciblée — dernier `mvnw.cmd -B verify` complet : **301 tests, 0 échec, BUILD SUCCESS** (2026-12-05). Socle : `M0SocleSecurityIntegrationTest`, `Module0ArbitrationsIntegrationTest` 9/9, `MfaIntegrationTest`, `MfaSecurityIntegrationTest` 2/2, `JwtAuthenticationFilterTest` 12/12.
 - [x] Révocation immédiate des access tokens — contrôle `sid` par requête, logout idempotent exempté, 401 après logout/revoke/désactivation (tests `M0SocleSecurityIntegrationTest`).
 - [x] Gestion des sessions (A-12) — liste sans secret, révocation ciblée anti-IDOR (404), `revoke-others`/`revoke-all`.
-- [x] Durcissement MFA — permission `mfa:manage_own` + limitation 5/5 min (403/429 testés).
-- [x] Moindre privilège ADMIN (B-09) — V51 retire 7 permissions de lecture ; invariant RBAC testé ; écritures ADMIN encore à arbitrer.
+- [x] Durcissement MFA — permission `mfa:manage_own` + limitation 5/5 min (403/429 testés) ; secret TOTP chiffré ; codes de secours à usage unique.
+- [x] Moindre privilège ADMIN (B-09) — V52 : ADMIN strictement technique, `project:read_metadata` seul accès projet, aucune écriture métier ; invariants RBAC testés.
+- [x] Masquage M8-V01 — sans `read_nominative`, détails/listes renvoient `***` ; testé (`Module0ArbitrationsIntegrationTest`).
+- [x] `must_change_password` (B-04) — 403 `PASSWORD_CHANGE_REQUIRED`, déblocage après changement ; testé.
+- [x] Audit par organisation — ADMIN global (`audit:read_all`), DIR limité à son organisation (`audit:read`), accès croisé refusé, événements immuables ; testé.
+- [x] Secrets et production — `DB_PASSWORD` sans défaut, `ProductionSecretValidator`, clé TOTP obligatoire en `prod`.
+- [x] BAIL / délégations — BAIL `reference:read` seul ; délégations désactivées → 501 ; testés.
 - [x] Scan secrets (basique, git grep) — aucun secret réel trouvé ; `.env.example` placeholder vérifié.
 - [x] Revue config sécurité (lecture) — CSRF désactivé B-05 (stateless Bearer) ; CORS restrictif ; actuator `health,info` + `show-details=never` ; H2 absent ; `ddl-auto=validate` ; Flyway clean-disabled.
 - [x] OWASP ASVS / API Security Top 10 — checklist ciblée formalisée (`docs/recette/E8_ASVS_API_TOP10_CHECKLIST.md`).
 - [ ] Scan dépendances vulnérables (OWASP dependency-check / CI) — À EXÉCUTER.
 - [ ] Sauvegarde/restauration PostgreSQL — runbook rédigé (`E8_BACKUP_RESTORE_RUNBOOK.md`) ; **preuve d’exécution À EXÉCUTER**.
 - [ ] Performance smoke — À EXÉCUTER.
-- [ ] Matrice de permissions validée métier/sécurité — état réel documenté (`E8_MATRICE_PERMISSIONS.md`) ; **arbitrages ADMIN/projets, écritures ADMIN, audit, BAIL à VALIDER**.
-- [ ] Arbitrage points À VALIDER SUIVI §9 + ADR-0026.
-- [ ] Délégations (`/api/v1/delegations`) : permission dédiée et tests d'intégration (M0-A3).
+- [x] Matrice de permissions validée métier/sécurité — `E8_MATRICE_PERMISSIONS.md` (V52).
+- [x] Arbitrage points À VALIDER SUIVI §9 + ADR-0026 — 8 arbitrages résolus le 2026-12-05.
+- [x] Délégations (`/api/v1/delegations`) — désactivées par flag, 501 `NOT_IMPLEMENTED`, reportées P1.
 
 ## 4. Écarts / observations
 
-- **Aucun écart bloquant** constaté sur les contrôles locaux exécutés (291 tests verts).
+- **Aucun écart bloquant** constaté sur les contrôles locaux exécutés (301 tests verts).
 - Référentiels géographiques exposés en lecture seule (`reference:read`) — couvre le gap "référentiels read API" du Module 0 chap. 1 (catalogue). Écritures (`reference:manage`) réservées à ADMIN.
 - Un correctif latent M2 a été nécessaire : `deleteResult` supprime désormais explicitement les hypothèses avant le résultat (alignement sur `ON DELETE CASCADE`), sinon le nouveau contrôle de session déclenchait le flush et révélait une référence à une entité supprimée.
-- Points ouverts (détail dans `E8_MATRICE_PERMISSIONS.md` §3 et ADR-0026) : `project:*` ADMIN vs B-09, écritures ADMIN renvoyant des vues nominatives, masquage par défaut M8-V01, périmètre `audit:read`, `must_change_password`, secrets par défaut/TOTP en clair, BAIL `reference:read`, doublon `settings:*`/`setting:*`.
+- **8 arbitrages du 2026-12-05 appliqués (V52)** : ADMIN strictement technique (`project:read_metadata` seul) ; écritures ADMIN retirées ; masquage M8-V01 backend ; audit ADMIN global / DIR par organisation ; `must_change_password` bloquant ; secrets sans défaut + TOTP chiffré + codes de secours usage unique ; BAIL sans projet ; délégations P1 (501). Détail : ADR-0026 §5–§9 et `E8_MATRICE_PERMISSIONS.md` §3.
 - SHA-256 pour le refresh token (ADR-0004) et 429 non persistés restent des choix documentés à confirmer en recette.

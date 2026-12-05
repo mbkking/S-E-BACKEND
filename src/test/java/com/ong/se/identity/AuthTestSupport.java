@@ -18,6 +18,13 @@ public final class AuthTestSupport {
 
 	public static final String PASSWORD = "MotDePasse-Securise-123";
 
+	/**
+	 * Roles operationnels metier (hors administration technique). Leur union
+	 * couvre les droits metier autrefois portes par ADMIN, sans confondre les
+	 * tests metier avec les tests d'administration technique.
+	 */
+	public static final String[] OPERATIONAL_ROLES = { "DIR", "COORD", "CP", "SE", "SUP", "AGENT", "FIN" };
+
 	private final OrganizationRepository organizationRepository;
 	private final UserRepository userRepository;
 	private final RoleRepository roleRepository;
@@ -61,10 +68,24 @@ public final class AuthTestSupport {
 	}
 
 	public User newUserWithRoles(String... roleCodes) {
+		return newUserWithRolesInOrganization(newOrganization(), roleCodes);
+	}
+
+	/**
+	 * Utilisateur operationnel multi-roles : couvre les droits metier sans
+	 * disposer des droits d'administration technique reserves a ADMIN.
+	 */
+	public User newOperationalUser() {
+		return newUserWithRoles(OPERATIONAL_ROLES);
+	}
+
+	public User newOperationalUserInOrganization(Organization organization) {
+		return newUserWithRolesInOrganization(organization, OPERATIONAL_ROLES);
+	}
+
+	public User newUserWithRolesInOrganization(Organization organization, String... roleCodes) {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		String email = "user-" + suffix + "@example.test";
-		Organization organization = organizationRepository.save(
-				new Organization("ORG-" + suffix, "Organisation " + suffix));
 		User user = userRepository.save(new User(organization, email, "Prénom", "Nom",
 				passwordEncoder.encode(PASSWORD)));
 		user.setActive(true);

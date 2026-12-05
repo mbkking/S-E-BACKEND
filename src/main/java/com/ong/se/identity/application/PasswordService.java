@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ong.se.audit.AuditService;
 import com.ong.se.common.security.InMemoryRateLimiter;
+import com.ong.se.common.security.PermissionEvaluator;
 import com.ong.se.identity.domain.PasswordResetToken;
 import com.ong.se.identity.domain.User;
 import com.ong.se.identity.infrastructure.mail.PasswordResetMailer;
@@ -56,12 +57,13 @@ public class PasswordService {
 	private final InMemoryRateLimiter rateLimiter;
 	private final AuthProperties properties;
 	private final Clock clock;
+	private final PermissionEvaluator permissionEvaluator;
 
 	public PasswordService(UserRepository userRepository, PasswordResetTokenRepository resetTokenRepository,
 			SessionRevocationService sessionRevocationService,
 			PasswordEncoder passwordEncoder, PasswordPolicy passwordPolicy, PasswordResetMailer mailer,
 			TokenHasher tokenHasher, AuditService auditService, InMemoryRateLimiter rateLimiter,
-			AuthProperties properties, Clock clock) {
+			AuthProperties properties, Clock clock, PermissionEvaluator permissionEvaluator) {
 		this.userRepository = userRepository;
 		this.resetTokenRepository = resetTokenRepository;
 		this.sessionRevocationService = sessionRevocationService;
@@ -73,6 +75,7 @@ public class PasswordService {
 		this.rateLimiter = rateLimiter;
 		this.properties = properties;
 		this.clock = clock;
+		this.permissionEvaluator = permissionEvaluator;
 	}
 
 	@Transactional
@@ -202,6 +205,9 @@ public class PasswordService {
 		user.setFailedLoginAttempts(0);
 		user.setLockedUntil(null);
 		userRepository.save(user);
+		// Le snapshot d'autorisation met en cache mustChangePassword : il doit
+		// etre invalide pour que le blocage B-04 cesse immediatement.
+		permissionEvaluator.invalidate(user.getId());
 	}
 
 	private PasswordResult rejectReset(User user, String reason, String ip, String userAgent) {

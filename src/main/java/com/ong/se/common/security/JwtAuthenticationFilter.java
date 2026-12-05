@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -36,6 +37,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	 */
 	private static final String LOGOUT_URI = "/api/v1/auth/logout";
 
+	/**
+	 * Tant que le mot de passe temporaire n'a pas été changé (B-04), seuls le
+	 * changement de mot de passe, la déconnexion et la lecture du profil courant
+	 * restent accessibles. Toute autre route est refusée par le filtre.
+	 */
+	private static final java.util.Set<String> PASSWORD_CHANGE_ALLOWED_URIS = java.util.Set.of(
+			"/api/v1/auth/change-password", LOGOUT_URI, "/api/v1/auth/me");
+
 	private final JwtDecoder jwtDecoder;
 
 	private final PermissionEvaluator permissionEvaluator;
@@ -51,7 +60,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
 		if (authorization != null && authorization.startsWith(BEARER_PREFIX)) {
 			String token = authorization.substring(BEARER_PREFIX.length()).trim();
-			UsernamePasswordAuthenticationToken authentication = authorize(authenticate(token), request);
+			UsernamePasswordAuthenticationToken authentication;
+			try {
+				authentication = authorize(authenticate(token), request);
+			}
+			catch (PasswordChangeRequiredException ex) {
+				writePasswordChangeRequired(response);
+				return;
+			}
 			if (authentication != null) {
 				SecurityContextHolder.getContext().setAuthentication(authentication);
 			}
@@ -100,6 +116,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 					principal.authzVersion(), snapshot.authzVersion());
 			return null;
 		}
+		if (snapshot.mustChangePassword() && !PASSWORD_CHANGE_ALLOWED_URIS.contains(request.getRequestURI())) {
+			throw new PasswordChangeRequiredException();
+		}
 		List<GrantedAuthority> authorities = snapshot.permissions().stream()
 				.map(SimpleGrantedAuthority::new)
 				.map(GrantedAuthority.class::cast)
@@ -112,6 +131,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private boolean isSessionCheckExempt(HttpServletRequest request) {
 		return LOGOUT_URI.equals(request.getRequestURI());
+	}
+
+	private void writePasswordChangeRequired(HttpServletResponse response) throws IOException {
+		response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+		response.setCharacterEncoding("UTF-8");
+		response.getWriter().write("""
+				{"type":"https://api.se.ong/problems/password-change-required",\
+				"title":"Changement de mot de passe requis","status":403,\
+				"detail":"Vous devez changer votre mot de passe avant de poursuivre.",\
+				"code":"PASSWORD_CHANGE_REQUIRED"}""");
+	}
+
+	/** Signal interne : authentification valide mais changement de mot de passe exigé. */
+	private static final class PasswordChangeRequiredException extends RuntimeException {
+		private static final long serialVersionUID = 1L;
 	}
 
 	AuthenticatedUser authenticate(String token) {

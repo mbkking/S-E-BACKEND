@@ -22,6 +22,8 @@ public enum ErrorCode {
 	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Type de média non pris en charge"),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "Trop de requêtes"),
 	SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Service momentanément indisponible"),
+	PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "Changement de mot de passe requis"),
+	NOT_IMPLEMENTED(HttpStatus.NOT_IMPLEMENTED, "Fonctionnalité non implémentée"),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne");
 
 	private final HttpStatus status;

@@ -51,7 +51,7 @@ class DashboardIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        var admin = support.newUserWithRole("ADMIN");
+        var admin = support.newOperationalUser();
         Organization org = admin.getOrganization();
         token = login(admin.getEmail());
         donorRepository.save(new Donor(org, "D-" + UUID.randomUUID().toString().substring(0, 6), "Donor"));

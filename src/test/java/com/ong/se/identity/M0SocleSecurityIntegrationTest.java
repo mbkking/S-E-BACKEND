@@ -229,39 +229,29 @@ class M0SocleSecurityIntegrationTest extends PostgresIntegrationTest {
 	// --- M0-F3 : B-09, l'ADMIN technique ne lit pas les donnees sensibles ------
 
 	@Test
-	void adminCanWriteButCannotReadNominativeBeneficiaryData() throws Exception {
+	void adminCannotWriteOrReadBusinessBeneficiaryData() throws Exception {
 		String adminToken = login(support.newUserWithRole("ADMIN").getEmail());
 
-		String created = mockMvc.perform(post("/api/v1/beneficiaries")
+		mockMvc.perform(post("/api/v1/beneficiaries")
 						.header("Authorization", "Bearer " + adminToken)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"fullName\":\"Personne Sensible\",\"gender\":\"F\"}"))
-				.andExpect(status().isCreated())
-				.andReturn().getResponse().getContentAsString();
-		String beneficiaryId = parse(created).read("$.data.id", String.class);
-
-		mockMvc.perform(get("/api/v1/beneficiaries/" + beneficiaryId)
-						.header("Authorization", "Bearer " + adminToken))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 
 		mockMvc.perform(get("/api/v1/beneficiaries").header("Authorization", "Bearer " + adminToken))
-				.andExpect(status().isForbidden());
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 	}
 
 	@Test
-	void adminCanWriteButCannotReadDocumentContent() throws Exception {
+	void adminCannotWriteOrReadBusinessDocumentContent() throws Exception {
 		String adminToken = login(support.newUserWithRole("ADMIN").getEmail());
 
-		String created = mockMvc.perform(post("/api/v1/documents")
+		mockMvc.perform(post("/api/v1/documents")
 						.header("Authorization", "Bearer " + adminToken)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"title\":\"Document interne\",\"category\":\"PV\",\"confidentiality\":\"PROJECT\",\"fileName\":\"doc.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":10}"))
-				.andExpect(status().isCreated())
-				.andReturn().getResponse().getContentAsString();
-		String documentId = parse(created).read("$.data.id", String.class);
-
-		mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + adminToken))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 

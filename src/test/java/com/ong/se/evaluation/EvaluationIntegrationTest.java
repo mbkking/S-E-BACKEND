@@ -47,7 +47,7 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        var admin = support.newUserWithRole("ADMIN");
+        var admin = support.newOperationalUser();
         token = login(admin.getEmail());
     }
 

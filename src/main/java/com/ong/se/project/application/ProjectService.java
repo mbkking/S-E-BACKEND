@@ -164,6 +164,21 @@ public class ProjectService {
 		this.auditService = auditService;
 	}
 
+	/**
+	 * Metadonnees minimales de projet pour l'administration des affectations
+	 * (arbitrage 1, B-09). Portee : organisation de l'appelant. Aucune donnee
+	 * metier n'est exposee.
+	 */
+	@Transactional(readOnly = true)
+	public List<com.ong.se.project.api.dto.ProjectMetadataView> listMetadata(AuthenticatedUser actor) {
+		User actorUser = requireActor(actor);
+		scopeGuard.requireOrganization(actor.userId(), actorUser.getOrganization().getId());
+		return projectRepository.findByOrganizationId(actorUser.getOrganization().getId()).stream()
+				.sorted(Comparator.comparing(ProjectRef::getCode, Comparator.nullsLast(String::compareToIgnoreCase)))
+				.map(com.ong.se.project.api.dto.ProjectMetadataView::from)
+				.toList();
+	}
+
 	@Transactional(readOnly = true)
 	public Page<ProjectListItem> list(AuthenticatedUser actor, String q, String status, UUID donorId, UUID managerId,
 			UUID regionId, LocalDate from, LocalDate to, Pageable pageable) {

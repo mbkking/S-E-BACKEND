@@ -48,7 +48,7 @@ class BudgetIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        adminToken = login(support.newUserWithRole("ADMIN").getEmail());
+        adminToken = login(support.newOperationalUser().getEmail());
         projectId = createProject();
     }
 
@@ -107,7 +107,7 @@ class BudgetIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     void budgetOnForeignProjectReturnsNotFound() throws Exception {
-        String foreignAdmin = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
         String url = BUDGET_LINES.formatted(projectId);
 
         mockMvc.perform(get(url).header("Authorization", "Bearer " + foreignAdmin))

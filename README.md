@@ -160,7 +160,7 @@ Les tests d’intégration utilisent **Testcontainers** : Docker doit être dém
 │   └── transversal/         # M11 Paramètres, rapports, imports/exports, notifications
 ├── src/main/resources/
 │   ├── application*.yml
-│   └── db/migration/        # Migrations Flyway V1..V49
+│   └── db/migration/        # Migrations Flyway V1..V52
 ├── src/test/java/           # Tests unitaires/intégration
 ├── SUIVI_AVANCEMENT.md      # Suivi des modules/lots
 └── pom.xml

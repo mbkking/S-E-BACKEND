@@ -21,4 +21,4 @@ Décisions structurantes du Module 0 — Socle. Format court : contexte, décisi
 | [ADR-0012](ADR-0012-autorisation-permissions-perimetres.md) | Autorisation : permissions en autorités, cache versionné, périmètres | Accepté | U-09, U-10, N-06, B-12, ADR-0003 |
 | [ADR-0013](ADR-0013-administration-utilisateurs-roles-permissions-affectations.md) | Administration des utilisateurs, rôles, permissions et affectations | Accepté | B-04, B-07, B-08, B-10, N-08, N-09, ADR-0012 |
 | [ADR-0014](ADR-0014-consultation-journal-audit.md) | Consultation du journal d'audit | Accepté | D-01..D-05, N-04, N-09, ADR-0007 |
-| [ADR-0026](ADR-0026-sessions-revocables-et-moindre-privilege-admin.md) | Sessions révocables, contrôle `sid` par requête, moindre privilège ADMIN | **Proposé (à valider)** | B-05, B-06, B-09, N-06, M0-A1/A2/A6, ADR-0004, ADR-0012 |
+| [ADR-0026](ADR-0026-sessions-revocables-et-moindre-privilege-admin.md) | Sessions révocables, contrôle `sid` par requête, moindre privilège ADMIN | **Accepté (2026-12-05)** | B-05, B-06, B-09, N-02/N-03, N-06, M0-A1/A2/A6, ADR-0004, ADR-0012 |

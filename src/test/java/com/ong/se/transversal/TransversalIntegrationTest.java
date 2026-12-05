@@ -44,7 +44,7 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        token = login(support.newUserWithRole("ADMIN").getEmail());
+        token = login(support.newUserWithRoles("ADMIN", "DIR", "COORD", "CP", "SE", "SUP", "AGENT", "FIN").getEmail());
     }
 
     @Test
@@ -118,7 +118,8 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"PROJECT\",\"projectId\":\"" + projectId + "\",\"format\":\"JSON\",\"filters\":{}}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String reportId = com.jayway.jsonpath.JsonPath.parse(report).read("$.data.id", String.class);
-        String otherToken = login(support.newUserInOrganization(support.newOrganization(), "ADMIN").getEmail());
+        String otherToken = login(support.newUserWithRolesInOrganization(support.newOrganization(),
+                "ADMIN", "DIR", "COORD", "CP", "SE", "SUP", "AGENT", "FIN").getEmail());
         mockMvc.perform(get("/api/v1/reports/" + reportId).header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isNotFound());
     }

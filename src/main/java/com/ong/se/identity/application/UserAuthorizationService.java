@@ -87,7 +87,8 @@ public class UserAuthorizationService implements PermissionEvaluator {
 			return null;
 		}
 		List<String> permissions = assignmentRepository.findPermissionCodesByUserId(userId);
-		return new AuthorizationSnapshot(user.getAuthzVersion(), new HashSet<>(permissions));
+		return new AuthorizationSnapshot(user.getAuthzVersion(), new HashSet<>(permissions),
+				user.isMustChangePassword());
 	}
 
 	private void evictIfTooLarge(Instant now) {
