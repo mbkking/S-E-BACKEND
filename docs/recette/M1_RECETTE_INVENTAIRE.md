@@ -3,9 +3,9 @@
 
 ## 1. Statut
 
-- **Statut lot** : LIVRÉ localement (compile/test-compile OK). Exécution tests intégration bloquée dans l'environnement courant (Docker/Testcontainers indisponible).
+- **Statut lot** : TESTÉ (audits M1-AUDIT et M3-AUDIT : `mvnw verify` vert, tests M1 exécutés sous Docker/Testcontainers).
 - **Branche** : `m1-projets-et-programmes`
-- **Date** : 2026-12-02
+- **Date** : 2026-12-05 (livraison initiale 2026-12-02 ; audits 2026-12-05)
 
 ## 2. Endpoints livrés
 
@@ -50,8 +50,9 @@
 
 - `mvnw -DskipTests compile` : BUILD SUCCESS (190 sources).
 - `mvnw -DskipTests test-compile` : BUILD SUCCESS (41 tests).
-- `ProjectIntegrationTest` (E2) : écrit, non exécuté (Docker indisponible).
-- `ProjectStructureIntegrationTest` (E3) : écrit, non exécuté (Docker indisponible).
+- `ProjectIntegrationTest` : **9/9 PASS** (2026-12-05, Docker/Testcontainers ; dont M1-A7 ci-dessous).
+- `ProjectStructureIntegrationTest` : 1/1 PASS (2026-12-02).
+- `PartnerIntegrationTest` (4) et `BudgetIntegrationTest` (4) : PASS (audit M1-AUDIT 2026-12-05).
 
 ## 4. Arbitrages et résidus
 
@@ -63,6 +64,9 @@
 - V06 Historique : table `project_history` dédiée + audit technique `AuditService`. **Arbitré par défaut**.
 - V07 `POST /activities` racine avec `projectId` + `subcomponentId`. **Arbitré par défaut**.
 - V08 RG-31 partage bailleur/partenaire : hors lot M1. **Arbitré par défaut**.
+
+### Anomalie M1-A7 (audit M3, 2026-12-05) — corrigée
+- **M1-A7 (périmètre projet des listes)** : `GET /api/v1/projects` filtrait uniquement par organisation ; une affectation limitée à un projet voyait les métadonnées des autres projets de l'organisation, alors que l'accès direct renvoie 404 (`ScopeGuard.requireProject`). → `ProjectService.list` filtre désormais sur les projets accessibles (affectation projet vs organisation), aligné sur `DashboardService`/`ExecutionService`. Test : `ProjectIntegrationTest.projectListHonorsProjectScopedAssignment` (9/9 PASS, 2026-12-05).
 
 ### Résidus ouverts
 - Compléter OpenAPI N-09 (exemples/codes réponse détaillés par endpoint).

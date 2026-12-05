@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Audits de modules en cours (M0, M1 et M2 clos) ; suite = audit M3 (indicateurs).
+**Lot courant :** Audits de modules en cours (M0 à M3 clos) ; suite = audit M4 (formulaires/collecte/sync).
 **Dernière mise à jour :** 2026-12-05
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0, M1 et M2 clos (2026-12-05, 261 tests verts).
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; audits M0, M1, M2 et M3 clos (2026-12-05, 266 tests verts).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -108,6 +108,7 @@
 | M0-AUDIT | Audit transversal M0 : permissions manquantes, endpoints sans test, OpenAPI, docs | `TESTÉ` | `mvnw verify` vert **250 tests** ; V49 seeds `project:manage`/`user:manage` ; 7 tests A1.2/A1.7 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés ; voir §3.10. |
 | M1-AUDIT | Audit M1 projets/programmes : périmètre partenaires, couverture tests | `TESTÉ` | Correction IDOR partages projet (ScopeGuard) + 8 tests partners/budget ; `mvnw verify` vert **258 tests** ; voir §3.11. |
 | M2-AUDIT | Audit M2 cadre logique : couverture endpoints, périmètre, docs | `TESTÉ` | 18/18 endpoints protégés, ScopeGuard complet ; +3 tests (6/6) couvrant les 7 endpoints non testés, 403 isolés et 404 périmètre ; recette et cadrage M0 alignés ; `mvnw verify` vert **261 tests** ; voir §3.12. |
+| M3-AUDIT | Audit M3 indicateurs/cibles/réalisations : périmètre projet des listes, couverture, docs | `TESTÉ` | 19/19 endpoints protégés ; correction périmètre des listes `GET /indicators` + `GET /projects` (M3-A1, transverse M1-A7) ; +5 tests (Indicator 2→6, Project 8→9) ; note `indicator:manage`/`target:manage` alignée ; recette M3 actualisée ; `mvnw verify` vert **266 tests** ; voir §3.13. |
 
 ---
 
@@ -536,6 +537,53 @@ Audit de M2 contre `docs/cadrage/M2_CADRE_LOGIQUE_CADRAGE.md`, ADR-0016, `docs/r
 
 ---
 
+### 3.13 M3-AUDIT — Audit du module M3 Indicateurs, cibles et réalisations (2026-12-05)
+
+Audit de M3 contre `docs/cadrage/M3_INDICATEURS_CIBLES_REALISATIONS_CADRAGE.md`, ADR-0017, `docs/recette/M3_RECETTE_INVENTAIRE.md` et le code réel : **19 endpoints, 19/19 avec `@PreAuthorize`** (`indicator:read/create/update/manage_targets/manage_disaggregations/create_realisation/validate_realisation/recalculate/export`, toutes seedées en V21 avec mapping rôles ADMIN/SE complets, CP/COORD/DIR lecture+manage_targets+export), **`IndicatorService` applique `scopeGuard.requireProject` sur toutes les opérations sur ressource** (via `requireIndicator`/`requireProject`). **Aucun endpoint sans droit, aucune permission fantôme en code.**
+
+#### Anomalies identifiées
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M3-A1 | **Périmètre projet absent des listes** : `GET /api/v1/indicators` (sans `projectId`) et `GET /api/v1/projects` filtraient uniquement par organisation ; un utilisateur à affectation limitée à un projet voyait les métadonnées des autres projets de l'organisation alors que les accès directs renvoient 404 (`ScopeGuard.requireProject`) — fuite de métadonnées inter-projets, même classe que M1-A1. | **Corrigé** — `IndicatorService.list` et `ProjectService.list` (correction transverse **M1-A7**) filtrent sur les projets accessibles (affectation projet vs organisation), alignés sur `DashboardService`/`ExecutionService` ; 2 tests de non-régression. |
+| M3-A2 | **Couverture incomplète** : 7 endpoints sur 19 sans aucun test (GET désagrégations/réalisations/détail réalisation, POST recalculate, PATCH/DELETE cible, POST reject) ; aucun test 401, aucun test 404 périmètre, aucun test de périmètre projet (résidu déclaré « scope cross-project à ajouter »). | **Corrigé** — `IndicatorIntegrationTest` 2 → 6 tests. |
+| M3-A3 | **Documentation** : `indicator:manage` et `target:manage` référencés dans le tableau indicatif du cadrage M0 §3.3 alors qu'aucune seed ni aucun code ne les utilise (réel : 9 permissions `indicator:*` en V21). | **Corrigé** — note d'alignement étendue sous le tableau (le tableau reste indicatif, aucune règle réécrite). |
+| M3-A4 | **Recette obsolète** : `M3_RECETTE_INVENTAIRE.md` annonçait `1/1 PASS` (2 tests réels) et le résidu « scope cross-project à ajouter ». | **Corrigé** — 6/6 PASS détaillé, résidu levé. |
+
+#### Corrections livrées
+
+| Élément | Fichier |
+|---|---|
+| Filtrage périmètre projet des listes | `src/main/java/com/ong/se/indicator/application/IndicatorService.java`, `src/main/java/com/ong/se/project/application/ProjectService.java` |
+| Tests M3 étendus | `src/test/java/com/ong/se/indicator/IndicatorIntegrationTest.java` (+4 méthodes) |
+| Test M1 transverse | `src/test/java/com/ong/se/project/ProjectIntegrationTest.java` (+1 méthode) |
+| Recette M3 | `docs/recette/M3_RECETTE_INVENTAIRE.md` (6/6, anomalies M3-A1..A4, résidus RG-12/import/partenaires) |
+| Recette M1 | `docs/recette/M1_RECETTE_INVENTAIRE.md` (statut, vérifications, M1-A7) |
+| Cadrage M0 (note) | `docs/cadrage/MODULE_0_CADRAGE.md` §3.3 (alignement `indicator:manage`/`target:manage` indicatif → réel V21) |
+
+**Couverture ajoutée :** 403 isolés (même organisation, aucun rôle) sur **19 opérations** M3 + 401 sans jeton, **404 périmètre** (admin d'une autre organisation sur **19 opérations** + liste vide 200), **périmètre projet** (affectation limitée : liste filtrée sur le projet d'affectation, 404 sur les accès directs, accès au projet d'affectation préservé), et nominativement les 7 endpoints non testés (GET désagrégations/réalisations/détail, recalculate CALCULATED 80 %, PATCH cible, DELETE cible désactivée, reject 400 sans motif puis REJECTED).
+
+**Points de conception documentés (non bloquants) :** RG-12 — direction `DECREASE` stockée mais taux toujours calculé en ratio simple (`calculationMethod` non appliqué), formule exacte à valider avant implémentation ; workflow réalisation sans garde-fou d'état (reject d'une réalisation VALIDATED accepté) ; `requireZone` jamais appelé en M3 (`zoneLabel` = étiquette libre, aucun RG M3 ne l'exige) ; `POST /imports/indicators` (M11) = stub sans écriture d'indicateur ; partages de projet M0 reflétés en détail mais pas dans la liste des indicateurs.
+
+**Preuves d'exécution (2026-12-05) :**
+
+| Vérification | Résultat |
+|---|---|
+| `mvnw verify` | `BUILD SUCCESS`, **266 tests**, 0 échec, 0 erreur (261 + 5 nouveaux). |
+| `IndicatorIntegrationTest` | 6/6 PASS (2 existants + 4 nouveaux). |
+| `ProjectIntegrationTest` | 9/9 PASS (8 existants + 1 nouveau). |
+
+#### Écarts restants après M3-AUDIT
+
+- RG-12 : formule `DECREASE` paramétrée non implémentée — décision métier à ouvrir (non bloquante, cf. recette M3).
+- M3-V01/V03 : versioning formule avancé et exports csv/xlsx/pdf non implémentés (choix d'origine V01/V03).
+- OpenAPI N-09 détaillé sur M3 ; contrat inchangé en audit (aucun endpoint/schéma modifié) — régénération non requise.
+- Stub `POST /imports/indicators` (M11) et liste des indicateurs sans les partages M0 (observations, inchangés).
+
+**Statut final du lot : `TESTÉ`** — anomalie de périmètre corrigée (M3-A1 + transverse M1-A7), documentation alignée, 266 tests verts, aucune migration requise.
+
+---
+
 ## 4. Décisions bloquantes — état
 
 Toutes les décisions ci-dessous ont été **validées le 2026-11-30** et sont intégrées au cadrage et aux ADR. B-01 à B-04, B-07 et B-13 sont appliquées en E2 ; B-05, B-06 et B-14 le sont déjà dans le socle E1.
@@ -631,7 +679,7 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 | Élément | État |
 |---|---|
-| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **261 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
+| Compilation | `mvnw verify` OK : `BUILD SUCCESS`, **266 tests** (socle E1-E7 + modules M1-M11 + durcissement + annexes + audits M0/M1/M2/M3), 0 échec, 0 erreur, jar empaqueté (2026-12-05). |
 | Tests E1 | 24 tests : `PageRequestFactoryTest` (5), `ProblemDetailsFactoryTest` (2), `RequestContextFilterTest` (4), `SortWhitelistTest` (6), `HealthControllerIntegrationTest` (4), `SeBackendApplicationTests` (3). |
 | Tests E2 | 19 tests : `FlywayMigrationIntegrationTest` (3), `ReferenceDataSeedIntegrationTest` (5), `SchemaConstraintIntegrationTest` (6), `IdentityModelIntegrationTest` (2), `BootstrapAdminIntegrationTest` (3). |
 | Tests E3 | 37 tests : `JwtKeyLoaderTest` (6), `JwtAuthenticationFilterTest` (7), `InMemoryRateLimiterTest` (6), `TokenHasherTest` (5), `AuthLoginIntegrationTest` (7), `AuthRefreshIntegrationTest` (6). |
@@ -663,6 +711,8 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 **Vérifications M1-AUDIT (2026-12-05) :** 258 tests verts (+8) dont `PartnerIntegrationTest` (4 : lifecycle partenaires/lien projet, 403 sans `project:update`, 401, **404 hors périmètre sur les 4 opérations projet** = non-régression de la correction IDOR M1-A1, 404 inconnu) et `BudgetIntegrationTest` (4 : lifecycle 201/200 avec doublon 409, 403 sans `budget:*`, 401, 404 hors périmètre/inconnu) ; correction `PartnerService` (ajout `scopeGuard.requireProject`) ; export OpenAPI régénéré (252 paths, contrat HTTP inchangé).
 
 **Vérifications M2-AUDIT (2026-12-05) :** 261 tests verts (+3) : `LogframeIntegrationTest` 6/6 PASS — 403 create/validate/publish/export sans permission dans la même organisation, **404 périmètre projet** (admin étranger sur 5 opérations), couverture nominale 200 des 7 endpoints non testés (list, détail, PATCH/DELETE résultat, liens indicateurs/risques, GET/PATCH hypothèses, export json) ; 18/18 endpoints M2 protégés et `LogframeService` sous `ScopeGuard` vérifiés par inventaire ; recette M2 et note de cadrage M0 alignées.
+
+**Vérifications M3-AUDIT (2026-12-05) :** 266 tests verts (+5) : `IndicatorIntegrationTest` 6/6 PASS — couverture nominale 200 des 7 endpoints non testés (GET désagrégations/réalisations/détail réalisation, recalculate CALCULATED taux 80 %, PATCH cible, DELETE cible désactivée, reject 400 sans motif puis REJECTED), **403 isolés** (même organisation, aucun rôle) sur 19 opérations M3 + 401 sans jeton, **404 périmètre** (admin étranger sur 19 opérations + liste vide 200), **périmètre projet** (affectation limitée : liste filtrée sur le projet d'affectation, 404 sur accès directs, accès au projet d'affectation préservé) ; `ProjectIntegrationTest` 9/9 PASS (+1 : liste projet filtrée par affectation projet — M1-A7) ; corrections `IndicatorService.list` et `ProjectService.list` ; note `indicator:manage`/`target:manage` alignée dans le cadrage M0 §3.3 ; recette M3 actualisée. Contrat OpenAPI inchangé (aucun endpoint/schéma modifié) — régénération non requise. Aucune migration requise.
 
 ---
 
@@ -700,10 +750,10 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 
 ## 10. Prochaines actions
 
-1. **M3 TESTÉ** sur `m3-indicateurs-cibles-realisations` : E0-E3 livrés, `IndicatorIntegrationTest` 1/1 PASS Docker. Résidus : export csv/xlsx/pdf, OpenAPI N-09 détaillé, tests négatifs/périmètre, formules DECREASE/versioning avancé.
+1. **M3-AUDIT TESTÉ** (2026-12-05) : 19/19 endpoints protégés, périmètre projet des listes corrigé (M3-A1 + M1-A7), `IndicatorIntegrationTest` 6/6 PASS. Résidus M3 : décision RG-12 (formule `DECREASE`), export csv/xlsx/pdf (M3-V03), OpenAPI N-09 détaillé, stub `POST /imports/indicators` (M11), partages M0 non reflétés dans la liste des indicateurs.
 2. **M1 clôture** : arbitrages V02-V08 formalisés par défaut dans `docs/recette/M1_RECETTE_INVENTAIRE.md` ; résidus ouverts = OpenAPI N-09 détaillé, tests négatifs/périmètre E3, verify CI stable.
 3. **Résidus E8 acceptés** toujours ouverts hors M1 sauf blocage : CVE CI, backup/restore, perf smoke, matrice permissions, stabilisation verify CI, arbitrages §9.
-4. **Après cadrage M2** : implémenter M2-E1 (migrations/entités/repos/permissions) puis E2/E3.
+4. **Audit M4** (formulaires/collecte/sync) : appliquer la même règle de progression (audit → corrections → tests → documentation → commit), puis M5 à M11.
 
 ---
 
@@ -775,3 +825,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-05 | M0-AUDIT | Audit transversal M0 (sources + code + migrations V1-V48 + tests + OpenAPI) : 6 anomalies M0-A1..A6. Corrections : V49 seeds `project:manage` (ADMIN/DIR/COORD/CP) et `user:manage` (ADMIN) sur arbitrage utilisateur ; `ProjectShareIntegrationTest` (4) + `ErasureIntegrationTest` (7 tests nouveaux au total) ; compteurs Flyway 48→49 ; OpenAPI régénéré (252 paths) ; README/ARCHITECTURE alignés M0-M11 ; M0-A6 arbitré « conserver + documenter ». `mvnw verify` **250 tests verts** ; V49 appliquée sur base locale. Écart restant : M0-A3 (tests delegations/budget-lines). | Agent |
 | 2026-12-05 | M1-AUDIT | Audit M1 projets/programmes (cadrage + ADR-0015 + recette + 56 endpoints package project) : tous protégés `@PreAuthorize`, toutes les permissions `project:*`/`budget:*` seedées (V17/V46/V49). Anomalie sécurité M1-A1 : `PartnerService` sans `ScopeGuard` sur les 4 endpoints projet-partenaire (IDOR lecture/écriture inter-organisations, 200/204 au lieu de 404) → corrigé (`requireProject` + `@AuthenticationPrincipal`). Anomalie M1-A2 : partners (8 endpoints) et budget (3) sans test → `PartnerIntegrationTest` (4) + `BudgetIntegrationTest` (4). Points ouverts documentés : M1-A5 modèle `partners` multi-org (M1-V02/A5), M1-A6 mono-test structure. `mvnw verify` **258 tests verts** ; OpenAPI régénéré (252 paths, contrat inchangé). | Agent |
 | 2026-12-05 | M2-AUDIT | Audit M2 cadre logique (cadrage + ADR-0016 + recette + 18 endpoints) : 18/18 protégés, `LogframeService` sous `ScopeGuard` partout, 5 permissions `logframe:*` seedées V19 — aucune anomalie sécurité. Corrections : couverture 7 endpoints non testés + 403 isolés (create/validate/publish/export, même org) + 404 périmètre (admin étranger, 5 opérations) → `LogframeIntegrationTest` 3→6 ; note d'alignement `logframe:manage` (indicatif) dans cadrage M0 §3.3 ; recette M2 2/2→6/6 et résidu « tests négatifs/périmètre » levé. `mvnw verify` **261 tests verts**. Écarts restants : export PDF/XLSX (M2-V04), OpenAPI N-09 détaillé. | Agent |
+| 2026-12-05 | M3-AUDIT | Audit M3 indicateurs (cadrage + ADR-0017 + recette + 19 endpoints) : 19/19 protégés, `IndicatorService` sous `ScopeGuard`, 9 permissions `indicator:*` seedées V21 — aucun endpoint sans droit. Anomalie sécurité M3-A1 : `GET /indicators` (sans `projectId`) et `GET /projects` (correction transverse **M1-A7**) filtraient par organisation sans tenir compte des affectations limitées à un projet (métadonnées inter-projets exposées alors que les accès directs renvoient 404 `ScopeGuard`) → `IndicatorService.list` et `ProjectService.list` filtrent sur les projets accessibles (aligné `DashboardService`/`ExecutionService`). Anomalie M3-A2 : 7 endpoints sans test, aucun 401/404 périmètre/projet → `IndicatorIntegrationTest` 2→6 et `ProjectIntegrationTest` 8→9. M3-A3 : note d'alignement `indicator:manage`/`target:manage` (indicatif → réel V21) dans cadrage M0 §3.3. M3-A4 : recette M3 1/1→6/6 et résidu « scope cross-project » levé ; recette M1 mise à jour (statut, vérifications, M1-A7). Points de conception documentés : RG-12 `DECREASE` non appliqué au taux (décision ouverte), workflow sans garde-fou d'état, `requireZone` inutilisé, stub `POST /imports/indicators` (M11), partages M0 absents de la liste. Contrat OpenAPI inchangé (régénération non requise), aucune migration. `mvnw verify` **266 tests verts**. | Agent |

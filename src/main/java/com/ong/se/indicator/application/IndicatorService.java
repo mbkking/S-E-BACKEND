@@ -35,8 +35,19 @@ public class IndicatorService {
 
  @Transactional(readOnly=true)
  public Page<IndicatorListItem> list(AuthenticatedUser actor, String q, String level, UUID projectId, String unit, Pageable pageable){
-  Set<UUID> orgIds = orgIds(actor.userId()); if (orgIds.isEmpty()) return Page.empty(pageable);
-  Specification<Indicator> spec = (root,query,cb)-> root.get("project").get("organization").get("id").in(orgIds);
+  // Perimetre projet : une affectation limitee a un projet ne doit pas exposer les indicateurs des autres projets (aligne sur ScopeGuard.requireProject).
+  Set<UUID> orgWide = new LinkedHashSet<>(); Set<UUID> scopedProjects = new LinkedHashSet<>();
+  for (UserRoleAssignment a : assignmentRepository.findByUserId(actor.userId())){
+   if (a.getProject()!=null) scopedProjects.add(a.getProject().getId());
+   else if (a.getOrganization()!=null) orgWide.add(a.getOrganization().getId());
+  }
+  if (orgWide.isEmpty() && scopedProjects.isEmpty()) return Page.empty(pageable);
+  Specification<Indicator> spec = (root,query,cb)->{
+   List<jakarta.persistence.criteria.Predicate> parts = new ArrayList<>();
+   if (!orgWide.isEmpty()) parts.add(root.get("project").get("organization").get("id").in(orgWide));
+   if (!scopedProjects.isEmpty()) parts.add(root.get("project").get("id").in(scopedProjects));
+   return cb.or(parts.toArray(new jakarta.persistence.criteria.Predicate[0]));
+  };
   if (projectId!=null){ scopeGuard.requireProject(actor.userId(), projectId); spec = spec.and((root,query,cb)->cb.equal(root.get("project").get("id"), projectId)); }
   if (q!=null && !q.isBlank()){ String p="%"+q.trim().toLowerCase(Locale.ROOT)+"%"; spec=spec.and((root,query,cb)->cb.or(cb.like(cb.lower(root.get("code")),p), cb.like(cb.lower(root.get("title")),p))); }
   if (level!=null && !level.isBlank()) spec=spec.and((root,query,cb)->cb.equal(cb.lower(root.get("level")), level.trim().toLowerCase(Locale.ROOT)));
@@ -179,7 +190,6 @@ public class IndicatorService {
  private Indicator requireIndicator(AuthenticatedUser actor, UUID id){ Indicator i = indicatorRepository.findById(id).orElseThrow(() -> new NotFoundException(NOT_FOUND)); scopeGuard.requireProject(actor.userId(), i.getProject().getId()); return i; }
  private ProjectRef requireProject(AuthenticatedUser actor, UUID projectId){ scopeGuard.requireProject(actor.userId(), projectId); return projectRepository.findById(projectId).orElseThrow(() -> new NotFoundException(NOT_FOUND)); }
  private User requireActor(AuthenticatedUser actor){ return userRepository.findById(actor.userId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)); }
- private Set<UUID> orgIds(UUID userId){ Set<UUID> ids=new LinkedHashSet<>(); for(UserRoleAssignment a: assignmentRepository.findByUserId(userId)) ids.add(a.getOrganization().getId()); return ids; }
  private void audit(AuthenticatedUser actor, String action, UUID entityId, String ip, String ua){ auditService.record(AuditService.ACTOR_USER, actor.userId(), action, AuditService.OUTCOME_SUCCESS, null, "INDICATOR", entityId.toString(), null, null, ip, ua); }
  private IndicatorListItem toListItem(Indicator i){ return new IndicatorListItem(i.getId(), i.getProject().getId(), i.getCode(), i.getTitle(), i.getLevel(), i.getUnit(), i.getFrequency(), i.isActive()); }
  private IndicatorView toView(Indicator i){ return new IndicatorView(i.getId(), i.getProject().getId(), i.getCode(), i.getTitle(), i.getDefinition(), i.getLevel(), i.getUnit(), i.getBaseline(), i.getFrequency(), i.getDirection().name(), i.getCalculationMethod(), i.getSource(), i.isActive(), i.getCreatedAt(), i.getUpdatedAt(), i.getVersion()); }

@@ -22,13 +22,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 import com.ong.se.identity.AuthTestSupport;
+import com.ong.se.identity.domain.UserRoleAssignment;
 import com.ong.se.identity.infrastructure.persistence.RoleRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRepository;
 import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
 import com.ong.se.organization.domain.Organization;
 import com.ong.se.organization.infrastructure.OrganizationRepository;
 import com.ong.se.project.domain.Donor;
+import com.ong.se.project.domain.ProjectRef;
 import com.ong.se.project.infrastructure.DonorRepository;
+import com.ong.se.project.infrastructure.ProjectRefRepository;
 import com.ong.se.support.PostgresIntegrationTest;
 
 @SpringBootTest
@@ -52,6 +55,8 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 	private PasswordEncoder passwordEncoder;
 	@Autowired
 	private DonorRepository donorRepository;
+	@Autowired
+	private ProjectRefRepository projectRepository;
 
 	private AuthTestSupport support;
 	private String adminToken;
@@ -165,6 +170,27 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 		String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
 		mockMvc.perform(get("/api/v1/projects").header("Authorization", "Bearer " + noPermToken))
 				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void projectListHonorsProjectScopedAssignment() throws Exception {
+		// Perimetre projet : une affectation limitee a un projet ne doit pas exposer les autres projets de l organisation (M1-A7, corrige lors de l audit M3).
+		ProjectRef assigned = projectRepository.save(new ProjectRef(org,
+				"P-" + UUID.randomUUID().toString().substring(0, 6), "Projet d affectation"));
+		String outsideId = createReadyProject("PRJ-SCP");
+		var scopedUser = support.newUserInOrganization(org, null);
+		assignmentRepository.save(new UserRoleAssignment(scopedUser, roleRepository.findByCode("SE").orElseThrow(),
+				org, assigned, null, null, null, null, null));
+		String scopedToken = login(scopedUser.getEmail());
+
+		mockMvc.perform(get(PROJECTS).header("Authorization", "Bearer " + scopedToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content.length()").value(1))
+				.andExpect(jsonPath("$.data.content[0].id").value(assigned.getId().toString()));
+
+		mockMvc.perform(get(PROJECTS + "/" + outsideId).header("Authorization", "Bearer " + scopedToken))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
 	@Test

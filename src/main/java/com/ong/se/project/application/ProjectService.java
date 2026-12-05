@@ -167,11 +167,22 @@ public class ProjectService {
 	@Transactional(readOnly = true)
 	public Page<ProjectListItem> list(AuthenticatedUser actor, String q, String status, UUID donorId, UUID managerId,
 			UUID regionId, LocalDate from, LocalDate to, Pageable pageable) {
-		Set<UUID> orgIds = organizationIdsOf(actor.userId());
-		if (orgIds.isEmpty()) {
+		// Perimetre projet : une affectation limitee a un projet ne doit pas exposer les autres projets de l organisation (aligne sur ScopeGuard.requireProject).
+		Set<UUID> orgWide = new LinkedHashSet<>();
+		Set<UUID> scopedProjects = new LinkedHashSet<>();
+		for (UserRoleAssignment a : assignmentRepository.findByUserId(actor.userId())) {
+			if (a.getProject() != null) scopedProjects.add(a.getProject().getId());
+			else if (a.getOrganization() != null) orgWide.add(a.getOrganization().getId());
+		}
+		if (orgWide.isEmpty() && scopedProjects.isEmpty()) {
 			return Page.empty(pageable);
 		}
-		Specification<ProjectRef> spec = (root, query, cb) -> root.get("organization").get("id").in(orgIds);
+		Specification<ProjectRef> spec = (root, query, cb) -> {
+			List<jakarta.persistence.criteria.Predicate> parts = new java.util.ArrayList<>();
+			if (!orgWide.isEmpty()) parts.add(root.get("organization").get("id").in(orgWide));
+			if (!scopedProjects.isEmpty()) parts.add(root.get("id").in(scopedProjects));
+			return cb.or(parts.toArray(new jakarta.persistence.criteria.Predicate[0]));
+		};
 		if (q != null && !q.isBlank()) {
 			String pattern = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
 			spec = spec.and((root, query, cb) -> cb.or(cb.like(cb.lower(root.get("code")), pattern),
@@ -412,12 +423,6 @@ public class ProjectService {
 		Donor donor = donorRepository.findById(donorId).orElseThrow(() -> new ValidationException("donorId", "bailleur introuvable"));
 		if (!donor.getOrganization().getId().equals(organizationId)) throw new ValidationException("donorId", "bailleur hors organisation");
 		return donor;
-	}
-
-	private Set<UUID> organizationIdsOf(UUID userId) {
-		Set<UUID> ids = new LinkedHashSet<>();
-		for (UserRoleAssignment a : assignmentRepository.findByUserId(userId)) ids.add(a.getOrganization().getId());
-		return ids;
 	}
 
 	private void recordHistory(ProjectRef project, String action, String from, String to, User actor, String comment) {
