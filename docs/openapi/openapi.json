@@ -1,4 +1,4 @@
-﻿{
+{
     "openapi":  "3.1.0",
     "info":  {
                  "title":  "API S-E-backend",
@@ -176,7 +176,7 @@
                                                                                       "Administration des rÃ´les"
                                                                                   ],
                                                                          "summary":  "Remplacer les permissions d\u0027un rÃ´le",
-                                                                         "description":  "OpÃ©ration atomique : la liste envoyÃ©e devient la liste complÃ¨te des permissions du rÃ´le (vide autorisÃ©e). Codes inconnus â†’ 400 ; rÃ´les systÃ¨me protÃ©gÃ©s â†’ 409 ; retrait du dernier droit d\u0027administration des rÃ´les â†’ 409 (B-10). Les porteurs voient leurs droits rÃ©Ã©valuÃ©s immÃ©diatement (N-06). Droit requis : `role:update_permissions`.",
+                                                                         "description":  "OpÃ©ration atomique : la liste envoyÃ©e devient la liste complÃ¨te des permissions du rÃ´le (vide autorisÃ©e). Codes inconnus â 400 ; rÃ´les systÃ¨me protÃ©gÃ©s â 409 ; retrait du dernier droit d\u0027administration des rÃ´les â 409 (B-10). Les porteurs voient leurs droits rÃ©Ã©valuÃ©s immÃ©diatement (N-06). Droit requis : `role:update_permissions`.",
                                                                          "operationId":  "replacePermissions",
                                                                          "parameters":  [
                                                                                             {
@@ -940,7 +940,7 @@
                                                                        {
                                                                            "name":  "status",
                                                                            "in":  "query",
-                                                                           "description":  "Ã‰tat du compte : active ou inactive",
+                                                                           "description":  "Ãtat du compte : active ou inactive",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "string"
@@ -1213,7 +1213,7 @@
                                                                                  "Administration des utilisateurs"
                                                                              ],
                                                                     "summary":  "Affecter un rÃ´le Ã  un utilisateur",
-                                                                    "description":  "CrÃ©e une affectation contextualisÃ©e : organisation (par dÃ©faut celle du compte), pÃ©rimÃ¨tre projet Ã©ventuel et au plus un niveau gÃ©ographique (B-02/B-03). Le pÃ©rimÃ¨tre demandÃ© doit Ãªtre couvert par le pÃ©rimÃ¨tre de l\u0027appelant sinon 404 (B-12) ; doublon â†’ 409 ; projet d\u0027une autre organisation â†’ 400. Les droits de la cible sont rÃ©Ã©valuÃ©s immÃ©diatement (N-06). Droit requis : `user:assign_role`.",
+                                                                    "description":  "CrÃ©e une affectation contextualisÃ©e : organisation (par dÃ©faut celle du compte), pÃ©rimÃ¨tre projet Ã©ventuel et au plus un niveau gÃ©ographique (B-02/B-03). Le pÃ©rimÃ¨tre demandÃ© doit Ãªtre couvert par le pÃ©rimÃ¨tre de l\u0027appelant sinon 404 (B-12) ; doublon â 409 ; projet d\u0027une autre organisation â 400. Les droits de la cible sont rÃ©Ã©valuÃ©s immÃ©diatement (N-06). Droit requis : `user:assign_role`.",
                                                                     "operationId":  "assignRole",
                                                                     "parameters":  [
                                                                                        {
@@ -1940,7 +1940,7 @@
                                                                   "Administration des rÃ´les"
                                                               ],
                                                      "summary":  "CrÃ©er un rÃ´le personnalisÃ©",
-                                                     "description":  "RÃ´le non systÃ¨me au code unique normalisÃ© en majuscules (B-13). Les permissions sont posÃ©es ensuite par `PUT /roles/{roleId}/permissions`. Code dÃ©jÃ  utilisÃ© â†’ 409. Droit requis : `role:create`.",
+                                                     "description":  "RÃ´le non systÃ¨me au code unique normalisÃ© en majuscules (B-13). Les permissions sont posÃ©es ensuite par `PUT /roles/{roleId}/permissions`. Code dÃ©jÃ  utilisÃ© â 409. Droit requis : `role:create`.",
                                                      "operationId":  "create_2",
                                                      "requestBody":  {
                                                                          "description":  "Code, libellÃ© et description du rÃ´le",
@@ -2526,6 +2526,55 @@
                                                                                      ]
                                                                     }
                                                        },
+                  "/api/v1/results/{resultId}/objectives":  {
+                                                                "post":  {
+                                                                             "tags":  [
+                                                                                          "Cadre logique - RÃ©sultats"
+                                                                                      ],
+                                                                             "summary":  "Lier objectifs projet au rÃ©sultat",
+                                                                             "operationId":  "linkObjectives",
+                                                                             "parameters":  [
+                                                                                                {
+                                                                                                    "name":  "resultId",
+                                                                                                    "in":  "path",
+                                                                                                    "required":  true,
+                                                                                                    "schema":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "format":  "uuid"
+                                                                                                               }
+                                                                                                }
+                                                                                            ],
+                                                                             "requestBody":  {
+                                                                                                 "content":  {
+                                                                                                                 "application/json":  {
+                                                                                                                                          "schema":  {
+                                                                                                                                                         "$ref":  "#/components/schemas/LinkObjectivesRequest"
+                                                                                                                                                     }
+                                                                                                                                      }
+                                                                                                             },
+                                                                                                 "required":  true
+                                                                                             },
+                                                                             "responses":  {
+                                                                                               "200":  {
+                                                                                                           "description":  "OK",
+                                                                                                           "content":  {
+                                                                                                                           "*/*":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseVoid"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                                       }
+                                                                                                       }
+                                                                                           },
+                                                                             "security":  [
+                                                                                              {
+                                                                                                  "bearerAuth":  [
+
+                                                                                                                 ]
+                                                                                              }
+                                                                                          ]
+                                                                         }
+                                                            },
                   "/api/v1/results/{resultId}/indicators":  {
                                                                 "post":  {
                                                                              "tags":  [
@@ -2580,7 +2629,7 @@
                                                                              "tags":  [
                                                                                           "Cadre logique - RÃ©sultats"
                                                                                       ],
-                                                                             "summary":  "Lister hypothÃ¨ses",
+                                                                             "summary":  "Lister hypothÃ¨ses et conditions externes",
                                                                              "operationId":  "listAssumptions",
                                                                              "parameters":  [
                                                                                                 {
@@ -2617,7 +2666,7 @@
                                                                               "tags":  [
                                                                                            "Cadre logique - RÃ©sultats"
                                                                                        ],
-                                                                              "summary":  "Ajouter hypothÃ¨se",
+                                                                              "summary":  "Ajouter hypothÃ¨se ou condition externe",
                                                                               "operationId":  "addAssumption",
                                                                               "parameters":  [
                                                                                                  {
@@ -5803,12 +5852,88 @@
                                                                                                 ]
                                                                                }
                                                                   },
+                  "/api/v1/logframes/{logframeId}/versions":  {
+                                                                  "get":  {
+                                                                              "tags":  [
+                                                                                           "Cadre logique"
+                                                                                       ],
+                                                                              "summary":  "Historique versions cadre logique",
+                                                                              "operationId":  "versions",
+                                                                              "parameters":  [
+                                                                                                 {
+                                                                                                     "name":  "logframeId",
+                                                                                                     "in":  "path",
+                                                                                                     "required":  true,
+                                                                                                     "schema":  {
+                                                                                                                    "type":  "string",
+                                                                                                                    "format":  "uuid"
+                                                                                                                }
+                                                                                                 }
+                                                                                             ],
+                                                                              "responses":  {
+                                                                                                "200":  {
+                                                                                                            "description":  "OK",
+                                                                                                            "content":  {
+                                                                                                                            "*/*":  {
+                                                                                                                                        "schema":  {
+                                                                                                                                                       "$ref":  "#/components/schemas/ApiResponseListLogframeListItem"
+                                                                                                                                                   }
+                                                                                                                                    }
+                                                                                                                        }
+                                                                                                        }
+                                                                                            },
+                                                                              "security":  [
+                                                                                               {
+                                                                                                   "bearerAuth":  [
+
+                                                                                                                  ]
+                                                                                               }
+                                                                                           ]
+                                                                          },
+                                                                  "post":  {
+                                                                               "tags":  [
+                                                                                            "Cadre logique"
+                                                                                        ],
+                                                                               "summary":  "CrÃ©er une nouvelle version brouillon par copie",
+                                                                               "operationId":  "createVersion",
+                                                                               "parameters":  [
+                                                                                                  {
+                                                                                                      "name":  "logframeId",
+                                                                                                      "in":  "path",
+                                                                                                      "required":  true,
+                                                                                                      "schema":  {
+                                                                                                                     "type":  "string",
+                                                                                                                     "format":  "uuid"
+                                                                                                                 }
+                                                                                                  }
+                                                                                              ],
+                                                                               "responses":  {
+                                                                                                 "200":  {
+                                                                                                             "description":  "OK",
+                                                                                                             "content":  {
+                                                                                                                             "*/*":  {
+                                                                                                                                         "schema":  {
+                                                                                                                                                        "$ref":  "#/components/schemas/ApiResponseLogframeView"
+                                                                                                                                                    }
+                                                                                                                                     }
+                                                                                                                         }
+                                                                                                         }
+                                                                                             },
+                                                                               "security":  [
+                                                                                                {
+                                                                                                    "bearerAuth":  [
+
+                                                                                                                   ]
+                                                                                                }
+                                                                                            ]
+                                                                           }
+                                                              },
                   "/api/v1/logframes/{logframeId}/validate":  {
                                                                   "post":  {
                                                                                "tags":  [
                                                                                             "Cadre logique"
                                                                                         ],
-                                                                               "summary":  "Valider cadre logique",
+                                                                               "summary":  "Valider un cadre logique soumis",
                                                                                "operationId":  "validate_1",
                                                                                "parameters":  [
                                                                                                   {
@@ -5842,6 +5967,94 @@
                                                                                             ]
                                                                            }
                                                               },
+                  "/api/v1/logframes/{logframeId}/submit":  {
+                                                                "post":  {
+                                                                             "tags":  [
+                                                                                          "Cadre logique"
+                                                                                      ],
+                                                                             "summary":  "Soumettre le cadre logique pour validation",
+                                                                             "operationId":  "submit_3",
+                                                                             "parameters":  [
+                                                                                                {
+                                                                                                    "name":  "logframeId",
+                                                                                                    "in":  "path",
+                                                                                                    "required":  true,
+                                                                                                    "schema":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "format":  "uuid"
+                                                                                                               }
+                                                                                                }
+                                                                                            ],
+                                                                             "responses":  {
+                                                                                               "200":  {
+                                                                                                           "description":  "OK",
+                                                                                                           "content":  {
+                                                                                                                           "*/*":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseLogframeView"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                                       }
+                                                                                                       }
+                                                                                           },
+                                                                             "security":  [
+                                                                                              {
+                                                                                                  "bearerAuth":  [
+
+                                                                                                                 ]
+                                                                                              }
+                                                                                          ]
+                                                                         }
+                                                            },
+                  "/api/v1/logframes/{logframeId}/return":  {
+                                                                "post":  {
+                                                                             "tags":  [
+                                                                                          "Cadre logique"
+                                                                                      ],
+                                                                             "summary":  "Retourner un cadre soumis pour correction",
+                                                                             "operationId":  "returnForCorrection_1",
+                                                                             "parameters":  [
+                                                                                                {
+                                                                                                    "name":  "logframeId",
+                                                                                                    "in":  "path",
+                                                                                                    "required":  true,
+                                                                                                    "schema":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "format":  "uuid"
+                                                                                                               }
+                                                                                                }
+                                                                                            ],
+                                                                             "requestBody":  {
+                                                                                                 "content":  {
+                                                                                                                 "application/json":  {
+                                                                                                                                          "schema":  {
+                                                                                                                                                         "$ref":  "#/components/schemas/ReturnLogframeRequest"
+                                                                                                                                                     }
+                                                                                                                                      }
+                                                                                                             },
+                                                                                                 "required":  true
+                                                                                             },
+                                                                             "responses":  {
+                                                                                               "200":  {
+                                                                                                           "description":  "OK",
+                                                                                                           "content":  {
+                                                                                                                           "*/*":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseLogframeView"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                                       }
+                                                                                                       }
+                                                                                           },
+                                                                             "security":  [
+                                                                                              {
+                                                                                                  "bearerAuth":  [
+
+                                                                                                                 ]
+                                                                                              }
+                                                                                          ]
+                                                                         }
+                                                            },
                   "/api/v1/logframes/{logframeId}/results":  {
                                                                  "post":  {
                                                                               "tags":  [
@@ -5891,12 +6104,61 @@
                                                                                            ]
                                                                           }
                                                              },
+                  "/api/v1/logframes/{logframeId}/reject":  {
+                                                                "post":  {
+                                                                             "tags":  [
+                                                                                          "Cadre logique"
+                                                                                      ],
+                                                                             "summary":  "Rejeter un cadre soumis",
+                                                                             "operationId":  "reject_4",
+                                                                             "parameters":  [
+                                                                                                {
+                                                                                                    "name":  "logframeId",
+                                                                                                    "in":  "path",
+                                                                                                    "required":  true,
+                                                                                                    "schema":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "format":  "uuid"
+                                                                                                               }
+                                                                                                }
+                                                                                            ],
+                                                                             "requestBody":  {
+                                                                                                 "content":  {
+                                                                                                                 "application/json":  {
+                                                                                                                                          "schema":  {
+                                                                                                                                                         "$ref":  "#/components/schemas/ReturnLogframeRequest"
+                                                                                                                                                     }
+                                                                                                                                      }
+                                                                                                             },
+                                                                                                 "required":  true
+                                                                                             },
+                                                                             "responses":  {
+                                                                                               "200":  {
+                                                                                                           "description":  "OK",
+                                                                                                           "content":  {
+                                                                                                                           "*/*":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseLogframeView"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                                       }
+                                                                                                       }
+                                                                                           },
+                                                                             "security":  [
+                                                                                              {
+                                                                                                  "bearerAuth":  [
+
+                                                                                                                 ]
+                                                                                              }
+                                                                                          ]
+                                                                         }
+                                                            },
                   "/api/v1/logframes/{logframeId}/publish":  {
                                                                  "post":  {
                                                                               "tags":  [
                                                                                            "Cadre logique"
                                                                                        ],
-                                                                              "summary":  "Publier cadre logique",
+                                                                              "summary":  "Publier un cadre logique validÃ©",
                                                                               "operationId":  "publish_1",
                                                                               "parameters":  [
                                                                                                  {
@@ -7983,7 +8245,7 @@
                                                                                               "Evaluations"
                                                                                           ],
                                                                                  "summary":  "Soumettre evaluation",
-                                                                                 "operationId":  "submit_3",
+                                                                                 "operationId":  "submit_4",
                                                                                  "parameters":  [
                                                                                                     {
                                                                                                         "name":  "evaluationId",
@@ -8933,7 +9195,7 @@
                                                                                        ],
                                                                               "summary":  "Lister versions document",
                                                                               "description":  "Historique des versions du document. Droit: document:read.",
-                                                                              "operationId":  "versions",
+                                                                              "operationId":  "versions_1",
                                                                               "parameters":  [
                                                                                                  {
                                                                                                      "name":  "documentId",
@@ -11701,7 +11963,7 @@
                                                                             "Administration des utilisateurs"
                                                                         ],
                                                                "summary":  "Modifier le profil d\u0027un utilisateur",
-                                                               "description":  "Champs autorisÃ©s : prÃ©nom, nom, tÃ©lÃ©phone et email â€” un champ absent reste inchangÃ©, au moins un champ est exigÃ©. Le statut n\u0027est pas modifiable par PATCH (B-08) et tout champ inconnu est refusÃ© (400). En-tÃªte `If-Match` optionnel portant la version de la ressource : version obsolÃ¨te â†’ 409. Droit requis : `user:update`.",
+                                                               "description":  "Champs autorisÃ©s : prÃ©nom, nom, tÃ©lÃ©phone et email â un champ absent reste inchangÃ©, au moins un champ est exigÃ©. Le statut n\u0027est pas modifiable par PATCH (B-08) et tout champ inconnu est refusÃ© (400). En-tÃªte `If-Match` optionnel portant la version de la ressource : version obsolÃ¨te â 409. Droit requis : `user:update`.",
                                                                "operationId":  "update",
                                                                "parameters":  [
                                                                                   {
@@ -12190,7 +12452,7 @@
                                                                             "Administration des rÃ´les"
                                                                         ],
                                                                "summary":  "Modifier un rÃ´le",
-                                                               "description":  "Champs autorisÃ©s : libellÃ© et description. Le code est immuable, les rÃ´les systÃ¨me sont protÃ©gÃ©s (409, B-07/N-08) et tout champ inconnu est refusÃ© (400). En-tÃªte `If-Match` optionnel : version obsolÃ¨te â†’ 409. Ce changement ne touche pas aux droits effectifs. Droit requis : `role:update`.",
+                                                               "description":  "Champs autorisÃ©s : libellÃ© et description. Le code est immuable, les rÃ´les systÃ¨me sont protÃ©gÃ©s (409, B-07/N-08) et tout champ inconnu est refusÃ© (400). En-tÃªte `If-Match` optionnel : version obsolÃ¨te â 409. Ce changement ne touche pas aux droits effectifs. Droit requis : `role:update`.",
                                                                "operationId":  "update_3",
                                                                "parameters":  [
                                                                                   {
@@ -12391,6 +12653,43 @@
                                                            }
                                              },
                   "/api/v1/results/{resultId}":  {
+                                                     "get":  {
+                                                                 "tags":  [
+                                                                              "Cadre logique - RÃ©sultats"
+                                                                          ],
+                                                                 "summary":  "DÃ©tail d\u0027un rÃ©sultat",
+                                                                 "operationId":  "get_2",
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "resultId",
+                                                                                        "in":  "path",
+                                                                                        "required":  true,
+                                                                                        "schema":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   }
+                                                                                    }
+                                                                                ],
+                                                                 "responses":  {
+                                                                                   "200":  {
+                                                                                               "description":  "OK",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/ApiResponseResultView"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           }
+                                                                               },
+                                                                 "security":  [
+                                                                                  {
+                                                                                      "bearerAuth":  [
+
+                                                                                                     ]
+                                                                                  }
+                                                                              ]
+                                                             },
                                                      "delete":  {
                                                                     "tags":  [
                                                                                  "Cadre logique - RÃ©sultats"
@@ -12482,7 +12781,7 @@
                                                                                              "RÃ©fÃ©rentiels"
                                                                                          ],
                                                                                 "summary":  "Consulter un village",
-                                                                                "description":  "DÃ©tail d\u0027un village. Inconnu â†’ 404. Droit requis : `reference:read`.",
+                                                                                "description":  "DÃ©tail d\u0027un village. Inconnu â 404. Droit requis : `reference:read`.",
                                                                                 "operationId":  "getVillage",
                                                                                 "parameters":  [
                                                                                                    {
@@ -12640,7 +12939,7 @@
                                                                                            "RÃ©fÃ©rentiels"
                                                                                        ],
                                                                               "summary":  "Consulter une rÃ©gion",
-                                                                              "description":  "DÃ©tail d\u0027une rÃ©gion. Inconnu â†’ 404. Droit requis : `reference:read`.",
+                                                                              "description":  "DÃ©tail d\u0027une rÃ©gion. Inconnu â 404. Droit requis : `reference:read`.",
                                                                               "operationId":  "getRegion",
                                                                               "parameters":  [
                                                                                                  {
@@ -12798,7 +13097,7 @@
                                                                                                    "RÃ©fÃ©rentiels"
                                                                                                ],
                                                                                       "summary":  "Consulter un dÃ©partement",
-                                                                                      "description":  "DÃ©tail d\u0027un dÃ©partement. Inconnu â†’ 404. Droit requis : `reference:read`.",
+                                                                                      "description":  "DÃ©tail d\u0027un dÃ©partement. Inconnu â 404. Droit requis : `reference:read`.",
                                                                                       "operationId":  "getDepartment",
                                                                                       "parameters":  [
                                                                                                          {
@@ -12956,7 +13255,7 @@
                                                                                              "RÃ©fÃ©rentiels"
                                                                                          ],
                                                                                 "summary":  "Consulter une commune",
-                                                                                "description":  "DÃ©tail d\u0027une commune. Inconnu â†’ 404. Droit requis : `reference:read`.",
+                                                                                "description":  "DÃ©tail d\u0027une commune. Inconnu â 404. Droit requis : `reference:read`.",
                                                                                 "operationId":  "getCommune",
                                                                                 "parameters":  [
                                                                                                    {
@@ -13201,7 +13500,7 @@
                                                                             ],
                                                                    "summary":  "Obtenir un projet",
                                                                    "description":  "DÃ©tail projet + objectifs. Hors pÃ©rimÃ¨tre/inconnu: 404. Droit: project:read.",
-                                                                   "operationId":  "get_2",
+                                                                   "operationId":  "get_3",
                                                                    "parameters":  [
                                                                                       {
                                                                                           "name":  "projectId",
@@ -13503,7 +13802,7 @@
                                                                                 "Partenaires"
                                                                             ],
                                                                    "summary":  "Obtenir un partenaire",
-                                                                   "operationId":  "get_3",
+                                                                   "operationId":  "get_4",
                                                                    "parameters":  [
                                                                                       {
                                                                                           "name":  "partnerId",
@@ -13687,7 +13986,7 @@
                                                                                   "Cadre logique"
                                                                               ],
                                                                      "summary":  "DÃ©tail cadre logique",
-                                                                     "operationId":  "get_4",
+                                                                     "operationId":  "get_5",
                                                                      "parameters":  [
                                                                                         {
                                                                                             "name":  "logframeId",
@@ -13859,7 +14158,7 @@
                                                                                     "Indicateurs"
                                                                                 ],
                                                                        "summary":  "DÃ©tail indicateur",
-                                                                       "operationId":  "get_5",
+                                                                       "operationId":  "get_6",
                                                                        "parameters":  [
                                                                                           {
                                                                                               "name":  "indicatorId",
@@ -14032,7 +14331,7 @@
                                                                           "Formulaires"
                                                                       ],
                                                              "summary":  "DÃ©tail formulaire",
-                                                             "operationId":  "get_6",
+                                                             "operationId":  "get_7",
                                                              "parameters":  [
                                                                                 {
                                                                                     "name":  "formId",
@@ -14220,7 +14519,7 @@
                                                                                       "Missions terrain"
                                                                                   ],
                                                                          "summary":  "Detail mission terrain",
-                                                                         "operationId":  "get_7",
+                                                                         "operationId":  "get_8",
                                                                          "parameters":  [
                                                                                             {
                                                                                                 "name":  "missionId",
@@ -14306,7 +14605,7 @@
                                                                                       "Evaluations"
                                                                                   ],
                                                                          "summary":  "Obtenir evaluation",
-                                                                         "operationId":  "get_8",
+                                                                         "operationId":  "get_9",
                                                                          "parameters":  [
                                                                                             {
                                                                                                 "name":  "evaluationId",
@@ -14678,7 +14977,7 @@
                                                                             "Bailleurs"
                                                                         ],
                                                                "summary":  "Obtenir un bailleur",
-                                                               "operationId":  "get_9",
+                                                               "operationId":  "get_10",
                                                                "parameters":  [
                                                                                   {
                                                                                       "name":  "donorId",
@@ -14854,7 +15153,7 @@
                                                                                    "Actions correctives"
                                                                                ],
                                                                       "summary":  "Detail action corrective",
-                                                                      "operationId":  "get_10",
+                                                                      "operationId":  "get_11",
                                                                       "parameters":  [
                                                                                          {
                                                                                              "name":  "id",
@@ -15171,6 +15470,43 @@
                                                                           }
                                                             },
                   "/api/v1/assumptions/{id}":  {
+                                                   "delete":  {
+                                                                  "tags":  [
+                                                                               "Cadre logique - HypothÃ¨ses"
+                                                                           ],
+                                                                  "summary":  "Supprimer hypothÃ¨se",
+                                                                  "operationId":  "delete_1",
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "id",
+                                                                                         "in":  "path",
+                                                                                         "required":  true,
+                                                                                         "schema":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    }
+                                                                                     }
+                                                                                 ],
+                                                                  "responses":  {
+                                                                                    "200":  {
+                                                                                                "description":  "OK",
+                                                                                                "content":  {
+                                                                                                                "*/*":  {
+                                                                                                                            "schema":  {
+                                                                                                                                           "$ref":  "#/components/schemas/ApiResponseVoid"
+                                                                                                                                       }
+                                                                                                                        }
+                                                                                                            }
+                                                                                            }
+                                                                                },
+                                                                  "security":  [
+                                                                                   {
+                                                                                       "bearerAuth":  [
+
+                                                                                                      ]
+                                                                                   }
+                                                                               ]
+                                                              },
                                                    "patch":  {
                                                                  "tags":  [
                                                                               "Cadre logique - HypothÃ¨ses"
@@ -15225,7 +15561,7 @@
                                                                                    "Projets - Activites"
                                                                                ],
                                                                       "summary":  "Detail activite",
-                                                                      "operationId":  "get_11",
+                                                                      "operationId":  "get_12",
                                                                       "parameters":  [
                                                                                          {
                                                                                              "name":  "activityId",
@@ -15454,7 +15790,7 @@
                                                                                       "Soumissions"
                                                                                   ],
                                                                          "summary":  "DÃ©tail soumission",
-                                                                         "operationId":  "get_12",
+                                                                         "operationId":  "get_13",
                                                                          "parameters":  [
                                                                                             {
                                                                                                 "name":  "submissionId",
@@ -15649,7 +15985,7 @@
                                                                           ],
                                                                  "summary":  "Obtenir rapport",
                                                                  "description":  "Metadonnees du rapport. Hors perimetre: 404. Droit: report:read.",
-                                                                 "operationId":  "get_13",
+                                                                 "operationId":  "get_14",
                                                                  "parameters":  [
                                                                                     {
                                                                                         "name":  "reportId",
@@ -15839,7 +16175,7 @@
                                                                                         "Indicateurs - RÃ©alisations"
                                                                                     ],
                                                                            "summary":  "DÃ©tail rÃ©alisation",
-                                                                           "operationId":  "get_14",
+                                                                           "operationId":  "get_15",
                                                                            "parameters":  [
                                                                                               {
                                                                                                   "name":  "realisationId",
@@ -16360,7 +16696,7 @@
                                                                        "Catalogue des permissions"
                                                                    ],
                                                           "summary":  "Consulter le catalogue des permissions",
-                                                          "description":  "Toutes les permissions du socle groupÃ©es par ressource et triÃ©es par code. RÃ©fÃ©rentiel en lecture seule : les permissions ne se crÃ©ent ni ne se modifient pas par API â€” uniquement par migration et par les rÃ´les. Droit requis : `permission:read`.",
+                                                          "description":  "Toutes les permissions du socle groupÃ©es par ressource et triÃ©es par code. RÃ©fÃ©rentiel en lecture seule : les permissions ne se crÃ©ent ni ne se modifient pas par API â uniquement par migration et par les rÃ´les. Droit requis : `permission:read`.",
                                                           "operationId":  "list_17",
                                                           "responses":  {
                                                                             "200":  {
@@ -16403,45 +16739,84 @@
                                                                        ]
                                                       }
                                           },
-                  "/api/v1/logframes/{logframeId}/versions":  {
-                                                                  "get":  {
-                                                                              "tags":  [
-                                                                                           "Cadre logique"
-                                                                                       ],
-                                                                              "summary":  "Historique versions cadre logique",
-                                                                              "operationId":  "versions_1",
-                                                                              "parameters":  [
-                                                                                                 {
-                                                                                                     "name":  "logframeId",
-                                                                                                     "in":  "path",
-                                                                                                     "required":  true,
-                                                                                                     "schema":  {
-                                                                                                                    "type":  "string",
-                                                                                                                    "format":  "uuid"
-                                                                                                                }
-                                                                                                 }
-                                                                                             ],
-                                                                              "responses":  {
-                                                                                                "200":  {
-                                                                                                            "description":  "OK",
-                                                                                                            "content":  {
-                                                                                                                            "*/*":  {
-                                                                                                                                        "schema":  {
-                                                                                                                                                       "$ref":  "#/components/schemas/ApiResponseListLogframeListItem"
-                                                                                                                                                   }
-                                                                                                                                    }
+                  "/api/v1/logframes/{logframeId}/theory-of-change":  {
+                                                                          "get":  {
+                                                                                      "tags":  [
+                                                                                                   "Cadre logique"
+                                                                                               ],
+                                                                                      "summary":  "ThÃ©orie du changement structurÃ©e",
+                                                                                      "operationId":  "theoryOfChange",
+                                                                                      "parameters":  [
+                                                                                                         {
+                                                                                                             "name":  "logframeId",
+                                                                                                             "in":  "path",
+                                                                                                             "required":  true,
+                                                                                                             "schema":  {
+                                                                                                                            "type":  "string",
+                                                                                                                            "format":  "uuid"
                                                                                                                         }
-                                                                                                        }
-                                                                                            },
-                                                                              "security":  [
-                                                                                               {
-                                                                                                   "bearerAuth":  [
+                                                                                                         }
+                                                                                                     ],
+                                                                                      "responses":  {
+                                                                                                        "200":  {
+                                                                                                                    "description":  "OK",
+                                                                                                                    "content":  {
+                                                                                                                                    "*/*":  {
+                                                                                                                                                "schema":  {
+                                                                                                                                                               "$ref":  "#/components/schemas/ApiResponseTheoryOfChangeView"
+                                                                                                                                                           }
+                                                                                                                                            }
+                                                                                                                                }
+                                                                                                                }
+                                                                                                    },
+                                                                                      "security":  [
+                                                                                                       {
+                                                                                                           "bearerAuth":  [
 
-                                                                                                                  ]
-                                                                                               }
-                                                                                           ]
-                                                                          }
-                                                              },
+                                                                                                                          ]
+                                                                                                       }
+                                                                                                   ]
+                                                                                  }
+                                                                      },
+                  "/api/v1/logframes/{logframeId}/history":  {
+                                                                 "get":  {
+                                                                             "tags":  [
+                                                                                          "Cadre logique"
+                                                                                      ],
+                                                                             "summary":  "Historique des Ã©vÃ©nements du cadre logique",
+                                                                             "operationId":  "history_2",
+                                                                             "parameters":  [
+                                                                                                {
+                                                                                                    "name":  "logframeId",
+                                                                                                    "in":  "path",
+                                                                                                    "required":  true,
+                                                                                                    "schema":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "format":  "uuid"
+                                                                                                               }
+                                                                                                }
+                                                                                            ],
+                                                                             "responses":  {
+                                                                                               "200":  {
+                                                                                                           "description":  "OK",
+                                                                                                           "content":  {
+                                                                                                                           "*/*":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseListLogframeHistoryView"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                                       }
+                                                                                                       }
+                                                                                           },
+                                                                             "security":  [
+                                                                                              {
+                                                                                                  "bearerAuth":  [
+
+                                                                                                                 ]
+                                                                                              }
+                                                                                          ]
+                                                                         }
+                                                             },
                   "/api/v1/logframes/{logframeId}/export":  {
                                                                 "get":  {
                                                                             "tags":  [
@@ -16592,7 +16967,7 @@
                                                                                             "Indicateurs"
                                                                                         ],
                                                                                "summary":  "Historique indicateur",
-                                                                               "operationId":  "history_2",
+                                                                               "operationId":  "history_3",
                                                                                "parameters":  [
                                                                                                   {
                                                                                                       "name":  "indicatorId",
@@ -16680,7 +17055,7 @@
                                                                        ],
                                                               "summary":  "Statut import",
                                                               "description":  "Retourne le statut et compteurs du job import. Droit: import:read.",
-                                                              "operationId":  "get_15",
+                                                              "operationId":  "get_16",
                                                               "parameters":  [
                                                                                  {
                                                                                      "name":  "jobId",
@@ -17039,7 +17414,7 @@
                                                                        ],
                                                               "summary":  "Statut export",
                                                               "description":  "Retourne le statut export et lien de telechargement. Droit: export:read.",
-                                                              "operationId":  "get_16",
+                                                              "operationId":  "get_17",
                                                               "parameters":  [
                                                                                  {
                                                                                      "name":  "jobId",
@@ -17158,7 +17533,7 @@
                                                                               ],
                                                                      "summary":  "Obtenir document",
                                                                      "description":  "Retourne les metadonnees document. Hors perimetre/confidentialite non autorisee: 403/404 selon controle. Droit: document:read.",
-                                                                     "operationId":  "get_17",
+                                                                     "operationId":  "get_18",
                                                                      "parameters":  [
                                                                                         {
                                                                                             "name":  "documentId",
@@ -17226,7 +17601,7 @@
                                                                                  ],
                                                                         "summary":  "Suppression logique document",
                                                                         "description":  "Marque le document comme supprime logiquement. Droit: document:delete.",
-                                                                        "operationId":  "delete_1",
+                                                                        "operationId":  "delete_2",
                                                                         "parameters":  [
                                                                                            {
                                                                                                "name":  "documentId",
@@ -18947,7 +19322,7 @@
                                                                            "Audit"
                                                                        ],
                                                               "summary":  "Consulter un Ã©vÃ©nement du journal d\u0027audit",
-                                                              "description":  "DÃ©tail d\u0027un Ã©vÃ©nement : action, acteur, entitÃ©, outcome, motif, requestId/correlationId et donnÃ©es avant/aprÃ¨s minimisÃ©es. Inconnu â†’ 404. Droit requis : `audit:read`.",
+                                                              "description":  "DÃ©tail d\u0027un Ã©vÃ©nement : action, acteur, entitÃ©, outcome, motif, requestId/correlationId et donnÃ©es avant/aprÃ¨s minimisÃ©es. Inconnu â 404. Droit requis : `audit:read`.",
                                                               "operationId":  "detail_2",
                                                               "parameters":  [
                                                                                  {
@@ -18963,7 +19338,7 @@
                                                                              ],
                                                               "responses":  {
                                                                                 "200":  {
-                                                                                            "description":  "Ã‰vÃ©nement trouvÃ©",
+                                                                                            "description":  "ÃvÃ©nement trouvÃ©",
                                                                                             "content":  {
                                                                                                             "application/json":  {
                                                                                                                                      "schema":  {
@@ -19020,7 +19395,7 @@
                                                                                                         }
                                                                                         },
                                                                                 "404":  {
-                                                                                            "description":  "Ã‰vÃ©nement inconnu (NOT_FOUND)",
+                                                                                            "description":  "ÃvÃ©nement inconnu (NOT_FOUND)",
                                                                                             "content":  {
                                                                                                             "*/*":  {
                                                                                                                         "schema":  {
@@ -19217,71 +19592,6 @@
                                                                               ]
                                                              }
                                                  },
-                  "/api/v1/_probe/permission":  {
-                                                    "get":  {
-                                                                "tags":  [
-                                                                             "authorization-probe-controller"
-                                                                         ],
-                                                                "operationId":  "permission",
-                                                                "responses":  {
-                                                                                  "200":  {
-                                                                                              "description":  "OK",
-                                                                                              "content":  {
-                                                                                                              "*/*":  {
-                                                                                                                          "schema":  {
-                                                                                                                                         "$ref":  "#/components/schemas/ApiResponseMapStringString"
-                                                                                                                                     }
-                                                                                                                      }
-                                                                                                          }
-                                                                                          }
-                                                                              },
-                                                                "security":  [
-                                                                                 {
-                                                                                     "bearerAuth":  [
-
-                                                                                                    ]
-                                                                                 }
-                                                                             ]
-                                                            }
-                                                },
-                  "/api/v1/_probe/organization/{organizationId}":  {
-                                                                       "get":  {
-                                                                                   "tags":  [
-                                                                                                "authorization-probe-controller"
-                                                                                            ],
-                                                                                   "operationId":  "organization",
-                                                                                   "parameters":  [
-                                                                                                      {
-                                                                                                          "name":  "organizationId",
-                                                                                                          "in":  "path",
-                                                                                                          "required":  true,
-                                                                                                          "schema":  {
-                                                                                                                         "type":  "string",
-                                                                                                                         "format":  "uuid"
-                                                                                                                     }
-                                                                                                      }
-                                                                                                  ],
-                                                                                   "responses":  {
-                                                                                                     "200":  {
-                                                                                                                 "description":  "OK",
-                                                                                                                 "content":  {
-                                                                                                                                 "*/*":  {
-                                                                                                                                             "schema":  {
-                                                                                                                                                            "$ref":  "#/components/schemas/ApiResponseMapStringString"
-                                                                                                                                                        }
-                                                                                                                                         }
-                                                                                                                             }
-                                                                                                             }
-                                                                                                 },
-                                                                                   "security":  [
-                                                                                                    {
-                                                                                                        "bearerAuth":  [
-
-                                                                                                                       ]
-                                                                                                    }
-                                                                                                ]
-                                                                               }
-                                                                   },
                   "/api/v1/users/{userId}/roles/{assignmentId}":  {
                                                                       "delete":  {
                                                                                      "tags":  [
@@ -19373,6 +19683,246 @@
                                                                                                   ]
                                                                                  }
                                                                   },
+                  "/api/v1/results/{resultId}/risks/{riskId}":  {
+                                                                    "delete":  {
+                                                                                   "tags":  [
+                                                                                                "Cadre logique - RÃ©sultats"
+                                                                                            ],
+                                                                                   "summary":  "DÃ©lier un risque du rÃ©sultat",
+                                                                                   "operationId":  "unlinkRisk",
+                                                                                   "parameters":  [
+                                                                                                      {
+                                                                                                          "name":  "resultId",
+                                                                                                          "in":  "path",
+                                                                                                          "required":  true,
+                                                                                                          "schema":  {
+                                                                                                                         "type":  "string",
+                                                                                                                         "format":  "uuid"
+                                                                                                                     }
+                                                                                                      },
+                                                                                                      {
+                                                                                                          "name":  "riskId",
+                                                                                                          "in":  "path",
+                                                                                                          "required":  true,
+                                                                                                          "schema":  {
+                                                                                                                         "type":  "string",
+                                                                                                                         "format":  "uuid"
+                                                                                                                     }
+                                                                                                      }
+                                                                                                  ],
+                                                                                   "responses":  {
+                                                                                                     "200":  {
+                                                                                                                 "description":  "OK",
+                                                                                                                 "content":  {
+                                                                                                                                 "*/*":  {
+                                                                                                                                             "schema":  {
+                                                                                                                                                            "$ref":  "#/components/schemas/ApiResponseVoid"
+                                                                                                                                                        }
+                                                                                                                                         }
+                                                                                                                             }
+                                                                                                             }
+                                                                                                 },
+                                                                                   "security":  [
+                                                                                                    {
+                                                                                                        "bearerAuth":  [
+
+                                                                                                                       ]
+                                                                                                    }
+                                                                                                ]
+                                                                               }
+                                                                },
+                  "/api/v1/results/{resultId}/objectives/{objectiveId}":  {
+                                                                              "delete":  {
+                                                                                             "tags":  [
+                                                                                                          "Cadre logique - RÃ©sultats"
+                                                                                                      ],
+                                                                                             "summary":  "DÃ©lier un objectif projet du rÃ©sultat",
+                                                                                             "operationId":  "unlinkObjective",
+                                                                                             "parameters":  [
+                                                                                                                {
+                                                                                                                    "name":  "resultId",
+                                                                                                                    "in":  "path",
+                                                                                                                    "required":  true,
+                                                                                                                    "schema":  {
+                                                                                                                                   "type":  "string",
+                                                                                                                                   "format":  "uuid"
+                                                                                                                               }
+                                                                                                                },
+                                                                                                                {
+                                                                                                                    "name":  "objectiveId",
+                                                                                                                    "in":  "path",
+                                                                                                                    "required":  true,
+                                                                                                                    "schema":  {
+                                                                                                                                   "type":  "string",
+                                                                                                                                   "format":  "uuid"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "responses":  {
+                                                                                                               "200":  {
+                                                                                                                           "description":  "OK",
+                                                                                                                           "content":  {
+                                                                                                                                           "*/*":  {
+                                                                                                                                                       "schema":  {
+                                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseVoid"
+                                                                                                                                                                  }
+                                                                                                                                                   }
+                                                                                                                                       }
+                                                                                                                       }
+                                                                                                           },
+                                                                                             "security":  [
+                                                                                                              {
+                                                                                                                  "bearerAuth":  [
+
+                                                                                                                                 ]
+                                                                                                              }
+                                                                                                          ]
+                                                                                         }
+                                                                          },
+                  "/api/v1/results/{resultId}/indicators/{indicatorId}":  {
+                                                                              "delete":  {
+                                                                                             "tags":  [
+                                                                                                          "Cadre logique - RÃ©sultats"
+                                                                                                      ],
+                                                                                             "summary":  "DÃ©lier un indicateur du rÃ©sultat",
+                                                                                             "operationId":  "unlinkIndicator",
+                                                                                             "parameters":  [
+                                                                                                                {
+                                                                                                                    "name":  "resultId",
+                                                                                                                    "in":  "path",
+                                                                                                                    "required":  true,
+                                                                                                                    "schema":  {
+                                                                                                                                   "type":  "string",
+                                                                                                                                   "format":  "uuid"
+                                                                                                                               }
+                                                                                                                },
+                                                                                                                {
+                                                                                                                    "name":  "indicatorId",
+                                                                                                                    "in":  "path",
+                                                                                                                    "required":  true,
+                                                                                                                    "schema":  {
+                                                                                                                                   "type":  "string",
+                                                                                                                                   "format":  "uuid"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "responses":  {
+                                                                                                               "200":  {
+                                                                                                                           "description":  "OK",
+                                                                                                                           "content":  {
+                                                                                                                                           "*/*":  {
+                                                                                                                                                       "schema":  {
+                                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseVoid"
+                                                                                                                                                                  }
+                                                                                                                                                   }
+                                                                                                                                       }
+                                                                                                                       }
+                                                                                                           },
+                                                                                             "security":  [
+                                                                                                              {
+                                                                                                                  "bearerAuth":  [
+
+                                                                                                                                 ]
+                                                                                                              }
+                                                                                                          ]
+                                                                                         }
+                                                                          },
+                  "/api/v1/results/{resultId}/assumptions/{assumptionId}":  {
+                                                                                "delete":  {
+                                                                                               "tags":  [
+                                                                                                            "Cadre logique - RÃ©sultats"
+                                                                                                        ],
+                                                                                               "summary":  "Supprimer une hypothÃ¨se",
+                                                                                               "operationId":  "deleteAssumption",
+                                                                                               "parameters":  [
+                                                                                                                  {
+                                                                                                                      "name":  "resultId",
+                                                                                                                      "in":  "path",
+                                                                                                                      "required":  true,
+                                                                                                                      "schema":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "format":  "uuid"
+                                                                                                                                 }
+                                                                                                                  },
+                                                                                                                  {
+                                                                                                                      "name":  "assumptionId",
+                                                                                                                      "in":  "path",
+                                                                                                                      "required":  true,
+                                                                                                                      "schema":  {
+                                                                                                                                     "type":  "string",
+                                                                                                                                     "format":  "uuid"
+                                                                                                                                 }
+                                                                                                                  }
+                                                                                                              ],
+                                                                                               "responses":  {
+                                                                                                                 "200":  {
+                                                                                                                             "description":  "OK",
+                                                                                                                             "content":  {
+                                                                                                                                             "*/*":  {
+                                                                                                                                                         "schema":  {
+                                                                                                                                                                        "$ref":  "#/components/schemas/ApiResponseVoid"
+                                                                                                                                                                    }
+                                                                                                                                                     }
+                                                                                                                                         }
+                                                                                                                         }
+                                                                                                             },
+                                                                                               "security":  [
+                                                                                                                {
+                                                                                                                    "bearerAuth":  [
+
+                                                                                                                                   ]
+                                                                                                                }
+                                                                                                            ]
+                                                                                           }
+                                                                            },
+                  "/api/v1/results/{resultId}/activities/{activityId}":  {
+                                                                             "delete":  {
+                                                                                            "tags":  [
+                                                                                                         "Cadre logique - RÃ©sultats"
+                                                                                                     ],
+                                                                                            "summary":  "DÃ©lier une activitÃ© du rÃ©sultat",
+                                                                                            "operationId":  "unlinkActivity",
+                                                                                            "parameters":  [
+                                                                                                               {
+                                                                                                                   "name":  "resultId",
+                                                                                                                   "in":  "path",
+                                                                                                                   "required":  true,
+                                                                                                                   "schema":  {
+                                                                                                                                  "type":  "string",
+                                                                                                                                  "format":  "uuid"
+                                                                                                                              }
+                                                                                                               },
+                                                                                                               {
+                                                                                                                   "name":  "activityId",
+                                                                                                                   "in":  "path",
+                                                                                                                   "required":  true,
+                                                                                                                   "schema":  {
+                                                                                                                                  "type":  "string",
+                                                                                                                                  "format":  "uuid"
+                                                                                                                              }
+                                                                                                               }
+                                                                                                           ],
+                                                                                            "responses":  {
+                                                                                                              "200":  {
+                                                                                                                          "description":  "OK",
+                                                                                                                          "content":  {
+                                                                                                                                          "*/*":  {
+                                                                                                                                                      "schema":  {
+                                                                                                                                                                     "$ref":  "#/components/schemas/ApiResponseVoid"
+                                                                                                                                                                 }
+                                                                                                                                                  }
+                                                                                                                                      }
+                                                                                                                      }
+                                                                                                          },
+                                                                                            "security":  [
+                                                                                                             {
+                                                                                                                 "bearerAuth":  [
+
+                                                                                                                                ]
+                                                                                                             }
+                                                                                                         ]
+                                                                                        }
+                                                                         },
                   "/api/v1/projects/{projectId}/team/{assignmentId}":  {
                                                                            "delete":  {
                                                                                           "tags":  [
@@ -21036,6 +21586,19 @@
                                                                                            }
                                                                               }
                                                            },
+                                       "LinkObjectivesRequest":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "objectiveIds":  {
+                                                                                                             "type":  "array",
+                                                                                                             "items":  {
+                                                                                                                           "type":  "string",
+                                                                                                                           "format":  "uuid"
+                                                                                                                       },
+                                                                                                             "uniqueItems":  true
+                                                                                                         }
+                                                                                    }
+                                                                 },
                                        "LinkIndicatorsRequest":  {
                                                                      "type":  "object",
                                                                      "properties":  {
@@ -21057,6 +21620,9 @@
                                                                                                               "maxLength":  5000,
                                                                                                               "minLength":  0
                                                                                                           },
+                                                                                          "assumptionType":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
                                                                                           "likelihood":  {
                                                                                                              "type":  "string",
                                                                                                              "maxLength":  20,
@@ -21102,6 +21668,9 @@
                                                                                  "description":  {
                                                                                                      "type":  "string"
                                                                                                  },
+                                                                                 "assumptionType":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
                                                                                  "likelihood":  {
                                                                                                     "type":  "string"
                                                                                                 },
@@ -22129,7 +22698,32 @@
                                                                                                             "type":  "string",
                                                                                                             "maxLength":  5000,
                                                                                                             "minLength":  0
-                                                                                                        }
+                                                                                                        },
+                                                                                        "problemStatement":  {
+                                                                                                                 "type":  "string",
+                                                                                                                 "maxLength":  10000,
+                                                                                                                 "minLength":  0
+                                                                                                             },
+                                                                                        "causes":  {
+                                                                                                       "type":  "string",
+                                                                                                       "maxLength":  10000,
+                                                                                                       "minLength":  0
+                                                                                                   },
+                                                                                        "expectedChanges":  {
+                                                                                                                "type":  "string",
+                                                                                                                "maxLength":  10000,
+                                                                                                                "minLength":  0
+                                                                                                            },
+                                                                                        "resultChain":  {
+                                                                                                            "type":  "string",
+                                                                                                            "maxLength":  10000,
+                                                                                                            "minLength":  0
+                                                                                                        },
+                                                                                        "externalConditions":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "maxLength":  10000,
+                                                                                                                   "minLength":  0
+                                                                                                               }
                                                                                     }
                                                                  },
                                        "ApiResponseLogframeView":  {
@@ -22167,10 +22761,41 @@
                                                                                "description":  {
                                                                                                    "type":  "string"
                                                                                                },
+                                                                               "problemStatement":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                               "causes":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                               "expectedChanges":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                               "resultChain":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                               "externalConditions":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
                                                                                "createdBy":  {
                                                                                                  "type":  "string",
                                                                                                  "format":  "uuid"
                                                                                              },
+                                                                               "submittedAt":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "date-time"
+                                                                                               },
+                                                                               "submittedBy":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "uuid"
+                                                                                               },
+                                                                               "validatedAt":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "date-time"
+                                                                                               },
+                                                                               "validatedBy":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "uuid"
+                                                                                               },
                                                                                "publishedAt":  {
                                                                                                    "type":  "string",
                                                                                                    "format":  "date-time"
@@ -22179,6 +22804,10 @@
                                                                                                    "type":  "string",
                                                                                                    "format":  "uuid"
                                                                                                },
+                                                                               "sourceLogframeId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
                                                                                "createdAt":  {
                                                                                                  "type":  "string",
                                                                                                  "format":  "date-time"
@@ -22202,6 +22831,14 @@
                                                                                         "type":  "string",
                                                                                         "format":  "uuid"
                                                                                     },
+                                                                             "logframeId":  {
+                                                                                                "type":  "string",
+                                                                                                "format":  "uuid"
+                                                                                            },
+                                                                             "projectId":  {
+                                                                                               "type":  "string",
+                                                                                               "format":  "uuid"
+                                                                                           },
                                                                              "parentResultId":  {
                                                                                                     "type":  "string",
                                                                                                     "format":  "uuid"
@@ -22222,6 +22859,27 @@
                                                                                                "type":  "integer",
                                                                                                "format":  "int32"
                                                                                            },
+                                                                             "managerId":  {
+                                                                                               "type":  "string",
+                                                                                               "format":  "uuid"
+                                                                                           },
+                                                                             "managerName":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                             "startDate":  {
+                                                                                               "type":  "string",
+                                                                                               "format":  "date"
+                                                                                           },
+                                                                             "endDate":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "date"
+                                                                                         },
+                                                                             "status":  {
+                                                                                            "type":  "string"
+                                                                                        },
+                                                                             "verificationSources":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
                                                                              "activityIds":  {
                                                                                                  "type":  "array",
                                                                                                  "items":  {
@@ -22245,7 +22903,21 @@
                                                                                                            "format":  "uuid"
                                                                                                        },
                                                                                              "uniqueItems":  true
-                                                                                         }
+                                                                                         },
+                                                                             "objectiveIds":  {
+                                                                                                  "type":  "array",
+                                                                                                  "items":  {
+                                                                                                                "type":  "string",
+                                                                                                                "format":  "uuid"
+                                                                                                            },
+                                                                                                  "uniqueItems":  true
+                                                                                              },
+                                                                             "assumptions":  {
+                                                                                                 "type":  "array",
+                                                                                                 "items":  {
+                                                                                                               "$ref":  "#/components/schemas/AssumptionView"
+                                                                                                           }
+                                                                                             }
                                                                          }
                                                       },
                                        "CreateComponentRequest":  {
@@ -22748,6 +23420,19 @@
                                                                                                        }
                                                                                         }
                                                                      },
+                                       "ReturnLogframeRequest":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "reason":  {
+                                                                                                       "type":  "string",
+                                                                                                       "maxLength":  5000,
+                                                                                                       "minLength":  0
+                                                                                                   }
+                                                                                    },
+                                                                     "required":  [
+                                                                                      "reason"
+                                                                                  ]
+                                                                 },
                                        "CreateResultRequest":  {
                                                                    "type":  "object",
                                                                    "properties":  {
@@ -22774,6 +23459,30 @@
                                                                                                              "type":  "string",
                                                                                                              "format":  "uuid"
                                                                                                          },
+                                                                                      "sortOrder":  {
+                                                                                                        "type":  "integer",
+                                                                                                        "format":  "int32"
+                                                                                                    },
+                                                                                      "managerId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
+                                                                                      "startDate":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "date"
+                                                                                                    },
+                                                                                      "endDate":  {
+                                                                                                      "type":  "string",
+                                                                                                      "format":  "date"
+                                                                                                  },
+                                                                                      "status":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                      "verificationSources":  {
+                                                                                                                  "type":  "string",
+                                                                                                                  "maxLength":  5000,
+                                                                                                                  "minLength":  0
+                                                                                                              },
                                                                                       "indicatorIds":  {
                                                                                                            "type":  "array",
                                                                                                            "items":  {
@@ -22789,7 +23498,23 @@
                                                                                                                         "format":  "uuid"
                                                                                                                     },
                                                                                                           "uniqueItems":  true
-                                                                                                      }
+                                                                                                      },
+                                                                                      "riskIds":  {
+                                                                                                      "type":  "array",
+                                                                                                      "items":  {
+                                                                                                                    "type":  "string",
+                                                                                                                    "format":  "uuid"
+                                                                                                                },
+                                                                                                      "uniqueItems":  true
+                                                                                                  },
+                                                                                      "objectiveIds":  {
+                                                                                                           "type":  "array",
+                                                                                                           "items":  {
+                                                                                                                         "type":  "string",
+                                                                                                                         "format":  "uuid"
+                                                                                                                     },
+                                                                                                           "uniqueItems":  true
+                                                                                                       }
                                                                                   },
                                                                    "required":  [
                                                                                     "level",
@@ -25749,7 +26474,27 @@
                                                                                       "sortOrder":  {
                                                                                                         "type":  "integer",
                                                                                                         "format":  "int32"
-                                                                                                    }
+                                                                                                    },
+                                                                                      "managerId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
+                                                                                      "startDate":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "date"
+                                                                                                    },
+                                                                                      "endDate":  {
+                                                                                                      "type":  "string",
+                                                                                                      "format":  "date"
+                                                                                                  },
+                                                                                      "status":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                      "verificationSources":  {
+                                                                                                                  "type":  "string",
+                                                                                                                  "maxLength":  5000,
+                                                                                                                  "minLength":  0
+                                                                                                              }
                                                                                   }
                                                                },
                                        "UpdateRecommendationRequest":  {
@@ -25890,7 +26635,32 @@
                                                                                                             "type":  "string",
                                                                                                             "maxLength":  5000,
                                                                                                             "minLength":  0
-                                                                                                        }
+                                                                                                        },
+                                                                                        "problemStatement":  {
+                                                                                                                 "type":  "string",
+                                                                                                                 "maxLength":  10000,
+                                                                                                                 "minLength":  0
+                                                                                                             },
+                                                                                        "causes":  {
+                                                                                                       "type":  "string",
+                                                                                                       "maxLength":  10000,
+                                                                                                       "minLength":  0
+                                                                                                   },
+                                                                                        "expectedChanges":  {
+                                                                                                                "type":  "string",
+                                                                                                                "maxLength":  10000,
+                                                                                                                "minLength":  0
+                                                                                                            },
+                                                                                        "resultChain":  {
+                                                                                                            "type":  "string",
+                                                                                                            "maxLength":  10000,
+                                                                                                            "minLength":  0
+                                                                                                        },
+                                                                                        "externalConditions":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "maxLength":  10000,
+                                                                                                                   "minLength":  0
+                                                                                                               }
                                                                                     }
                                                                  },
                                        "UpdateInterventionRequest":  {
@@ -26137,6 +26907,9 @@
                                                                                                               "maxLength":  5000,
                                                                                                               "minLength":  0
                                                                                                           },
+                                                                                          "assumptionType":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
                                                                                           "likelihood":  {
                                                                                                              "type":  "string",
                                                                                                              "maxLength":  20,
@@ -26555,6 +27328,17 @@
                                                                                         }
                                                                           }
                                                        },
+                                       "ApiResponseResultView":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "data":  {
+                                                                                                     "$ref":  "#/components/schemas/ResultView"
+                                                                                                 },
+                                                                                        "meta":  {
+                                                                                                     "$ref":  "#/components/schemas/Meta"
+                                                                                                 }
+                                                                                    }
+                                                                 },
                                        "ApiResponseListAssumptionView":  {
                                                                              "type":  "object",
                                                                              "properties":  {
@@ -26923,6 +27707,14 @@
                                                                                                      "type":  "string",
                                                                                                      "format":  "date-time"
                                                                                                  },
+                                                                                   "submittedAt":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "date-time"
+                                                                                                   },
+                                                                                   "validatedAt":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "date-time"
+                                                                                                   },
                                                                                    "publishedAt":  {
                                                                                                        "type":  "string",
                                                                                                        "format":  "date-time"
@@ -27275,6 +28067,162 @@
                                                                                                    }
                                                                                       }
                                                                    },
+                                       "ApiResponseTheoryOfChangeView":  {
+                                                                             "type":  "object",
+                                                                             "properties":  {
+                                                                                                "data":  {
+                                                                                                             "$ref":  "#/components/schemas/TheoryOfChangeView"
+                                                                                                         },
+                                                                                                "meta":  {
+                                                                                                             "$ref":  "#/components/schemas/Meta"
+                                                                                                         }
+                                                                                            }
+                                                                         },
+                                       "ChangeLink":  {
+                                                          "type":  "object",
+                                                          "properties":  {
+                                                                             "resultId":  {
+                                                                                              "type":  "string",
+                                                                                              "format":  "uuid"
+                                                                                          },
+                                                                             "level":  {
+                                                                                           "type":  "string"
+                                                                                       },
+                                                                             "code":  {
+                                                                                          "type":  "string"
+                                                                                      },
+                                                                             "title":  {
+                                                                                           "type":  "string"
+                                                                                       },
+                                                                             "parentResultId":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "uuid"
+                                                                                                }
+                                                                         }
+                                                      },
+                                       "InterventionLink":  {
+                                                                "type":  "object",
+                                                                "properties":  {
+                                                                                   "resultId":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "uuid"
+                                                                                                },
+                                                                                   "activityId":  {
+                                                                                                      "type":  "string",
+                                                                                                      "format":  "uuid"
+                                                                                                  }
+                                                                               }
+                                                            },
+                                       "TheoryOfChangeView":  {
+                                                                  "type":  "object",
+                                                                  "properties":  {
+                                                                                     "logframeId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
+                                                                                     "projectId":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   },
+                                                                                     "versionNumber":  {
+                                                                                                           "type":  "integer",
+                                                                                                           "format":  "int32"
+                                                                                                       },
+                                                                                     "status":  {
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                                     "problemStatement":  {
+                                                                                                              "type":  "string"
+                                                                                                          },
+                                                                                     "causes":  {
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                                     "expectedChanges":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                     "resultChain":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                     "externalConditions":  {
+                                                                                                                "type":  "string"
+                                                                                                            },
+                                                                                     "results":  {
+                                                                                                     "type":  "array",
+                                                                                                     "items":  {
+                                                                                                                   "$ref":  "#/components/schemas/ResultView"
+                                                                                                               }
+                                                                                                 },
+                                                                                     "assumptions":  {
+                                                                                                         "type":  "array",
+                                                                                                         "items":  {
+                                                                                                                       "$ref":  "#/components/schemas/AssumptionView"
+                                                                                                                   }
+                                                                                                     },
+                                                                                     "changes":  {
+                                                                                                     "type":  "array",
+                                                                                                     "items":  {
+                                                                                                                   "$ref":  "#/components/schemas/ChangeLink"
+                                                                                                               }
+                                                                                                 },
+                                                                                     "interventions":  {
+                                                                                                           "type":  "array",
+                                                                                                           "items":  {
+                                                                                                                         "$ref":  "#/components/schemas/InterventionLink"
+                                                                                                                     }
+                                                                                                       }
+                                                                                 }
+                                                              },
+                                       "ApiResponseListLogframeHistoryView":  {
+                                                                                  "type":  "object",
+                                                                                  "properties":  {
+                                                                                                     "data":  {
+                                                                                                                  "type":  "array",
+                                                                                                                  "items":  {
+                                                                                                                                "$ref":  "#/components/schemas/LogframeHistoryView"
+                                                                                                                            }
+                                                                                                              },
+                                                                                                     "meta":  {
+                                                                                                                  "$ref":  "#/components/schemas/Meta"
+                                                                                                              }
+                                                                                                 }
+                                                                              },
+                                       "LogframeHistoryView":  {
+                                                                   "type":  "object",
+                                                                   "properties":  {
+                                                                                      "id":  {
+                                                                                                 "type":  "string",
+                                                                                                 "format":  "uuid"
+                                                                                             },
+                                                                                      "logframeId":  {
+                                                                                                         "type":  "string",
+                                                                                                         "format":  "uuid"
+                                                                                                     },
+                                                                                      "resultId":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   },
+                                                                                      "action":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                      "statusFrom":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                      "statusTo":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                      "actorId":  {
+                                                                                                      "type":  "string",
+                                                                                                      "format":  "uuid"
+                                                                                                  },
+                                                                                      "comment":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                      "occurredAt":  {
+                                                                                                         "type":  "string",
+                                                                                                         "format":  "date-time"
+                                                                                                     }
+                                                                                  }
+                                                               },
                                        "ApiResponseObject":  {
                                                                  "type":  "object",
                                                                  "properties":  {
@@ -28390,20 +29338,6 @@
                                                                                                                  }
                                                                                                     }
                                                                                  },
-                                       "ApiResponseMapStringString":  {
-                                                                          "type":  "object",
-                                                                          "properties":  {
-                                                                                             "data":  {
-                                                                                                          "type":  "object",
-                                                                                                          "additionalProperties":  {
-                                                                                                                                       "type":  "string"
-                                                                                                                                   }
-                                                                                                      },
-                                                                                             "meta":  {
-                                                                                                          "$ref":  "#/components/schemas/Meta"
-                                                                                                      }
-                                                                                         }
-                                                                      },
                                        "ApiResponseMapStringBoolean":  {
                                                                            "type":  "object",
                                                                            "properties":  {

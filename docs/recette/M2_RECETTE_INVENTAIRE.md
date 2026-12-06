@@ -2,9 +2,10 @@
 # M2 — Recette et inventaire (Cadre logique et théorie du changement)
 
 ## 1. Statut
-- **Statut** : TESTÉ (tests intégration ciblés PASS sous Docker).
+- **Statut** : FINALISÉ (V54, 2026-12-06).
 - **Branche** : `m2-cadre-logique-theorie-du-changement`
-- **Date** : 2026-12-02
+- **Date** : 2026-12-06
+- **Preuve principale** : `LogframeIntegrationTest` **10/10 PASS** sous Docker/Testcontainers (2026-12-06).
 
 ## 2. Endpoints livrés
 | Méthode | Endpoint | Droit | Statut |
@@ -14,26 +15,51 @@
 | GET | /api/v1/logframes/{logframeId} | logframe:read | Livré |
 | PATCH | /api/v1/logframes/{logframeId} | logframe:update | Livré |
 | POST | /api/v1/logframes/{logframeId}/results | logframe:update | Livré |
+| GET | /api/v1/results/{resultId} | logframe:read | Livré |
 | PATCH | /api/v1/results/{resultId} | logframe:update | Livré |
 | DELETE | /api/v1/results/{resultId} | logframe:update | Livré |
 | POST | /api/v1/results/{resultId}/activities | logframe:update | Livré |
+| DELETE | /api/v1/results/{resultId}/activities/{activityId} | logframe:update | Livré |
+| POST | /api/v1/results/{resultId}/objectives | logframe:update | Livré |
+| DELETE | /api/v1/results/{resultId}/objectives/{objectiveId} | logframe:update | Livré |
 | POST | /api/v1/results/{resultId}/indicators | logframe:update | Livré |
+| DELETE | /api/v1/results/{resultId}/indicators/{indicatorId} | logframe:update | Livré |
+| POST | /api/v1/results/{resultId}/risks | logframe:update | Livré |
+| DELETE | /api/v1/results/{resultId}/risks/{riskId} | logframe:update | Livré |
 | POST | /api/v1/results/{resultId}/assumptions | logframe:update | Livré |
 | GET | /api/v1/results/{resultId}/assumptions | logframe:read | Livré |
+| DELETE | /api/v1/results/{resultId}/assumptions/{assumptionId} | logframe:update | Livré |
 | PATCH | /api/v1/assumptions/{id} | logframe:update | Livré |
-| POST | /api/v1/results/{resultId}/risks | logframe:update | Livré |
+| DELETE | /api/v1/assumptions/{id} | logframe:update | Livré |
 | GET | /api/v1/logframes/{logframeId}/diagram | logframe:read | Livré |
+| GET | /api/v1/logframes/{logframeId}/theory-of-change | logframe:read | Livré |
+| POST | /api/v1/logframes/{logframeId}/submit | logframe:submit | Livré |
 | POST | /api/v1/logframes/{logframeId}/validate | logframe:validate | Livré |
+| POST | /api/v1/logframes/{logframeId}/return | logframe:validate | Livré |
+| POST | /api/v1/logframes/{logframeId}/reject | logframe:validate | Livré |
 | POST | /api/v1/logframes/{logframeId}/publish | logframe:publish | Livré |
+| POST | /api/v1/logframes/{logframeId}/versions | logframe:create | Livré |
 | GET | /api/v1/logframes/{logframeId}/versions | logframe:read | Livré |
-| GET | /api/v1/logframes/{logframeId}/export | logframe:read | Livré (json; pdf/xlsx stub 400) |
+| GET | /api/v1/logframes/{logframeId}/history | logframe:read | Livré |
+| GET | /api/v1/logframes/{logframeId}/export | logframe:read | Livré (json ; pdf/xlsx stub 400) |
 
 ## 3. Vérifications
 - `mvnw -DskipTests compile` : BUILD SUCCESS.
-- `mvnw -Dtest=LogframeIntegrationTest test` : **6/6 PASS** (2026-12-05, audit M2) : lifecycle (création, résultats, hypothèses, liens activités, diagram, validate, publish, immutabilité publié, versions), stub export pdf 400 + validate sans résultat 400, 403 sans `logframe:read`, **403 create/validate/publish/export sans permission (même organisation, isolé du 404)**, **404 périmètre projet (admin d'une autre organisation sur les 5 opérations testées)**, couverture nominale 200 des endpoints précédemment non testés (GET list, GET détail, PATCH/DELETE résultat, liens indicateurs/risqs, GET/PATCH hypothèses, export `format=json`).
+- `mvnw -B verify` : **BUILD SUCCESS**, **319 tests verts**, 0 échec (2026-12-06, Docker Desktop actif).
+- `mvnw -Dtest=LogframeIntegrationTest test` : **10/10 PASS** (2026-12-06) :
+  - cycle complet : théorie du changement, chaîne IMPACT → EFFET → PRODUIT, responsable/période/statut, objectifs, hypothèses, soumission, séparation des tâches, validation, publication, immutabilité ;
+  - versionnement par copie depuis une version publiée, conservation des résultats/liens/hypothèses, consultation des versions ;
+  - historique append-only et endpoints théorie du changement / diagramme ;
+  - chaîne incomplète, impact multiple, doublon de code, produit rattaché à un impact, produit sans indicateur/sources, hypothèse manquante ;
+  - dates incohérentes, hypothèse en doublon, changement de niveau incompatible, auto-parenté, suppression d’un parent avec enfants ;
+  - références hors projet (activité, objectif, parent), responsable hors organisation ;
+  - associations/désassociations activités, indicateurs, risques, objectifs, hypothèses ;
+  - retour/rejet motivés et traçabilité ;
+  - export PDF stub 400 et export JSON 200 ;
+  - RBAC : 403 sans permission, 401 sans jeton, 404 hors périmètre projet.
+- Migration V54 appliquée par Flyway sur PostgreSQL (schéma validé par Hibernate `ddl-auto=validate`).
 
 ## 4. Résidus
-- Export PDF/XLSX réel (M2-V04) non implémenté.
-- ~~Tests négatifs/périmètre à compléter~~ — **levé le 2026-12-05** (audit M2).
-- OpenAPI N-09 détaillé.
-- Liens indicateurs/risques sans FK dure tant que M3/M9 absents (M2-V02/V03).
+- Export PDF/XLSX réel (M2-V04) non implémenté ; `format=json` opérationnel.
+- Liens indicateurs/risques sans FK dure tant que M3/M9 n’exigent pas le contraire (M2-V02/V03) ; les identifiants sont conservés et restitués.
+- `mvnw verify` complet exige Docker Desktop pour les tests Testcontainers ; il a été exécuté avec Docker actif le 2026-12-06 (319 tests verts).
