@@ -160,7 +160,7 @@ Les tests d’intégration utilisent **Testcontainers** : Docker doit être dém
 │   └── transversal/         # M11 Paramètres, rapports, imports/exports, notifications
 ├── src/main/resources/
 │   ├── application*.yml
-│   └── db/migration/        # Migrations Flyway V1..V52
+│   └── db/migration/        # Migrations Flyway V1..V61
 ├── src/test/java/           # Tests unitaires/intégration
 ├── SUIVI_AVANCEMENT.md      # Suivi des modules/lots
 └── pom.xml
@@ -179,7 +179,7 @@ Le suivi détaillé est dans [`SUIVI_AVANCEMENT.md`](./SUIVI_AVANCEMENT.md).
 | M4 — Formulaires, collecte, workflow, sync offline | TESTÉ (MVP) |
 | M5 — Suivi d'exécution et actions correctives | TESTÉ |
 | M6 — Tableaux de bord et analyses | TERMINÉ |
-| M7 — Évaluations et recommandations | TESTÉ |
+| M7 — Évaluations et recommandations | TERMINÉ |
 | M8 — Bénéficiaires, ménages, interventions | TESTÉ |
 | M9 — Risques et mesures d'atténuation | TESTÉ |
 | M10 — Gestion documentaire | TESTÉ |

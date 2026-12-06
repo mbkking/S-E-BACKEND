@@ -2,9 +2,9 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Module 6 Tableaux de bord et analyses **finalisé (V58+V59, 2026-12-06)** ; Module 5 finalisé (V57) ; Module 4 finalisé (V56) ; Module 3 finalisé (V55) ; Module 2 finalisé (V54) ; Module 1 finalisé (V53) ; Module 0 finalisé (V52) ; suite = audits M7-M11 sur demande.
+**Lot courant :** Module 7 Évaluations et recommandations **finalisé (V60+V61, 2026-12-06)** ; Module 6 Tableaux de bord et analyses finalisé (V58+V59) ; Module 5 finalisé (V57) ; Module 4 finalisé (V56) ; Module 3 finalisé (V55) ; Module 2 finalisé (V54) ; Module 1 finalisé (V53) ; Module 0 finalisé (V52) ; suite = audits M8-M11 sur demande.
 **Dernière mise à jour :** 2026-12-06
-**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; Module 0 finalisé (V52) ; **M1 finalisé en V53** ; **M2 finalisé en V54 (théorie du changement, résultats enrichis, workflow soumission/validation/publication, historique, versionnement par copie)** ; **M3 finalisé en V55 (métadonnées enrichies, cibles désagrégées, workflow complet, calculs directionnels, statistiques/agrégats, liens résultats, historique)** ; **M4 finalisé en V56 (collecte terrain, validation serveur des réponses, appareils de synchronisation, pièces jointes réelles M10, import CSV/Excel réel)** ; **M5 finalisé en V57 (suivi d'exécution, workflow d'avancement, variance, actions correctives traçables, missions terrain)** ; audits M1, M2, M3 et M4 clos ; **340 tests verts** (verify 2026-12-06).
+**Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; Module 0 finalisé (V52) ; **M1 finalisé en V53** ; **M2 finalisé en V54 (théorie du changement, résultats enrichis, workflow soumission/validation/publication, historique, versionnement par copie)** ; **M3 finalisé en V55 (métadonnées enrichies, cibles désagrégées, workflow complet, calculs directionnels, statistiques/agrégats, liens résultats, historique)** ; **M4 finalisé en V56 (collecte terrain, validation serveur des réponses, appareils de synchronisation, pièces jointes réelles M10, import CSV/Excel réel)** ; **M5 finalisé en V57 (suivi d'exécution, workflow d'avancement, variance, actions correctives traçables, missions terrain)** ; M6 finalisé en V58+V59 (tableaux de bord, analyses, profils, filtres, séries, exports) ; **M7 finalisé en V60+V61 (workflow d'évaluation, équipe, critères/questions/méthodes/constats/preuves, suivi réel des recommandations, historique, versions de rapport, exports JSON/CSV/PDF/DOCX)** ; audits M1, M2, M3 et M4 clos ; **352 tests verts** (verify 2026-12-06).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
 
 > Règle de tenue de ce fichier : il est mis à jour **à chaque lot ou changement**, dans le même commit que le code concerné. Un lot n'est marqué `TERMINÉ` que si le code compile, les tests passent et la documentation/OpenAPI est à jour. Un lot sans test n'est jamais marqué terminé.
@@ -72,10 +72,11 @@
 | M6-E2 | API M6 dashboards/exports | `TERMINÉ` | Endpoints overview/portfolio/project/indicators/activities/beneficiaries/risks/evaluations/geography/zones/periods/series/breakdown/filters/me/budget/trends/export. Agrégats réels M1/M3/M5/M7/M8/M9, budgets prévu/engagé/dépensé, périmètre et profils, `NOT_AVAILABLE` ciblé. |
 | M6-E3 | Recette M6 | `TERMINÉ` | `DashboardIntegrationTest` 9/9 PASS (données contrôlées, séries, zones, profils, RBAC, périmètres, exports) ; `RbacSeedInvariantsTest` 4/4 PASS. |
 | M6-FINAL | Finalisation M6 (V58+V59) : tableaux de bord, analyses, profils, filtres, séries, exports | `TERMINÉ` | V58/V59 additives ; `DashboardIntegrationTest` 9/9 ; `mvnw verify` vert ; OpenAPI régénéré ; cadrage/ADR-0020/recette/SUIVI alignés. |
-| M7-E0 | Cadrage M7 évaluations et recommandations | `TESTÉ` | Branche `m7-evaluations-recommandations` ; cadrage + ADR-0021 (M7-V01..V05 validés). |
-| M7-E1 | Migrations/entités/repos/permissions M7 | `TESTÉ` | V28/V29, entités/repos M7 ; compile OK. |
-| M7-E2 | API M7 évaluations/recommandations | `TESTÉ` | Endpoints Catalogue §8 MVP (évaluations, critères, questions, méthodes, constats, preuves, recommandations, workflow submit/approve/publish, export JSON/CSV) ; compile OK. |
-| M7-E3 | Tests/recette M7 | `TESTÉ` | `EvaluationIntegrationTest` 1/1 PASS (Docker/Testcontainers) ; recette `docs/recette/M7_RECETTE_INVENTAIRE.md`. |
+| M7-E0 | Cadrage M7 évaluations et recommandations | `TERMINÉ` | Cadrage + ADR-0021 (M7-V01..V07) alignés sur le module livré : workflow d'évaluation, équipe, suivi des recommandations, rapport versionné, exports réels. |
+| M7-E1 | Migrations/entités/repos/permissions M7 | `TERMINÉ` | V28/V29 (socle) + V60 additive (évaluation, `evaluation_evaluators`, `evaluation_history`, `evaluation_report_versions`, critères/questions/méthodes/constats/preuves/recommandations, index et contraintes) + V61 (permissions complémentaires et mappings opérationnels). |
+| M7-E2 | API M7 évaluations/recommandations | `TERMINÉ` | Workflow `PLANNED -> DRAFT -> SUBMITTED -> APPROVED -> PUBLISHED` (+ `start`/`reject`), équipe d'évaluateurs, CRUD critères/questions/méthodes/constats/preuves, recommandations `OPEN -> IN_PROGRESS -> IMPLEMENTED -> VERIFIED -> CLOSED` (+ `CANCELLED`), rapport, historique, versions, périmètres et exports. |
+| M7-E3 | Tests/recette M7 | `TERMINÉ` | `EvaluationIntegrationTest` **8/8 PASS** (workflow, validations, évaluateurs, suivi recommandations, transitions, questions/types, RBAC/périmètre, constat croisé) ; recette `docs/recette/M7_RECETTE_INVENTAIRE.md`. |
+| M7-FINAL | Finalisation M7 (V60+V61) : planification, réalisation, validation, publication, suivi des recommandations, exports PDF/Word | `TERMINÉ` | V60/V61 additives ; `EvaluationIntegrationTest` 8/8 ; `mvnw verify` **352 tests verts** ; OpenAPI régénéré (**314 paths, 467 schémas**) ; cadrage/ADR-0021/recette/SUIVI alignés. |
 | M8-E0 | Cadrage M8 bénéficiaires, ménages et interventions | `TESTÉ` | Cadrage + ADR-0022 (M8-V01..V06 validés). |
 | M8-E1 | Migrations/entités/repos/permissions M8 | `TESTÉ` | V30/V31, entités/repos bénéficiaires/ménages/interventions/doublons ; compile OK. |
 | M8-E2 | API M8 bénéficiaires/ménages/interventions | `TESTÉ` | Endpoints Catalogue §9 MVP (bénéficiaires, ménages, membres, inscriptions projet, interventions, doublons, stats uniques) ; compile OK. |
@@ -825,6 +826,56 @@ Finalisation de M6 pour produire des statistiques réelles à partir de M1/M3/M5
 - Financement obtenu non modélisé (`NOT_AVAILABLE`).
 - Export PDF/XLSX hors scope MVP (CSV/JSON).
 - Pas de snapshot persistant ni cache ; index V58 en place.
+
+---
+
+### 3.14quinquies M7-FINAL — Finalisation du module M7 Évaluations et recommandations (2026-12-06)
+
+Finalisation de M7 pour couvrir tout le cycle : planification, réalisation, validation, publication, suivi réel des recommandations jusqu'à leur mise en œuvre et leur clôture. Migrations **V60/V61** strictement additives (V28/V29 inchangées).
+
+#### Livré
+
+| Domaine | Contenu |
+|---|---|
+| Évaluation | Projet, type (`INITIALE/MI_PARCOURS/FINALE/IMPACT`), objectif, périmètre, méthodologie, période planifiée et réelle, évaluateur principal, statut, version, auteur de soumission/approbation, horodatages. |
+| Workflow | `PLANNED -> DRAFT -> SUBMITTED -> APPROVED -> PUBLISHED` ; `start` depuis `PLANNED` ; soumission contrôlée (période, critère, méthode, questions obligatoires) ; `reject` motivé `SUBMITTED -> DRAFT` ; plan non modifiable après approbation ; publication terminale. |
+| Équipe | Table `evaluation_evaluators` (`LEAD/MEMBER/EXPERT/OBSERVER`) ; affectation/modification/retrait ; `lead_evaluator_id` synchronisé avec le rôle `LEAD`. |
+| Critères | OCDE-CAD contrôlés, analyse, note (`TRES_FAIBLE..TRES_BON`), valeur 0-5, pondération positive, source de vérification, justification ; score pondéré recalculé. |
+| Questions | Types `TEXT/YES_NO/SCALE/NUMBER/DATE/SELECT/MULTI_SELECT`, options, obligatoire, pondération ; réponse typée et justifiée ; réponses bloquées hors `PLANNED/DRAFT`. |
+| Méthodes / constats / preuves | Méthodes avec échantillonnage, description et source ; constats avec critère, description, analyse, source, importance (`LOW..CRITICAL`), lien question et recommandation ; preuves par document M10 (UUID souple) ou référence externe. |
+| Recommandations | Description, action proposée, priorité (`LOW..CRITICAL`), responsable, échéance, statut, avancement, preuves de mise en œuvre, vérification, clôture, annulation motivée ; lien au constat de la même évaluation. |
+| Suivi | `OPEN -> IN_PROGRESS -> IMPLEMENTED -> VERIFIED -> CLOSED` (+ `CANCELLED`) ; `implement` force 100 %, `close` exige `VERIFIED`, états terminaux bloqués ; `recommendation_updates` append-only ; vue transversale filtrée (projet, statut, responsable, retard) et résumé agrégé. |
+| Traçabilité / rapport | `evaluation_history` (workflow), rapport complet (score pondéré, critères, questions, méthodes, constats, preuves, équipe, recommandations, historique) et `evaluation_report_versions` (instantané JSONB + version/date/auteur/document). |
+| Exports | `GET /evaluations/{id}/export?format=json\|csv\|pdf\|docx` ; JSON/CSV complets ; PDF 1.4 réel sans dépendance externe (Helvetica, pagination, Windows-1252) ; Word réel via Apache POI (`poi-ooxml` 5.3.0) ; `word`/`doc` normalisés en `docx`. |
+| Permissions / périmètre | V61 complète les permissions M7 (affectation, démarrage, rejet, historique, rapport, questions/méthodes/constats/preuves, réponse, implémentation, clôture, annulation) et les mappe à `DIR/COORD/CP/SE/SUP` ; ADMIN reste technique. Accès filtré par périmètre projet (`404` hors périmètre). |
+
+#### Corrections M7-FINAL
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M7-F1 | Workflow d'évaluation incomplet (pas de démarrage, rejet, historique, rapport versionné). | Transitions complètes, motifs contrôlés, `evaluation_history` et `evaluation_report_versions`. |
+| M7-F2 | Pas d'équipe d'évaluateurs ni de synchronisation du lead. | `evaluation_evaluators` + rôles + synchronisation `lead_evaluator_id`. |
+| M7-F3 | Critères/questions/méthodes/constats/preuves non enrichis et non modifiables. | Champs complémentaires, types de réponse validés, CRUD complet sous permissions dédiées. |
+| M7-F4 | Recommandations sans suivi réel jusqu'à la mise en œuvre. | Workflow `OPEN..CLOSED` (+ `CANCELLED`), avancement, preuves, vérification, clôture et historique. |
+| M7-F5 | Exports limités à JSON/CSV et PDF/Word différés. | Exports PDF et DOCX réellement générés, sans nouvelle dépendance. |
+| M7-F6 | Test M7 mono-scénario, sans RBAC ni périmètre. | `EvaluationIntegrationTest` réécrit : 8 scénarios contrôlés, restrictions inter-utilisateurs. |
+
+#### Vérifications
+
+- `mvnw.cmd -B -DskipTests compile` : BUILD SUCCESS.
+- `EvaluationIntegrationTest` : **8/8 PASS** (workflow, validations, évaluateurs, suivi recommandations, transitions, questions/types, RBAC/périmètre, constat croisé).
+- `RbacSeedInvariantsTest` : **4/4 PASS** (V61 conforme, ADMIN technique préservé).
+- `mvnw.cmd -B verify` : **BUILD SUCCESS**, **352 tests**, 0 échec, 0 erreur.
+- Flyway : V59 → **V60** → **V61** (61 migrations).
+- OpenAPI régénéré depuis `/v3/api-docs` : **314 paths, 467 schémas**.
+- Exports vérifiés : JSON (`application/json`), CSV (`text/csv`, sections du rapport), PDF (`%PDF-1.4`), DOCX (`PK`).
+
+#### Écarts restants
+
+- Gabarits PDF/Word avancés, signature électronique et moteur de scoring complexe hors scope.
+- Lien preuve-document non validé contre M10 (UUID souple par conception).
+- Pas de re-publication/versionnement au-delà de la première publication (workflow terminal).
+- Notifications de workflow non émises (hors périmètre backend M7).
 
 ---
 
