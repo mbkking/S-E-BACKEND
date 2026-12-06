@@ -37,6 +37,7 @@ import com.ong.se.risk.api.dto.MitigationProgressRequest;
 import com.ong.se.risk.api.dto.MitigationRequest;
 import com.ong.se.risk.api.dto.MitigationView;
 import com.ong.se.risk.api.dto.ReopenRiskRequest;
+import com.ong.se.risk.api.dto.RiskHistoryView;
 import com.ong.se.risk.api.dto.RiskView;
 import com.ong.se.risk.api.dto.UpdateRiskRequest;
 import com.ong.se.risk.application.RiskService;
@@ -90,6 +91,11 @@ public class RiskController {
         return ResponseEntity.ok(responseFactory.ok(service.update(principal, riskId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
 
+    @GetMapping("/risks/{riskId}/history")
+    @PreAuthorize("hasAuthority('risk:history:read')")
+    @Operation(summary = "Historique risque")
+    public ResponseEntity<ApiResponse<List<RiskHistoryView>>> history(@PathVariable UUID riskId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.listHistory(principal, riskId))); }
+
     @PostMapping("/risks/{riskId}/assessments")
     @PreAuthorize("hasAuthority('risk:assess')")
     @Operation(summary = "Ajouter evaluation risque")
@@ -102,6 +108,19 @@ public class RiskController {
     @PreAuthorize("hasAuthority('risk:read')")
     @Operation(summary = "Lister evaluations risque")
     public ResponseEntity<ApiResponse<List<AssessmentView>>> listAssessments(@PathVariable UUID riskId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.listAssessments(principal, riskId))); }
+
+    @PostMapping("/risks/{riskId}/residual")
+    @PreAuthorize("hasAuthority('risk:assess_residual')")
+    @Operation(summary = "Evaluer le risque residuel")
+    public ResponseEntity<ApiResponse<AssessmentView>> addResidual(@PathVariable UUID riskId, @Valid @RequestBody AssessmentRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        AssessmentView created = service.addResidual(principal, riskId, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
+        return ResponseEntity.created(URI.create("/api/v1/risks/" + riskId + "/assessments/" + created.id())).body(responseFactory.ok(created));
+    }
+
+    @GetMapping("/risks/{riskId}/residual")
+    @PreAuthorize("hasAuthority('risk:read')")
+    @Operation(summary = "Obtenir le risque residuel")
+    public ResponseEntity<ApiResponse<AssessmentView>> getResidual(@PathVariable UUID riskId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.getResidual(principal, riskId))); }
 
     @PostMapping("/risks/{riskId}/mitigations")
     @PreAuthorize("hasAuthority('risk:mitigate')")
@@ -130,6 +149,13 @@ public class RiskController {
         return ResponseEntity.ok(responseFactory.ok(service.progressMitigation(principal, mitigationId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
 
+    @PostMapping("/mitigations/{mitigationId}/verify")
+    @PreAuthorize("hasAuthority('risk:verify_mitigation')")
+    @Operation(summary = "Verifier mitigation")
+    public ResponseEntity<ApiResponse<MitigationView>> verifyMitigation(@PathVariable UUID mitigationId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.verifyMitigation(principal, mitigationId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
     @PostMapping("/risks/{riskId}/link-corrective-action")
     @PreAuthorize("hasAuthority('risk:update')")
     @Operation(summary = "Lier action corrective")
@@ -154,7 +180,5 @@ public class RiskController {
     @GetMapping("/risks/heatmap")
     @PreAuthorize("hasAuthority('risk:heatmap')")
     @Operation(summary = "Heatmap risques")
-    public ResponseEntity<ApiResponse<HeatmapView>> heatmap(@RequestParam(required=false) UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) {
-        return ResponseEntity.ok(responseFactory.ok(service.heatmap(principal, projectId)));
-    }
+    public ResponseEntity<ApiResponse<HeatmapView>> heatmap(@RequestParam(required=false) UUID projectId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.heatmap(principal, projectId))); }
 }

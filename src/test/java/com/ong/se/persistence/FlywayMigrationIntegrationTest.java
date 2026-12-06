@@ -21,11 +21,11 @@ class FlywayMigrationIntegrationTest extends PostgresIntegrationTest {
 	private JdbcTemplate jdbcTemplate;
 
 	@Test
-	void appliesAllMigrationsUpToV63() {
+	void appliesAllMigrationsUpToV65() {
 		MigrationInfo current = flyway.info().current();
 		assertNotNull(current);
-		assertEquals("63", current.getVersion().getVersion());
-		assertEquals(63, flyway.info().applied().length);
+		assertEquals("65", current.getVersion().getVersion());
+		assertEquals(65, flyway.info().applied().length);
 	}
 
 	@Test
@@ -72,6 +72,22 @@ class FlywayMigrationIntegrationTest extends PostgresIntegrationTest {
 				  AND t.tgname IN (
 				    'trg_beneficiary_history_no_update',
 				    'trg_beneficiary_history_no_delete'
+				  )
+				""", Integer.class);
+		assertEquals(2, count);
+	}
+
+	@Test
+	void installsRiskHistoryImmutabilityTriggers() {
+		Integer count = jdbcTemplate.queryForObject("""
+				SELECT count(*)
+				FROM pg_trigger t
+				JOIN pg_class c ON c.oid = t.tgrelid
+				WHERE c.relname = 'risk_history'
+				  AND NOT t.tgisinternal
+				  AND t.tgname IN (
+				    'trg_risk_history_no_update',
+				    'trg_risk_history_no_delete'
 				  )
 				""", Integer.class);
 		assertEquals(2, count);
