@@ -87,6 +87,9 @@ import com.ong.se.project.infrastructure.ProjectRefRepository;
 import com.ong.se.project.infrastructure.ProjectSubcomponentRepository;
 import com.ong.se.project.infrastructure.ProjectTeamAssignmentRepository;
 import com.ong.se.project.infrastructure.ProjectZoneRepository;
+import com.ong.se.execution.domain.ActivityProgress;
+import com.ong.se.execution.domain.ProgressStatus;
+import com.ong.se.execution.infrastructure.ActivityProgressRepository;
 import com.ong.se.project.domain.ActivityMilestone;
 import com.ong.se.project.infrastructure.ActivityMilestoneRepository;
 import com.ong.se.project.api.dto.ActivityLifecycleRequest;
@@ -133,6 +136,7 @@ public class ProjectService {
 	private final ProjectCalendarItemRepository calendarItemRepository;
 	private final ProjectHistoryRepository historyRepository;
 	private final ActivityMilestoneRepository milestoneRepository;
+	private final ActivityProgressRepository activityProgressRepository;
 	private final RegionRepository regionRepository;
 	private final DepartmentRepository departmentRepository;
 	private final CommuneRepository communeRepository;
@@ -148,6 +152,7 @@ public class ProjectService {
 			ProjectActivityRepository activityRepository, ProjectActivityAssignmentRepository activityAssignmentRepository,
 			ProjectCalendarItemRepository calendarItemRepository, ProjectHistoryRepository historyRepository,
 			ActivityMilestoneRepository milestoneRepository,
+			ActivityProgressRepository activityProgressRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
 			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard, AuditService auditService) {
 		this.projectRepository = projectRepository;
@@ -165,6 +170,7 @@ public class ProjectService {
 		this.calendarItemRepository = calendarItemRepository;
 		this.historyRepository = historyRepository;
 		this.milestoneRepository = milestoneRepository;
+		this.activityProgressRepository = activityProgressRepository;
 		this.regionRepository = regionRepository;
 		this.departmentRepository = departmentRepository;
 		this.communeRepository = communeRepository;
@@ -960,6 +966,8 @@ public class ProjectService {
 		a.setQuantity(request.quantity()); a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
 		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
+		applyActivityTrackingFields(a, project, request.zoneId(), request.actualStartDate(), request.actualEndDate(),
+				request.evidenceDocumentIds(), request.blocked(), request.blockedReason());
 		activityRepository.save(a);
 		audit(actor.userId(), "PROJECT_ACTIVITY_CREATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toActivityView(a);
@@ -988,6 +996,8 @@ public class ProjectService {
 		if (request.unit() != null) a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
 		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
+		applyActivityTrackingFields(a, project, request.zoneId(), request.actualStartDate(), request.actualEndDate(),
+				request.evidenceDocumentIds(), request.blocked(), request.blockedReason());
 		activityRepository.save(a);
 		audit(actor.userId(), "PROJECT_ACTIVITY_UPDATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toActivityView(a);
@@ -1114,9 +1124,11 @@ public class ProjectService {
 		ProjectActivity a = activityRepository.findById(activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		ProjectRef project = requireProject(actor, a.getProject().getId());
 		requireNotClosed(project);
+		requireCompletionConditions(a);
 		a.setStatus("ACHEVEE");
 		a.setCompletedAt(Instant.now());
 		a.setCancelledReason(null);
+		if (a.getActualEndDate() == null) a.setActualEndDate(java.time.LocalDate.now());
 		activityRepository.save(a);
 		audit(actor.userId(), "PROJECT_ACTIVITY_COMPLETED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toActivityView(a);
@@ -1236,7 +1248,49 @@ public class ProjectService {
 		}
 		return out;
 	}
-	private ActivityView toActivityView(ProjectActivity a) { return new ActivityView(a.getId(), a.getProject().getId(), a.getSubcomponent().getId(), a.getCode(), a.getName(), a.getDescription(), a.getStatus(), a.getStartDate(), a.getEndDate(), a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId(), a.getWeight(), a.getCompletedAt(), a.getCancelledReason()); }
+	private void applyActivityTrackingFields(ProjectActivity a, ProjectRef project, UUID zoneId, LocalDate actualStartDate,
+			LocalDate actualEndDate, List<UUID> evidenceDocumentIds, Boolean blocked, String blockedReason) {
+		if (zoneId != null) {
+			ProjectZone zone = zoneRepository.findById(zoneId).orElseThrow(() -> new ValidationException("zoneId", "zone introuvable"));
+			if (!zone.getProject().getId().equals(project.getId())) throw new ValidationException("zoneId", "zone hors projet");
+			a.setZone(zone);
+		}
+		if (actualStartDate != null) a.setActualStartDate(actualStartDate);
+		if (actualEndDate != null) a.setActualEndDate(actualEndDate);
+		if (a.getActualStartDate() != null && a.getActualEndDate() != null && a.getActualEndDate().isBefore(a.getActualStartDate()))
+			throw new ValidationException("actualEndDate", "doit être >= date de début réelle");
+		if (evidenceDocumentIds != null) a.setEvidenceDocumentIds(toJsonIds(evidenceDocumentIds));
+		if (blocked != null) a.setBlocked(blocked);
+		if (blockedReason != null) a.setBlockedReason(trimToNull(blockedReason));
+		if (a.isBlocked() && (a.getBlockedReason() == null || a.getBlockedReason().isBlank()))
+			throw new ValidationException("blockedReason", "requis lorsque l'activité est bloquée");
+	}
+
+	/**
+	 * Conditions metier de cloture d'une activite : tous les jalons actifs doivent
+	 * etre termines et, si une quantite planifiee est renseignee, la quantite
+	 * validee doit l'atteindre. Evite qu'une activite soit declaree achevee sans
+	 * realisation physique coherente (M5).
+	 */
+	private void requireCompletionConditions(ProjectActivity a) {
+		List<ActivityMilestone> milestones = milestoneRepository
+				.findByActivityIdAndActiveTrueOrderByPlannedDateAscCreatedAtAsc(a.getId());
+		boolean pendingMilestone = milestones.stream().anyMatch(m -> m.getCompletedAt() == null);
+		if (pendingMilestone) throw new ConflictException("Tous les jalons de l'activité doivent être terminés.");
+		if (a.getQuantity() != null && a.getQuantity().compareTo(java.math.BigDecimal.ZERO) > 0) {
+			java.math.BigDecimal validated = activityProgressRepository
+					.findByActivityIdOrderByReportedAtDescCreatedAtDesc(a.getId()).stream()
+					.filter(p -> p.getStatus() == ProgressStatus.VALIDATED && p.getQuantityCompleted() != null)
+					.map(ActivityProgress::getQuantityCompleted)
+					.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+			if (validated.compareTo(a.getQuantity()) < 0) {
+				throw new ConflictException("Quantité validée insuffisante (" + validated.stripTrailingZeros().toPlainString()
+						+ " / " + a.getQuantity().stripTrailingZeros().toPlainString() + ").");
+			}
+		}
+	}
+
+	private ActivityView toActivityView(ProjectActivity a) { return new ActivityView(a.getId(), a.getProject().getId(), a.getSubcomponent().getId(), a.getCode(), a.getName(), a.getDescription(), a.getStatus(), a.getStartDate(), a.getEndDate(), a.getActualStartDate(), a.getActualEndDate(), a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId(), a.getZone() == null ? null : a.getZone().getId(), a.getWeight(), a.getCompletedAt(), a.getCancelledReason(), parseJsonIds(a.getEvidenceDocumentIds()), a.isBlocked(), a.getBlockedReason()); }
 	private ActivityAssignmentView toActivityAssignmentView(ProjectActivityAssignment a) {
 		User user = a.getUser();
 		return new ActivityAssignmentView(a.getId(), a.getActivity().getId(), user.getId(), user.getEmail(),

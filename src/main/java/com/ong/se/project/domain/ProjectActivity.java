@@ -3,6 +3,8 @@ package com.ong.se.project.domain;
 import java.math.BigDecimal; import java.time.Instant; import java.time.LocalDate; import java.util.UUID;
 import com.ong.se.identity.domain.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 @Entity @Table(name = "project_activities")
 public class ProjectActivity {
  @Id private UUID id;
@@ -20,6 +22,12 @@ public class ProjectActivity {
  @Column(precision = 10, scale = 2) private BigDecimal weight;
  @Column(name = "completed_at") private Instant completedAt;
  @Column(name = "cancelled_reason", columnDefinition = "TEXT") private String cancelledReason;
+ @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "zone_id") private ProjectZone zone;
+ @Column(name = "actual_start_date") private LocalDate actualStartDate;
+ @Column(name = "actual_end_date") private LocalDate actualEndDate;
+ @JdbcTypeCode(SqlTypes.JSON) @Column(name = "evidence_document_ids", columnDefinition = "jsonb") private String evidenceDocumentIds;
+ @Column(nullable = false) private boolean blocked = false;
+ @Column(name = "blocked_reason", columnDefinition = "TEXT") private String blockedReason;
  @Column(name = "created_at", nullable = false) private Instant createdAt;
  @Column(name = "updated_at", nullable = false) private Instant updatedAt;
  @Version @Column(nullable = false) private long version;
@@ -40,5 +48,11 @@ public class ProjectActivity {
  public BigDecimal getWeight() { return weight; } public void setWeight(BigDecimal weight) { this.weight = weight; }
  public Instant getCompletedAt() { return completedAt; } public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
  public String getCancelledReason() { return cancelledReason; } public void setCancelledReason(String cancelledReason) { this.cancelledReason = cancelledReason; }
+ public ProjectZone getZone() { return zone; } public void setZone(ProjectZone zone) { this.zone = zone; }
+ public LocalDate getActualStartDate() { return actualStartDate; } public void setActualStartDate(LocalDate actualStartDate) { this.actualStartDate = actualStartDate; }
+ public LocalDate getActualEndDate() { return actualEndDate; } public void setActualEndDate(LocalDate actualEndDate) { this.actualEndDate = actualEndDate; }
+ public String getEvidenceDocumentIds() { return evidenceDocumentIds; } public void setEvidenceDocumentIds(String evidenceDocumentIds) { this.evidenceDocumentIds = evidenceDocumentIds; }
+ public boolean isBlocked() { return blocked; } public void setBlocked(boolean blocked) { this.blocked = blocked; }
+ public String getBlockedReason() { return blockedReason; } public void setBlockedReason(String blockedReason) { this.blockedReason = blockedReason; }
  public Instant getCreatedAt() { return createdAt; } public Instant getUpdatedAt() { return updatedAt; } public long getVersion() { return version; }
 }

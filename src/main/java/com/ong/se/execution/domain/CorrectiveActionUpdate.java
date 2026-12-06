@@ -16,6 +16,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "corrective_action_updates")
@@ -32,6 +34,11 @@ public class CorrectiveActionUpdate {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private CorrectiveActionStatus status;
+    @Column(name = "update_type", length = 30)
+    private String updateType;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "evidence_document_ids", columnDefinition = "jsonb")
+    private String evidenceDocumentIds;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private User createdBy;
@@ -50,6 +57,10 @@ public class CorrectiveActionUpdate {
     public void setProgressPercent(Integer progressPercent) { this.progressPercent = progressPercent; }
     public CorrectiveActionStatus getStatus() { return status; }
     public void setStatus(CorrectiveActionStatus status) { this.status = status; }
+    public String getUpdateType() { return updateType; }
+    public void setUpdateType(String updateType) { this.updateType = updateType; }
+    public String getEvidenceDocumentIds() { return evidenceDocumentIds; }
+    public void setEvidenceDocumentIds(String evidenceDocumentIds) { this.evidenceDocumentIds = evidenceDocumentIds; }
     public User getCreatedBy() { return createdBy; }
     public void setCreatedBy(User createdBy) { this.createdBy = createdBy; }
     public Instant getCreatedAt() { return createdAt; }

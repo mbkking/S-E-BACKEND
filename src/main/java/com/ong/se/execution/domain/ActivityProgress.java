@@ -54,6 +54,10 @@ public class ActivityProgress {
     private User validatedBy;
     @Column(name = "validated_at")
     private Instant validatedAt;
+    @Column(name = "submitted_at")
+    private Instant submittedAt;
+    @Column(name = "decision_comment", columnDefinition = "TEXT")
+    private String decisionComment;
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "evidence_document_ids", columnDefinition = "jsonb")
     private String evidenceDocumentIds;
@@ -93,6 +97,10 @@ public class ActivityProgress {
     public void setValidatedBy(User validatedBy) { this.validatedBy = validatedBy; }
     public Instant getValidatedAt() { return validatedAt; }
     public void setValidatedAt(Instant validatedAt) { this.validatedAt = validatedAt; }
+    public Instant getSubmittedAt() { return submittedAt; }
+    public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
+    public String getDecisionComment() { return decisionComment; }
+    public void setDecisionComment(String decisionComment) { this.decisionComment = decisionComment; }
     public String getEvidenceDocumentIds() { return evidenceDocumentIds; }
     public void setEvidenceDocumentIds(String evidenceDocumentIds) { this.evidenceDocumentIds = evidenceDocumentIds; }
     public ActivityProgress getCorrectiveOf() { return correctiveOf; }

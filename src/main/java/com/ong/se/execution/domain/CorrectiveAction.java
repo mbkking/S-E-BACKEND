@@ -38,8 +38,17 @@ public class CorrectiveAction {
     private UUID riskId;
     @Column(nullable = false, columnDefinition = "TEXT")
     private String reason;
+    @Column(columnDefinition = "TEXT")
+    private String cause;
     @Column(name = "action_description", nullable = false, columnDefinition = "TEXT")
     private String actionDescription;
+    @Column(name = "recommendation_id")
+    private UUID recommendationId;
+    @Column(name = "progress_percent", nullable = false)
+    private int progressPercent = 0;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "evidence_document_ids", columnDefinition = "jsonb")
+    private String evidenceDocumentIds;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
@@ -54,6 +63,16 @@ public class CorrectiveAction {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private User createdBy;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "verified_by")
+    private User verifiedBy;
+    @Column(name = "verified_at")
+    private Instant verifiedAt;
+    @Column(name = "verification_comment", columnDefinition = "TEXT")
+    private String verificationComment;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "closed_by")
+    private User closedBy;
     @Column(name = "closed_at")
     private Instant closedAt;
     @Column(name = "close_comment", columnDefinition = "TEXT")
@@ -81,8 +100,16 @@ public class CorrectiveAction {
     public void setRiskId(UUID riskId) { this.riskId = riskId; }
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
+    public String getCause() { return cause; }
+    public void setCause(String cause) { this.cause = cause; }
     public String getActionDescription() { return actionDescription; }
     public void setActionDescription(String actionDescription) { this.actionDescription = actionDescription; }
+    public UUID getRecommendationId() { return recommendationId; }
+    public void setRecommendationId(UUID recommendationId) { this.recommendationId = recommendationId; }
+    public int getProgressPercent() { return progressPercent; }
+    public void setProgressPercent(int progressPercent) { this.progressPercent = progressPercent; }
+    public String getEvidenceDocumentIds() { return evidenceDocumentIds; }
+    public void setEvidenceDocumentIds(String evidenceDocumentIds) { this.evidenceDocumentIds = evidenceDocumentIds; }
     public User getOwner() { return owner; }
     public void setOwner(User owner) { this.owner = owner; }
     public LocalDate getDueDate() { return dueDate; }
@@ -93,6 +120,14 @@ public class CorrectiveAction {
     public void setStatus(CorrectiveActionStatus status) { this.status = status; }
     public User getCreatedBy() { return createdBy; }
     public void setCreatedBy(User createdBy) { this.createdBy = createdBy; }
+    public User getVerifiedBy() { return verifiedBy; }
+    public void setVerifiedBy(User verifiedBy) { this.verifiedBy = verifiedBy; }
+    public Instant getVerifiedAt() { return verifiedAt; }
+    public void setVerifiedAt(Instant verifiedAt) { this.verifiedAt = verifiedAt; }
+    public String getVerificationComment() { return verificationComment; }
+    public void setVerificationComment(String verificationComment) { this.verificationComment = verificationComment; }
+    public User getClosedBy() { return closedBy; }
+    public void setClosedBy(User closedBy) { this.closedBy = closedBy; }
     public Instant getClosedAt() { return closedAt; }
     public void setClosedAt(Instant closedAt) { this.closedAt = closedAt; }
     public String getCloseComment() { return closeComment; }

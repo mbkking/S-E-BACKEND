@@ -1,4 +1,4 @@
-// Test d'integration M5 : avancements, execution, actions correctives.
+// Test d'integration M5 : avancements, execution, ecarts, actions correctives et missions terrain.
 package com.ong.se.execution;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -67,10 +67,10 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
         String subId = createSubcomponent(componentId, "SC1");
         String activityId = createActivity(projectId, subId, "Act M5");
 
-        String progressBody = "{\"quantityCompleted\":4,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-01\",\"comment\":\"Avancement initial\"}";
         String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
                 .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content(progressBody))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityCompleted\":4,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-01\",\"comment\":\"Avancement initial\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("DRAFT"))
                 .andReturn().getResponse().getContentAsString();
@@ -82,69 +82,298 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.comment").value("Avancement corrige"));
 
-        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("VALIDATED"));
+                .andExpect(jsonPath("$.data.status").value("SUBMITTED"));
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Valide\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("VALIDATED"))
+                .andExpect(jsonPath("$.data.decisionComment").value("Valide"));
 
         mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution")
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.projectId").value(projectId))
-                .andExpect(jsonPath("$.data.activities.length()").value(1));
+                .andExpect(jsonPath("$.data.activities.length()").value(1))
+                .andExpect(jsonPath("$.data.activities[0].completedQuantity").value(4.0))
+                .andExpect(jsonPath("$.data.activities[0].executionRate").value(40.0))
+                .andExpect(jsonPath("$.data.projectExecutionRate").value(40.0));
 
         mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution/variance")
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(1));
+                .andExpect(jsonPath("$.data.totalActivities").value(1))
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].quantityGap").value(6.0))
+                .andExpect(jsonPath("$.data.items[0].notAchieved").value(false));
 
-        String caBody = "{\"projectId\":\"" + projectId + "\",\"activityId\":\"" + activityId + "\",\"reason\":\"Retard\",\"actionDescription\":\"Renforcer equipe\",\"dueDate\":\"2026-12-20\",\"priority\":\"HIGH\"}";
+        String caBody = "{\"projectId\":\"" + projectId + "\",\"activityId\":\"" + activityId
+                + "\",\"reason\":\"Retard\",\"cause\":\"Equipe insuffisante\",\"actionDescription\":\"Renforcer equipe\","
+                + "\"dueDate\":\"2026-12-20\",\"priority\":\"HIGH\",\"evidenceDocumentIds\":[]}";
         String caCreated = mockMvc.perform(post("/api/v1/corrective-actions")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(caBody))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("OPEN"))
+                .andExpect(jsonPath("$.data.cause").value("Equipe insuffisante"))
                 .andReturn().getResponse().getContentAsString();
         String caId = JsonPath.parse(caCreated).read("$.data.id", String.class);
 
         mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/update-progress")
                 .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"progressComment\":\"En cours\",\"progressPercent\":50,\"status\":\"IN_PROGRESS\"}"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"progressComment\":\"En cours\",\"progressPercent\":50,\"status\":\"IN_PROGRESS\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"));
+                .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.data.progressPercent").value(50));
+
+        mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/verify")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"verificationComment\":\"Efficace\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.verifiedAt").isNotEmpty());
 
         mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/close")
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Termine\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("DONE"));
+                .andExpect(jsonPath("$.data.status").value("DONE"))
+                .andExpect(jsonPath("$.data.progressPercent").value(100));
 
         mockMvc.perform(get("/api/v1/corrective-actions/" + caId)
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.action.id").value(caId))
-                .andExpect(jsonPath("$.data.updates.length()").value(1));
+                .andExpect(jsonPath("$.data.updates.length()").value(4))
+                .andExpect(jsonPath("$.data.updates[0].updateType").value("CREATED"));
     }
 
     @Test
-    void agentCannotValidateProgressButCanCreate() throws Exception {
-        String projectId = createProject("PRJ-M5-RBAC");
+    void progressWorkflowEnforcesTransitions() throws Exception {
+        String projectId = createProject("PRJ-M5-WF");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "WF");
+        String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityCompleted\":2,\"reportedAt\":\"2026-12-01\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String progressId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/reject")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/reject")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Preuves manquantes\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("REJECTED"))
+                .andExpect(jsonPath("$.data.decisionComment").value("Preuves manquantes"));
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("VALIDATED"));
+    }
+
+    @Test
+    void executionAutoCompletesWhenValidatedQuantityReached() throws Exception {
+        String projectId = createProject("PRJ-M5-RATE");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Rate");
+        String p1 = createProgress(activityId, "4");
+        submitAndValidate(p1);
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activities[0].status").value("EN_COURS"))
+                .andExpect(jsonPath("$.data.activities[0].executionRate").value(40.0))
+                .andExpect(jsonPath("$.data.activities[0].completionConsistent").value(true));
+
+        String p2 = createProgress(activityId, "6");
+        submitAndValidate(p2);
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activities[0].status").value("ACHEVEE"))
+                .andExpect(jsonPath("$.data.activities[0].executionRate").value(100.0))
+                .andExpect(jsonPath("$.data.activities[0].completedQuantity").value(10.0))
+                .andExpect(jsonPath("$.data.completedActivities").value(1));
+    }
+
+    @Test
+    void activityCompletionRequiresValidatedQuantity() throws Exception {
+        String projectId = createProject("PRJ-M5-COMPLETE");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Complete");
+
+        mockMvc.perform(post("/api/v1/activities/" + activityId + "/complete")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isConflict());
+
+        String progressId = createProgress(activityId, "10");
+        submitAndValidate(progressId);
+
+        mockMvc.perform(post("/api/v1/activities/" + activityId + "/complete")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("ACHEVEE"));
+    }
+
+    @Test
+    void overdueAndBlockedActivitiesAreExposed() throws Exception {
+        String projectId = createProject("PRJ-M5-VAR");
         String componentId = createComponent(projectId, "C1");
         String subId = createSubcomponent(componentId, "SC1");
-        String activityId = createActivity(projectId, subId, "Act RBAC");
+        String activityId = createActivity(projectId, subId, "Late", "\"endDate\":\"2026-11-30\",\"blocked\":true,\"blockedReason\":\"Bailleur absent\"");
+
+        mockMvc.perform(get("/api/v1/activities/overdue").param("projectId", projectId)
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].activityId").value(activityId))
+                .andExpect(jsonPath("$.data[0].overdue").value(true))
+                .andExpect(jsonPath("$.data[0].blocked").value(true));
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution/variance")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.lateActivities").value(1))
+                .andExpect(jsonPath("$.data.blockedActivities").value(1))
+                .andExpect(jsonPath("$.data.notAchievedActivities").value(1))
+                .andExpect(jsonPath("$.data.items[0].blockedReason").value("Bailleur absent"))
+                .andExpect(jsonPath("$.data.items[0].notAchieved").value(true));
+    }
+
+    @Test
+    void correctiveActionVerifyThenCancel() throws Exception {
+        String projectId = createProject("PRJ-M5-CA-CANCEL");
+        String caId = createCorrectiveAction(projectId, null);
+
+        mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/verify")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"verificationComment\":\"OK\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.data.verifiedAt").isNotEmpty());
+
+        mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/cancel")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/cancel")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Sans objet\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CANCELLED"));
+
+        mockMvc.perform(post("/api/v1/corrective-actions/" + caId + "/close")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"x\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void correctiveActionListFiltersByActivity() throws Exception {
+        String projectId = createProject("PRJ-M5-CA-FILTER");
+        String componentId = createComponent(projectId, "C1");
+        String subId = createSubcomponent(componentId, "SC1");
+        String activityA = createActivity(projectId, subId, "A");
+        String activityB = createActivity(projectId, subId, "B");
+        createCorrectiveAction(projectId, activityA);
+        createCorrectiveAction(projectId, activityB);
+
+        mockMvc.perform(get("/api/v1/corrective-actions").param("projectId", projectId).param("activityId", activityA)
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].activityId").value(activityA));
+    }
+
+    @Test
+    void fieldMissionLifecycleAndValidation() throws Exception {
+        String projectId = createProject("PRJ-M5-MISSION");
+        String created = mockMvc.perform(post("/api/v1/field-missions")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"projectId\":\"" + projectId + "\",\"title\":\"Mission 1\",\"objective\":\"Verifier\","
+                        + "\"program\":\"Programme A\",\"location\":\"Zone A\",\"plannedStart\":\"2026-12-01T08:00:00Z\","
+                        + "\"plannedEnd\":\"2026-12-03T18:00:00Z\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("PLANNED"))
+                .andExpect(jsonPath("$.data.program").value("Programme A"))
+                .andReturn().getResponse().getContentAsString();
+        String missionId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/field-missions").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(missionId));
+
+        mockMvc.perform(post("/api/v1/field-missions/" + missionId + "/validate")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/v1/field-missions/" + missionId + "/status")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.data.actualStart").isNotEmpty());
+
+        mockMvc.perform(post("/api/v1/field-missions/" + missionId + "/status")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"DONE\",\"report\":\"Compte rendu\",\"findings\":\"Constat A\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("DONE"))
+                .andExpect(jsonPath("$.data.report").value("Compte rendu"))
+                .andExpect(jsonPath("$.data.findings").value("Constat A"));
+
+        mockMvc.perform(post("/api/v1/field-missions/" + missionId + "/validate")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"comment\":\"Mission validee\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("VALIDATED"))
+                .andExpect(jsonPath("$.data.validationComment").value("Mission validee"));
+    }
+
+    @Test
+    void agentCannotValidateProgressNorFieldMission() throws Exception {
+        String projectId = createProject("PRJ-M5-RBAC");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Act RBAC");
         var agent = support.newUserInOrganization(org, "AGENT");
         String agentToken = login(agent.getEmail());
 
         String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
-                .header("Authorization", "Bearer " + agentToken)
-                .contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + agentToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantityCompleted\":2,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-01\",\"comment\":\"Agent\"}"))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String progressId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
+                .header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
                 .header("Authorization", "Bearer " + agentToken))
+                .andExpect(status().isForbidden());
+
+        String missionId = createMission(projectId, "Mission agent");
+        mockMvc.perform(post("/api/v1/field-missions/" + missionId + "/validate")
+                .header("Authorization", "Bearer " + agentToken).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -162,13 +391,10 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Test
     void createProgressRejectsMissingQuantity() throws Exception {
         String projectId = createProject("PRJ-M5-VAL");
-        String componentId = createComponent(projectId, "C1");
-        String subId = createSubcomponent(componentId, "SC1");
-        String activityId = createActivity(projectId, subId, "Act VAL");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Act VAL");
 
         mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"reportedAt\":\"2026-12-01\",\"comment\":\"missing\"}"))
                 .andExpect(status().isBadRequest());
     }
@@ -176,12 +402,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Test
     void agentCannotCloseCorrectiveAction() throws Exception {
         String projectId = createProject("PRJ-M5-CA-RBAC");
-        String caBody = "{\"projectId\":\"" + projectId + "\",\"reason\":\"Retard\",\"actionDescription\":\"Action\",\"priority\":\"HIGH\"}";
-        String caCreated = mockMvc.perform(post("/api/v1/corrective-actions")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content(caBody))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String caId = JsonPath.parse(caCreated).read("$.data.id", String.class);
+        String caId = createCorrectiveAction(projectId, null);
 
         var agent = support.newUserInOrganization(org, "AGENT");
         String agentToken = login(agent.getEmail());
@@ -194,12 +415,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Test
     void otherOrganizationCannotReadCorrectiveAction() throws Exception {
         String projectId = createProject("PRJ-M5-CA-SCOPE");
-        String caBody = "{\"projectId\":\"" + projectId + "\",\"reason\":\"Retard\",\"actionDescription\":\"Action\",\"priority\":\"HIGH\"}";
-        String caCreated = mockMvc.perform(post("/api/v1/corrective-actions")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON).content(caBody))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String caId = JsonPath.parse(caCreated).read("$.data.id", String.class);
+        String caId = createCorrectiveAction(projectId, null);
 
         var outsider = support.newOperationalUser();
         String outsiderToken = login(outsider.getEmail());
@@ -211,24 +427,12 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Test
     void correctiveProgressCreatesNewVersion() throws Exception {
         String projectId = createProject("PRJ-M5-CORR");
-        String componentId = createComponent(projectId, "C1");
-        String subId = createSubcomponent(componentId, "SC1");
-        String activityId = createActivity(projectId, subId, "Act CORR");
-
-        String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"quantityCompleted\":2,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-01\",\"comment\":\"initial\"}"))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String progressId = JsonPath.parse(created).read("$.data.id", String.class);
-
-        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
-                .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Act CORR");
+        String progressId = createProgress(activityId, "2");
+        submitAndValidate(progressId);
 
         mockMvc.perform(post("/api/v1/progress/" + progressId + "/corrective")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"quantityCompleted\":3,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-02\",\"comment\":\"correctif\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("DRAFT"))
@@ -236,8 +440,26 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.data.versionNumber").value(2));
     }
 
+    @Test
+    void executionReadRequiresPermission() throws Exception {
+        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
+        mockMvc.perform(get("/api/v1/activities/overdue").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void fieldMissionRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/projects/00000000-0000-0000-0000-000000000000/field-missions"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
+
     private String createProject(String code) throws Exception {
-        String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M5\",\"budget\":100,\"currency\":\"XOF\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";
+        String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M5\",\"budget\":100,\"currency\":\"XOF\","
+                + "\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";
         String created = mockMvc.perform(post("/api/v1/projects").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -252,28 +474,6 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
         return JsonPath.parse(resp).read("$.data.id", String.class);
     }
 
-    @Test
-    void fieldMissionCrud() throws Exception {
-        String projectId = createProject("PRJ-M6-MISSION");
-        String created = mockMvc.perform(post("/api/v1/field-missions")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"projectId\":\"" + projectId + "\",\"title\":\"Mission 1\",\"location\":\"Zone A\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.status").value("PLANNED"))
-                .andReturn().getResponse().getContentAsString();
-        String missionId = JsonPath.parse(created).read("$.data.id", String.class);
-
-        mockMvc.perform(get("/api/v1/projects/" + projectId + "/field-missions").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].id").value(missionId));
-
-        mockMvc.perform(post("/api/v1/field-missions/" + missionId + "/status")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"DONE\",\"report\":\"Rapport\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("DONE"));
-    }
-
     private String createSubcomponent(String componentId, String code) throws Exception {
         String resp = mockMvc.perform(post("/api/v1/components/" + componentId + "/subcomponents")
                 .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
@@ -283,11 +483,50 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     }
 
     private String createActivity(String projectId, String subId, String name) throws Exception {
-        String body = "{\"projectId\":\"" + projectId + "\",\"subcomponentId\":\"" + subId + "\",\"name\":\"" + name + "\",\"quantity\":10,\"unit\":\"sessions\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\"}";
+        return createActivity(projectId, subId, name, "");
+    }
+
+    private String createActivity(String projectId, String subId, String name, String extraJson) throws Exception {
+        String body = "{\"projectId\":\"" + projectId + "\",\"subcomponentId\":\"" + subId + "\",\"name\":\"" + name
+                + "\",\"quantity\":10,\"unit\":\"sessions\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\""
+                + (extraJson == null || extraJson.isBlank() ? "" : "," + extraJson) + "}";
         String resp = mockMvc.perform(post("/api/v1/activities")
                 .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(resp).read("$.data.id", String.class);
+    }
+
+    private String createProgress(String activityId, String quantity) throws Exception {
+        String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityCompleted\":" + quantity + ",\"unit\":\"sessions\",\"reportedAt\":\"2026-12-01\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.parse(created).read("$.data.id", String.class);
+    }
+
+    private void submitAndValidate(String progressId) throws Exception {
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
+                .header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+    }
+
+    private String createCorrectiveAction(String projectId, String activityId) throws Exception {
+        String body = "{\"projectId\":\"" + projectId + "\""
+                + (activityId == null ? "" : ",\"activityId\":\"" + activityId + "\"")
+                + ",\"reason\":\"Retard\",\"actionDescription\":\"Action\",\"priority\":\"HIGH\"}";
+        String caCreated = mockMvc.perform(post("/api/v1/corrective-actions")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.parse(caCreated).read("$.data.id", String.class);
+    }
+
+    private String createMission(String projectId, String title) throws Exception {
+        String created = mockMvc.perform(post("/api/v1/field-missions")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"projectId\":\"" + projectId + "\",\"title\":\"" + title + "\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.parse(created).read("$.data.id", String.class);
     }
 
     private String login(String email) throws Exception {
@@ -296,17 +535,4 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(body).read("$.data.accessToken", String.class);
     }
-
-    @Test
-    void executionReadRequiresPermission() throws Exception {
-        String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
-        mockMvc.perform(get("/api/v1/activities/overdue").header("Authorization", "Bearer " + noPermToken))
-                .andExpect(status().isForbidden());
-    }
-    @Test
-    void fieldMissionRequiresAuthentication() throws Exception {
-        mockMvc.perform(get("/api/v1/projects/00000000-0000-0000-0000-000000000000/field-missions"))
-                .andExpect(status().isUnauthorized());
-    }
-
 }
