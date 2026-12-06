@@ -2952,6 +2952,186 @@
                                                                                       ]
                                                                      }
                                                         },
+                  "/api/v1/reports/{reportId}/shares":  {
+                                                            "get":  {
+                                                                        "tags":  [
+                                                                                     "Reports"
+                                                                                 ],
+                                                                        "summary":  "Lister partages rapport",
+                                                                        "description":  "Liste les partages explicites du rapport. Droit: report:read.",
+                                                                        "operationId":  "listShares",
+                                                                        "parameters":  [
+                                                                                           {
+                                                                                               "name":  "reportId",
+                                                                                               "in":  "path",
+                                                                                               "required":  true,
+                                                                                               "schema":  {
+                                                                                                              "type":  "string",
+                                                                                                              "format":  "uuid"
+                                                                                                          }
+                                                                                           }
+                                                                                       ],
+                                                                        "responses":  {
+                                                                                          "200":  {
+                                                                                                      "description":  "OK",
+                                                                                                      "content":  {
+                                                                                                                      "*/*":  {
+                                                                                                                                  "schema":  {
+                                                                                                                                                 "$ref":  "#/components/schemas/ApiResponseListReportShareView"
+                                                                                                                                             }
+                                                                                                                              }
+                                                                                                                  }
+                                                                                                  }
+                                                                                      },
+                                                                        "security":  [
+                                                                                         {
+                                                                                             "bearerAuth":  [
+
+                                                                                                            ]
+                                                                                         }
+                                                                                     ]
+                                                                    },
+                                                            "post":  {
+                                                                         "tags":  [
+                                                                                      "Reports"
+                                                                                  ],
+                                                                         "summary":  "Partager rapport",
+                                                                         "description":  "Partage explicite d un rapport a un utilisateur/role cible. Droit: report:publish.",
+                                                                         "operationId":  "share",
+                                                                         "parameters":  [
+                                                                                            {
+                                                                                                "name":  "reportId",
+                                                                                                "in":  "path",
+                                                                                                "required":  true,
+                                                                                                "schema":  {
+                                                                                                               "type":  "string",
+                                                                                                               "format":  "uuid"
+                                                                                                           }
+                                                                                            }
+                                                                                        ],
+                                                                         "requestBody":  {
+                                                                                             "content":  {
+                                                                                                             "application/json":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "type":  "object",
+                                                                                                                                                     "additionalProperties":  {
+
+                                                                                                                                                                              }
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                         },
+                                                                                             "required":  true
+                                                                                         },
+                                                                         "responses":  {
+                                                                                           "200":  {
+                                                                                                       "description":  "Partage cree",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportShareView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "400":  {
+                                                                                                       "description":  "Requete invalide",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportShareView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "401":  {
+                                                                                                       "description":  "Non authentifie",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportShareView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "403":  {
+                                                                                                       "description":  "Acces refuse",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportShareView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "404":  {
+                                                                                                       "description":  "Non trouve",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportShareView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   }
+                                                                                       },
+                                                                         "security":  [
+                                                                                          {
+                                                                                              "bearerAuth":  [
+
+                                                                                                             ]
+                                                                                          }
+                                                                                      ]
+                                                                     }
+                                                        },
+                  "/api/v1/reports/{reportId}/shares/{shareId}/revoke":  {
+                                                                             "post":  {
+                                                                                          "tags":  [
+                                                                                                       "Reports"
+                                                                                                   ],
+                                                                                          "summary":  "Revoquer partage rapport",
+                                                                                          "description":  "Revoque un partage explicite. Droit: report:publish.",
+                                                                                          "operationId":  "revokeShare",
+                                                                                          "parameters":  [
+                                                                                                             {
+                                                                                                                 "name":  "reportId",
+                                                                                                                 "in":  "path",
+                                                                                                                 "required":  true,
+                                                                                                                 "schema":  {
+                                                                                                                                "type":  "string",
+                                                                                                                                "format":  "uuid"
+                                                                                                                            }
+                                                                                                             },
+                                                                                                             {
+                                                                                                                 "name":  "shareId",
+                                                                                                                 "in":  "path",
+                                                                                                                 "required":  true,
+                                                                                                                 "schema":  {
+                                                                                                                                "type":  "string",
+                                                                                                                                "format":  "uuid"
+                                                                                                                            }
+                                                                                                             }
+                                                                                                         ],
+                                                                                          "responses":  {
+                                                                                                            "200":  {
+                                                                                                                        "description":  "OK",
+                                                                                                                        "content":  {
+                                                                                                                                        "*/*":  {
+                                                                                                                                                    "schema":  {
+                                                                                                                                                                   "$ref":  "#/components/schemas/ApiResponseReportShareView"
+                                                                                                                                                               }
+                                                                                                                                                }
+                                                                                                                                    }
+                                                                                                                    }
+                                                                                                        },
+                                                                                          "security":  [
+                                                                                                           {
+                                                                                                               "bearerAuth":  [
+
+                                                                                                                              ]
+                                                                                                           }
+                                                                                                       ]
+                                                                                      }
+                                                                         },
                   "/api/v1/reports/{reportId}/reject":  {
                                                             "post":  {
                                                                          "tags":  [
@@ -3121,6 +3301,95 @@
                                                                                        ]
                                                                       }
                                                          },
+                  "/api/v1/reports/{reportId}/cancel":  {
+                                                            "post":  {
+                                                                         "tags":  [
+                                                                                      "Reports"
+                                                                                  ],
+                                                                         "summary":  "Annuler rapport",
+                                                                         "description":  "Annule un job rapport si encore possible. Droit: report:create.",
+                                                                         "operationId":  "cancel",
+                                                                         "parameters":  [
+                                                                                            {
+                                                                                                "name":  "reportId",
+                                                                                                "in":  "path",
+                                                                                                "required":  true,
+                                                                                                "schema":  {
+                                                                                                               "type":  "string",
+                                                                                                               "format":  "uuid"
+                                                                                                           }
+                                                                                            }
+                                                                                        ],
+                                                                         "requestBody":  {
+                                                                                             "content":  {
+                                                                                                             "application/json":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/ReportReviewRequest"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                         }
+                                                                                         },
+                                                                         "responses":  {
+                                                                                           "200":  {
+                                                                                                       "description":  "Rapport annule",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportJobView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "401":  {
+                                                                                                       "description":  "Non authentifie",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportJobView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "403":  {
+                                                                                                       "description":  "Acces refuse",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportJobView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "404":  {
+                                                                                                       "description":  "Non trouve",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportJobView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   },
+                                                                                           "409":  {
+                                                                                                       "description":  "Rapport deja termine",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseReportJobView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   }
+                                                                                       },
+                                                                         "security":  [
+                                                                                          {
+                                                                                              "bearerAuth":  [
+
+                                                                                                             ]
+                                                                                          }
+                                                                                      ]
+                                                                     }
+                                                        },
                   "/api/v1/reports/{reportId}/approve":  {
                                                              "post":  {
                                                                           "tags":  [
@@ -7514,6 +7783,94 @@
                                                                                                      ]
                                                                                     }
                                                                        },
+                  "/api/v1/imports/{jobId}/cancel":  {
+                                                         "post":  {
+                                                                      "tags":  [
+                                                                                   "Imports"
+                                                                               ],
+                                                                      "summary":  "Annuler import",
+                                                                      "description":  "Annule un job d import si encore possible. Droit: import:read.",
+                                                                      "operationId":  "cancel_1",
+                                                                      "parameters":  [
+                                                                                         {
+                                                                                             "name":  "jobId",
+                                                                                             "in":  "path",
+                                                                                             "required":  true,
+                                                                                             "schema":  {
+                                                                                                            "type":  "string",
+                                                                                                            "format":  "uuid"
+                                                                                                        }
+                                                                                         },
+                                                                                         {
+                                                                                             "name":  "reason",
+                                                                                             "in":  "query",
+                                                                                             "required":  false,
+                                                                                             "schema":  {
+                                                                                                            "type":  "string"
+                                                                                                        }
+                                                                                         }
+                                                                                     ],
+                                                                      "responses":  {
+                                                                                        "200":  {
+                                                                                                    "description":  "Import annule",
+                                                                                                    "content":  {
+                                                                                                                    "*/*":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/ApiResponseImportJobView"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                                }
+                                                                                                },
+                                                                                        "401":  {
+                                                                                                    "description":  "Non authentifie",
+                                                                                                    "content":  {
+                                                                                                                    "*/*":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/ApiResponseImportJobView"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                                }
+                                                                                                },
+                                                                                        "403":  {
+                                                                                                    "description":  "Acces refuse",
+                                                                                                    "content":  {
+                                                                                                                    "*/*":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/ApiResponseImportJobView"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                                }
+                                                                                                },
+                                                                                        "404":  {
+                                                                                                    "description":  "Non trouve",
+                                                                                                    "content":  {
+                                                                                                                    "*/*":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/ApiResponseImportJobView"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                                }
+                                                                                                },
+                                                                                        "409":  {
+                                                                                                    "description":  "Import deja termine",
+                                                                                                    "content":  {
+                                                                                                                    "*/*":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/ApiResponseImportJobView"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                                }
+                                                                                                }
+                                                                                    },
+                                                                      "security":  [
+                                                                                       {
+                                                                                           "bearerAuth":  [
+
+                                                                                                          ]
+                                                                                       }
+                                                                                   ]
+                                                                  }
+                                                     },
                   "/api/v1/imports/villages":  {
                                                    "post":  {
                                                                 "tags":  [
@@ -11439,7 +11796,7 @@
                                                                                            "Actions correctives"
                                                                                        ],
                                                                               "summary":  "Annuler action corrective (motif obligatoire)",
-                                                                              "operationId":  "cancel",
+                                                                              "operationId":  "cancel_2",
                                                                               "parameters":  [
                                                                                                  {
                                                                                                      "name":  "id",
@@ -13277,7 +13634,7 @@
                                                                                            "Projets - Activites"
                                                                                        ],
                                                                               "summary":  "Annuler activite",
-                                                                              "operationId":  "cancel_1",
+                                                                              "operationId":  "cancel_3",
                                                                               "parameters":  [
                                                                                                  {
                                                                                                      "name":  "activityId",
@@ -18125,6 +18482,46 @@
                                                                               ]
                                                              }
                                                  },
+                  "/api/v1/reports/{reportId}/shares/audit":  {
+                                                                  "get":  {
+                                                                              "tags":  [
+                                                                                           "Reports"
+                                                                                       ],
+                                                                              "summary":  "Historique partage rapport",
+                                                                              "description":  "Historique des actions de partage/revocation. Droit: report:read.",
+                                                                              "operationId":  "shareAudit",
+                                                                              "parameters":  [
+                                                                                                 {
+                                                                                                     "name":  "reportId",
+                                                                                                     "in":  "path",
+                                                                                                     "required":  true,
+                                                                                                     "schema":  {
+                                                                                                                    "type":  "string",
+                                                                                                                    "format":  "uuid"
+                                                                                                                }
+                                                                                                 }
+                                                                                             ],
+                                                                              "responses":  {
+                                                                                                "200":  {
+                                                                                                            "description":  "OK",
+                                                                                                            "content":  {
+                                                                                                                            "*/*":  {
+                                                                                                                                        "schema":  {
+                                                                                                                                                       "$ref":  "#/components/schemas/ApiResponseListReportShareAuditView"
+                                                                                                                                                   }
+                                                                                                                                    }
+                                                                                                                        }
+                                                                                                        }
+                                                                                            },
+                                                                              "security":  [
+                                                                                               {
+                                                                                                   "bearerAuth":  [
+
+                                                                                                                  ]
+                                                                                               }
+                                                                                           ]
+                                                                          }
+                                                              },
                   "/api/v1/reports/{reportId}/download":  {
                                                               "get":  {
                                                                           "tags":  [
@@ -25136,6 +25533,59 @@
                                                                                                   }
                                                                             }
                                                          },
+                                       "ApiResponseReportShareView":  {
+                                                                          "type":  "object",
+                                                                          "properties":  {
+                                                                                             "data":  {
+                                                                                                          "$ref":  "#/components/schemas/ReportShareView"
+                                                                                                      },
+                                                                                             "meta":  {
+                                                                                                          "$ref":  "#/components/schemas/Meta"
+                                                                                                      }
+                                                                                         }
+                                                                      },
+                                       "ReportShareView":  {
+                                                               "type":  "object",
+                                                               "properties":  {
+                                                                                  "id":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "uuid"
+                                                                                         },
+                                                                                  "reportId":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "uuid"
+                                                                                               },
+                                                                                  "targetUserId":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   },
+                                                                                  "targetRoleCode":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                  "permission":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                  "expiresAt":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "date-time"
+                                                                                                },
+                                                                                  "revokedAt":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "date-time"
+                                                                                                },
+                                                                                  "grantedBy":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "uuid"
+                                                                                                },
+                                                                                  "createdAt":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "date-time"
+                                                                                                },
+                                                                                  "note":  {
+                                                                                               "type":  "string"
+                                                                                           }
+                                                                              }
+                                                           },
                                        "GenerateReportRequest":  {
                                                                      "type":  "object",
                                                                      "properties":  {
@@ -32443,6 +32893,65 @@
                                                                                                      }
                                                                                         }
                                                                      },
+                                       "ApiResponseListReportShareView":  {
+                                                                              "type":  "object",
+                                                                              "properties":  {
+                                                                                                 "data":  {
+                                                                                                              "type":  "array",
+                                                                                                              "items":  {
+                                                                                                                            "$ref":  "#/components/schemas/ReportShareView"
+                                                                                                                        }
+                                                                                                          },
+                                                                                                 "meta":  {
+                                                                                                              "$ref":  "#/components/schemas/Meta"
+                                                                                                          }
+                                                                                             }
+                                                                          },
+                                       "ApiResponseListReportShareAuditView":  {
+                                                                                   "type":  "object",
+                                                                                   "properties":  {
+                                                                                                      "data":  {
+                                                                                                                   "type":  "array",
+                                                                                                                   "items":  {
+                                                                                                                                 "$ref":  "#/components/schemas/ReportShareAuditView"
+                                                                                                                             }
+                                                                                                               },
+                                                                                                      "meta":  {
+                                                                                                                   "$ref":  "#/components/schemas/Meta"
+                                                                                                               }
+                                                                                                  }
+                                                                               },
+                                       "ReportShareAuditView":  {
+                                                                    "type":  "object",
+                                                                    "properties":  {
+                                                                                       "id":  {
+                                                                                                  "type":  "string",
+                                                                                                  "format":  "uuid"
+                                                                                              },
+                                                                                       "reportId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
+                                                                                       "shareId":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   },
+                                                                                       "action":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                       "actorId":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   },
+                                                                                       "details":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                       "createdAt":  {
+                                                                                                         "type":  "string",
+                                                                                                         "format":  "date-time"
+                                                                                                     }
+                                                                                   }
+                                                                },
                                        "ApiResponsePageResponseVillageView":  {
                                                                                   "type":  "object",
                                                                                   "properties":  {

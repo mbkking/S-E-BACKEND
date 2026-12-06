@@ -1,20 +1,22 @@
 <!-- Recette et inventaire M11 services transversaux. -->
-# Recette M11 — Services transversaux
+# Recette M11 - Services transversaux
 
-## Périmètre livré
-- Migrations V36/V37 : `organization_settings`, `notification_preferences`, `report_jobs`, `import_jobs`, permissions M11 et affectations rôles.
-- Domaine/application : `TransversalService` (settings, risk-matrix, préférences notifications, rapports, imports, statut exports), stockage artefacts via abstraction M10 `ObjectStorageService`.
-- API Catalogue §12 MVP : `/reports/generate`, `/reports`, `/reports/{id}`, `/reports/{id}/download`, `/reports/{id}/publish`, `/imports/projects|beneficiaries|indicators`, `/imports/{jobId}`, `/imports/{jobId}/errors`, `/settings`, `PATCH /settings`, `/settings/risk-matrix` GET/PUT, `/notifications/preferences` GET/PUT, `/exports/{jobId}`.
-- Compatibilité : suppression du stub M4 `GET /api/v1/imports/{jobId}` (ImportController collection) au profit du statut import transversal M11 ; `POST /api/v1/imports/collections` conservé.
+## Perimetre livre
+- Migrations additives V36/V37/V43/V68 (anciennes conservees) : jobs/report/import/settings/preferences + colonnes tra?abilite + partage rapport + audit partage.
+- Imports reels CSV/XLSX/XLS : projets, beneficiaires, indicateurs, regions, departements, communes, villages. Validation en-tete/colonnes, erreurs par ligne, idempotence SHA-256+type+demandeur, persistance metier reelle.
+- Rapports reels : PROJECT/INDICATORS/REALISATIONS/BENEFICIARIES/RISKS/ACTIVITIES/EVALUATIONS, formats JSON/CSV/XLSX/PDF simples, workflow DRAFT->IN_REVIEW->APPROVED/REJECTED->PUBLISHED.
+- Partage explicite rapport : cible user/role, permission, expiration, revocation, historique. Resolution effective utilisateur uniquement. Pas d'acces global BAIL/projet.
+- Annulation jobs import/rapport (non termines). Garde-fou secrets parametres. Preferences notifications sans livraison reelle.
 
-## Vérification exécutée
-- `mvnw -DskipTests compile` : BUILD SUCCESS.
-- `mvnw -Dtest=TransversalIntegrationTest test` : 1/1 PASS (Docker/Testcontainers).
+## Verification executee
+- `mvnw clean test-compile` : OK.
+- `TransversalIntegrationTest` : 6/6 PASS.
+- `M11TransversalFinalizationIntegrationTest` : 2/2 PASS (import projet persiste + idempotence + rapport contient donnees reelles ; anti-fuite inter-org).
+- `mvnw clean verify` : BUILD SUCCESS, 365 tests, 0 echec, 0 erreur.
 
-## Résidus / hors MVP
-- Génération rapports lourds asynchrone réelle (worker/queue) ; MVP synchrone borné.
-- Imports réels domaine (projets/bénéficiaires/indicateurs) avec upsert métier complet ; MVP parse CSV ligne par ligne, compteurs/erreurs, pas d'upsert domaine.
-- URL signée courte durée native ; MVP téléchargement contrôlé authentifié.
-- Notification delivery (email/in-app/push) ; MVP préférences persistées uniquement.
-- Risk-matrix branchée dynamiquement au calcul M9 (actuellement valeur par défaut exposée ; intégration calcul à faire prudemment).
-- Rétention jobs/artifacts, formats XLSX/PDF avancés, OpenAPI N-09 détaillé, tests négatifs RBAC/scope.
+## Residus
+- Pas de worker async reel.
+- PDF/XLSX simples (pas templates metier avances).
+- Resolution role partage non branchee.
+- Livraison notifications reelle non implementee.
+- Regles import supplementaires (realisations/activites/partenaires) non validees.

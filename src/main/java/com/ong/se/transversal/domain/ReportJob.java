@@ -22,6 +22,12 @@ public class ReportJob {
  @Column(name="published_at") private Instant publishedAt;
  @Column(name="extraction_date") private Instant extractionDate;
  @Column(name="calculation_version", length=80) private String calculationVersion;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="organization_id") private com.ong.se.organization.domain.Organization organization;
+ @Column(name="started_at") private Instant startedAt;
+ @Column(name="cancelled_at") private Instant cancelledAt;
+ @Column(name="cancel_reason", columnDefinition="TEXT") private String cancelReason;
+ @Column(name="progress_percent", nullable=false) private int progressPercent;
+ @JdbcTypeCode(SqlTypes.JSON) @Column(name="result_summary", columnDefinition="jsonb", nullable=false) private String resultSummary = "{}";
  @Column(name="created_at", nullable=false) private Instant createdAt;
  @Column(name="completed_at") private Instant completedAt;
  @Column(name="workflow_status", nullable=false, length=30) private String workflowStatus = "DRAFT";
@@ -47,4 +53,10 @@ public class ReportJob {
  public String getReviewComment(){return reviewComment;} public void setReviewComment(String reviewComment){this.reviewComment=reviewComment;}
  public Instant getApprovedAt(){return approvedAt;} public void setApprovedAt(Instant approvedAt){this.approvedAt=approvedAt;}
  public Instant getRejectedAt(){return rejectedAt;} public void setRejectedAt(Instant rejectedAt){this.rejectedAt=rejectedAt;}
+ public com.ong.se.organization.domain.Organization getOrganization(){return organization;} public void setOrganization(com.ong.se.organization.domain.Organization organization){this.organization=organization;}
+ public Instant getStartedAt(){return startedAt;} public void setStartedAt(Instant startedAt){this.startedAt=startedAt;}
+ public Instant getCancelledAt(){return cancelledAt;} public void setCancelledAt(Instant cancelledAt){this.cancelledAt=cancelledAt;}
+ public String getCancelReason(){return cancelReason;} public void setCancelReason(String cancelReason){this.cancelReason=cancelReason;}
+ public int getProgressPercent(){return progressPercent;} public void setProgressPercent(int progressPercent){this.progressPercent=progressPercent;}
+ public String getResultSummary(){return resultSummary;} public void setResultSummary(String resultSummary){this.resultSummary=resultSummary;}
 }

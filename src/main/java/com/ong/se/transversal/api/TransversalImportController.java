@@ -71,10 +71,18 @@ public class TransversalImportController {
     @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Erreurs import"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<ApiResponse<ImportJobErrorsView>> errors(@PathVariable UUID jobId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.getImportErrors(principal, jobId))); }
 
+    @PostMapping("/{jobId}/cancel")
+    @PreAuthorize("hasAuthority('import:read')")
+    @Operation(summary = "Annuler import", description = "Annule un job d import si encore possible. Droit: import:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Import annule"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Import deja termine")})
+    public ResponseEntity<ApiResponse<ImportJobView>> cancel(@PathVariable UUID jobId, @RequestParam(required=false) String reason, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.cancelImport(principal, jobId, reason, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
     private ImportJobView doImport(AuthenticatedUser principal, String type, MultipartFile file, HttpServletRequest http) {
         try {
-            String content = new String(file.getBytes(), StandardCharsets.UTF_8);
-            return service.createImport(principal, type, file.getOriginalFilename(), content, ClientInfo.ip(http), ClientInfo.userAgent(http));
-        } catch (Exception e) { throw new ApiException(ErrorCode.BAD_REQUEST, "Fichier import invalide"); }
+            return service.createImportBytes(principal, type, file.getOriginalFilename(), file.getBytes(), ClientInfo.ip(http), ClientInfo.userAgent(http));
+        } catch (ApiException e) { throw e; }
+        catch (Exception e) { throw new ApiException(ErrorCode.BAD_REQUEST, "Fichier import invalide"); }
     }
 }

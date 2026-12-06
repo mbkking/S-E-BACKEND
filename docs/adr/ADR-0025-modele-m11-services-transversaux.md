@@ -1,20 +1,20 @@
 <!-- ADR M11 services transversaux. -->
-# ADR-0025 — Modèle M11 services transversaux
+# ADR-0025 - Modele M11 services transversaux
 
 ## Statut
-Accepté (2026-12-04) — M11-V01..V06 validés par utilisateur.
+Accepte (2026-12-04) - finalise MVP (2026-12-06, arbitrages utilisateur confirmes).
 
 ## Contexte
-Catalogue §12 p.37-38 définit reporting, imports, exports, paramètres et préférences notifications avec règles d'async job, figement rapport publié, respect périmètre/confidentialité, bilan import ligne par ligne, et notifications sans PII sensible. §13.1 p.39 identifie entités transversales Notification, Report, ImportJob, AuditEvent, OrganizationSetting.
+Catalogue ?12 p.37-38 definit reporting, imports, exports, parametres et preferences notifications avec regles d'async job, figement rapport publie, respect perimetre/confidentialite, bilan import ligne par ligne, et notifications sans PII sensible. ?13.1 p.39 identifie entites transversales Notification, Report, ImportJob, AuditEvent, OrganizationSetting.
 
-## Décisions
-- **M11-V01** : MVP borné par socle jobs async + settings + préférences notifications + statut exports ; reports/imports fonctionnels bornés.
-- **M11-V02** : modèle job persistant avec statut/progression/erreurs/artifact.
-- **M11-V03** : artifacts via abstraction stockage M10, accès contrôlé courte durée.
-- **M11-V04** : imports CSV/XLSX ligne par ligne avec rapport erreurs.
-- **M11-V05** : paramètres non secrets et risk-matrix persistée avec validation métier.
-- **M11-V06** : préférences notifications persistées ; émission réelle minimale/différée, sans PII sensible.
+## Decisions (arbitrages valides)
+- **M11-V01** : MVP borne synchrone (pas de worker/queue). Jobs persistants avec statut/progression/dates/erreur/resultat/reference artefact.
+- **M11-V02** : import CSV/XLSX/XLS reel, ligne par ligne, erreurs partielles, idempotence `SHA-256 + type + demandeur`. Types finalises MVP : `projects, beneficiaries, indicators, regions, departments, communes, villages`.
+- **M11-V03** : cles metier import : projet=`organisation+code` ; beneficiaire=`organisation+nationalIdRef` quand present (sinon creation) ; indicateur=`projet+code` obligatoire.
+- **M11-V04** : rapports reels depuis donnees metier (PROJECT/INDICATORS/REALISATIONS/BENEFICIARIES/RISKS/ACTIVITIES/EVALUATIONS), formats JSON/CSV/XLSX/PDF simples. Workflow `DRAFT -> IN_REVIEW -> APPROVED/REJECTED -> PUBLISHED`.
+- **M11-V05** : partage rapport explicite (cible utilisateur ou role stocke), permission/expiration/revocation/historique. Resolution effective utilisateur uniquement. BAIL autorise seulement en partage explicite de rapport precis, jamais en acces global projet.
+- **M11-V06** : parametres non secrets (garde-fou secrets) + risk-matrix persistee ; preferences notifications persistees sans livraison reelle.
 
-## Conséquences
-- Aligne M6 exports et M10 stockage sur un pattern transversal.
-- Nécessite arbitrages droits/formats/rétention avant implémentation.
+## Consequences
+- Les imports/rapports sont operationnels en MVP synchrone; un worker async reste une evolution.
+- Les templates PDF/DOCX metier avances et la resolution de partage par role reel necessitent validation metier complementaire.

@@ -27,8 +27,8 @@ class SeBackendApplicationTests extends PostgresIntegrationTest {
 
 	@Test
 	void migrationsAreAppliedAndSchemaIsValidated() {
-		assertEquals("67", flyway.info().current().getVersion().getVersion());
-		assertEquals(67, flyway.info().applied().length);
+		assertEquals("68", flyway.info().current().getVersion().getVersion());
+		assertEquals(68, flyway.info().applied().length);
 		Integer organizations = jdbcTemplate.queryForObject("select count(*) from organizations", Integer.class);
 		assertTrue(organizations != null && organizations >= 0);
 	}

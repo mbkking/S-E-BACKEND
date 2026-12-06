@@ -17,6 +17,14 @@ public class ImportJob {
  @Column(name="warning_rows", nullable=false) private int warningRows;
  @JdbcTypeCode(SqlTypes.JSON) @Column(name="errors", columnDefinition="jsonb", nullable=false) private String errors = "[]";
  @Column(name="error_report_key", length=500) private String errorReportKey;
+ @Column(name="file_sha256", length=64) private String fileSha256;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="organization_id") private com.ong.se.organization.domain.Organization organization;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="project_id") private com.ong.se.project.domain.ProjectRef project;
+ @Column(name="started_at") private Instant startedAt;
+ @Column(name="cancelled_at") private Instant cancelledAt;
+ @Column(name="cancel_reason", columnDefinition="TEXT") private String cancelReason;
+ @JdbcTypeCode(SqlTypes.JSON) @Column(name="result_summary", columnDefinition="jsonb", nullable=false) private String resultSummary = "{}";
+ @Column(name="error_message", columnDefinition="TEXT") private String errorMessage;
  @Column(name="created_at", nullable=false) private Instant createdAt;
  @Column(name="completed_at") private Instant completedAt;
  protected ImportJob() {}
@@ -27,5 +35,13 @@ public class ImportJob {
  public int getTotalRows(){return totalRows;} public void setTotalRows(int totalRows){this.totalRows=totalRows;} public int getAcceptedRows(){return acceptedRows;} public void setAcceptedRows(int acceptedRows){this.acceptedRows=acceptedRows;}
  public int getRejectedRows(){return rejectedRows;} public void setRejectedRows(int rejectedRows){this.rejectedRows=rejectedRows;} public int getWarningRows(){return warningRows;} public void setWarningRows(int warningRows){this.warningRows=warningRows;}
  public String getErrors(){return errors;} public void setErrors(String errors){this.errors=errors;} public String getErrorReportKey(){return errorReportKey;} public void setErrorReportKey(String errorReportKey){this.errorReportKey=errorReportKey;}
+ public String getFileSha256(){return fileSha256;} public void setFileSha256(String fileSha256){this.fileSha256=fileSha256;}
+ public com.ong.se.organization.domain.Organization getOrganization(){return organization;} public void setOrganization(com.ong.se.organization.domain.Organization organization){this.organization=organization;}
+ public com.ong.se.project.domain.ProjectRef getProject(){return project;} public void setProject(com.ong.se.project.domain.ProjectRef project){this.project=project;}
+ public Instant getStartedAt(){return startedAt;} public void setStartedAt(Instant startedAt){this.startedAt=startedAt;}
+ public Instant getCancelledAt(){return cancelledAt;} public void setCancelledAt(Instant cancelledAt){this.cancelledAt=cancelledAt;}
+ public String getCancelReason(){return cancelReason;} public void setCancelReason(String cancelReason){this.cancelReason=cancelReason;}
+ public String getResultSummary(){return resultSummary;} public void setResultSummary(String resultSummary){this.resultSummary=resultSummary;}
+ public String getErrorMessage(){return errorMessage;} public void setErrorMessage(String errorMessage){this.errorMessage=errorMessage;}
  public Instant getCreatedAt(){return createdAt;} public Instant getCompletedAt(){return completedAt;} public void setCompletedAt(Instant completedAt){this.completedAt=completedAt;}
 }

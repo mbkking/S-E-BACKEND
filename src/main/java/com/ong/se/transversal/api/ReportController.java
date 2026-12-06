@@ -88,4 +88,46 @@ public class ReportController {
     public ResponseEntity<ApiResponse<ReportJobView>> publish(@PathVariable UUID reportId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.publishReport(principal, reportId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
+
+    @PostMapping("/{reportId}/cancel")
+    @PreAuthorize("hasAuthority('report:create')")
+    @Operation(summary = "Annuler rapport", description = "Annule un job rapport si encore possible. Droit: report:create.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Rapport annule"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Rapport deja termine")})
+    public ResponseEntity<ApiResponse<ReportJobView>> cancel(@PathVariable UUID reportId, @RequestBody(required=false) com.ong.se.transversal.api.dto.ReportReviewRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.cancelReport(principal, reportId, request == null ? null : request.comment(), ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @PostMapping("/{reportId}/shares")
+    @PreAuthorize("hasAuthority('report:publish')")
+    @Operation(summary = "Partager rapport", description = "Partage explicite d un rapport a un utilisateur/role cible. Droit: report:publish.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Partage cree"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Requete invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
+    public ResponseEntity<ApiResponse<com.ong.se.transversal.application.TransversalService.ReportShareView>> share(@PathVariable UUID reportId, @RequestBody java.util.Map<String, Object> body, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        UUID targetUserId = body.get("targetUserId") == null ? null : UUID.fromString(String.valueOf(body.get("targetUserId")));
+        String targetRoleCode = body.get("targetRoleCode") == null ? null : String.valueOf(body.get("targetRoleCode"));
+        String permission = body.get("permission") == null ? "READ" : String.valueOf(body.get("permission"));
+        java.time.Instant expiresAt = body.get("expiresAt") == null ? null : java.time.Instant.parse(String.valueOf(body.get("expiresAt")));
+        String note = body.get("note") == null ? null : String.valueOf(body.get("note"));
+        return ResponseEntity.ok(responseFactory.ok(service.shareReport(principal, reportId, targetUserId, targetRoleCode, permission, expiresAt, note, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @GetMapping("/{reportId}/shares")
+    @PreAuthorize("hasAuthority('report:read')")
+    @Operation(summary = "Lister partages rapport", description = "Liste les partages explicites du rapport. Droit: report:read.")
+    public ResponseEntity<ApiResponse<java.util.List<com.ong.se.transversal.application.TransversalService.ReportShareView>>> listShares(@PathVariable UUID reportId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listReportShares(principal, reportId)));
+    }
+
+    @PostMapping("/{reportId}/shares/{shareId}/revoke")
+    @PreAuthorize("hasAuthority('report:publish')")
+    @Operation(summary = "Revoquer partage rapport", description = "Revoque un partage explicite. Droit: report:publish.")
+    public ResponseEntity<ApiResponse<com.ong.se.transversal.application.TransversalService.ReportShareView>> revokeShare(@PathVariable UUID reportId, @PathVariable UUID shareId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+        return ResponseEntity.ok(responseFactory.ok(service.revokeReportShare(principal, reportId, shareId, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+    }
+
+    @GetMapping("/{reportId}/shares/audit")
+    @PreAuthorize("hasAuthority('report:read')")
+    @Operation(summary = "Historique partage rapport", description = "Historique des actions de partage/revocation. Droit: report:read.")
+    public ResponseEntity<ApiResponse<java.util.List<com.ong.se.transversal.application.TransversalService.ReportShareAuditView>>> shareAudit(@PathVariable UUID reportId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listReportShareAudit(principal, reportId)));
+    }
 }
