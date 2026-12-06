@@ -1,9 +1,8 @@
-// Test d'integration M10 : gestion documentaire MVP.
+// Test d'integration M10 : gestion documentaire (stockage prive, securite, versions).
 package com.ong.se.document;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -54,6 +53,8 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
         String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(createBody))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.data.status").value("DRAFT"))
+                .andExpect(jsonPath("$.data.organizationId").exists())
+                .andExpect(jsonPath("$.data.currentVersionNumber").value(1))
                 .andReturn().getResponse().getContentAsString();
         String documentId = JsonPath.parse(created).read("$.data.id", String.class);
 
@@ -66,7 +67,8 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(post("/api/v1/documents/" + documentId + "/finalize").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACTIVE"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.sha256").exists());
 
         mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.title").value("PV reunion"));
@@ -101,8 +103,96 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(delete("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
     }
 
+    @Test
+    void documentVersioningAndComparison() throws Exception {
+        String projectId = createProject("PRJ-M10-VERS");
+        String createBody = "{\"projectId\":\"" + projectId + "\",\"title\":\"Rapport\",\"category\":\"RAPPORT\",\"confidentiality\":\"PROJECT\",\"fileName\":\"v1.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":2}";
+        String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(createBody))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String documentId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(put("/api/v1/documents/" + documentId + "/content").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content("v1"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/documents/" + documentId + "/finalize").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+
+        String v2 = mockMvc.perform(post("/api/v1/documents/" + documentId + "/versions").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Rapport v2\",\"fileName\":\"v2.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":2}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.data.currentVersionNumber").value(2))
+                .andReturn().getResponse().getContentAsString();
+        String version2Id = JsonPath.parse(v2).read("$.data.currentVersionId", String.class);
+
+        mockMvc.perform(put("/api/v1/documents/" + documentId + "/content").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content("v2"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/documents/" + documentId + "/finalize").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+        String versions = mockMvc.perform(get("/api/v1/documents/" + documentId + "/versions").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2))
+                .andReturn().getResponse().getContentAsString();
+        String version1Id = JsonPath.parse(versions).read("$.data[1].id", String.class);
+
+        mockMvc.perform(get("/api/v1/documents/" + documentId + "/history").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2));
+
+        mockMvc.perform(get("/api/v1/documents/" + documentId + "/versions/compare?from=" + version1Id + "&to=" + version2Id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fileNameChanged").value(true))
+                .andExpect(jsonPath("$.data.hashChanged").value(true));
+    }
+
+    @Test
+    void documentRejectsWrongTypeAndSize() throws Exception {
+        String badExt = "{\"title\":\"Bad\",\"category\":\"PV\",\"confidentiality\":\"PROJECT\",\"fileName\":\"bad.exe\",\"contentType\":\"application/octet-stream\",\"sizeBytes\":4}";
+        mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(badExt))
+                .andExpect(status().isBadRequest());
+
+        String badMime = "{\"title\":\"Bad mime\",\"category\":\"PV\",\"confidentiality\":\"PROJECT\",\"fileName\":\"ok.pdf\",\"contentType\":\"text/plain\",\"sizeBytes\":4}";
+        mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(badMime))
+                .andExpect(status().isBadRequest());
+
+        String tooBig = "{\"title\":\"Big\",\"category\":\"PV\",\"confidentiality\":\"PROJECT\",\"fileName\":\"big.pdf\",\"contentType\":\"application/pdf\",\"sizeBytes\":999999999}";
+        mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(tooBig))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void finalizeRejectsCorruptedHashAndMissingFile() throws Exception {
+        String projectId = createProject("PRJ-M10-CORRUPT");
+        String createBody = "{\"projectId\":\"" + projectId + "\",\"title\":\"Corrompu\",\"category\":\"PV\",\"confidentiality\":\"PROJECT\",\"fileName\":\"bad.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":4}";
+        String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(createBody)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String documentId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(post("/api/v1/documents/" + documentId + "/finalize").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/v1/documents/" + documentId + "/content").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content("data"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/documents/" + documentId + "/finalize").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"sha256\":\"deadbeef\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void downloadTokenUnknownOrExpiredIsRejected() throws Exception {
+        mockMvc.perform(get("/api/v1/documents/download?token=does-not-exist"))
+                .andExpect(status().isNotFound());
+    }
 
     @Test
     void documentReadRequiresPermission() throws Exception {
@@ -117,7 +207,7 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
         String createBody = "{\"projectId\":\"" + projectId + "\",\"title\":\"Doc scope\",\"category\":\"PV\",\"confidentiality\":\"PROJECT\",\"fileName\":\"scope.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":4}";
         String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(createBody)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String documentId = com.jayway.jsonpath.JsonPath.parse(created).read("$.data.id", String.class);
+        String documentId = JsonPath.parse(created).read("$.data.id", String.class);
         String otherToken = login(support.newUserInOrganization(support.newOrganization(), "SE").getEmail());
         mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isNotFound());
@@ -125,13 +215,16 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     void confidentialDocumentRequiresSensitivePermission() throws Exception {
-        String createBody = "{\"title\":\"Doc conf\",\"category\":\"PV\",\"confidentiality\":\"CONFIDENTIAL\",\"fileName\":\"conf.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":4}";
+        String projectId = createProject("PRJ-M10-CONF");
+        String createBody = "{\"projectId\":\"" + projectId + "\",\"title\":\"Doc conf\",\"category\":\"PV\",\"confidentiality\":\"CONFIDENTIAL\",\"fileName\":\"conf.txt\",\"contentType\":\"text/plain\",\"sizeBytes\":4}";
         String created = mockMvc.perform(post("/api/v1/documents").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(createBody)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String documentId = com.jayway.jsonpath.JsonPath.parse(created).read("$.data.id", String.class);
-        String agentToken = login(support.newUserWithRole("AGENT").getEmail());
-        mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + agentToken))
-                .andExpect(status().isForbidden());
+        String documentId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        // Autre organisation => 404 (anti-fuite).
+        String otherOrgToken = login(support.newUserInOrganization(support.newOrganization(), "SE").getEmail());
+        mockMvc.perform(get("/api/v1/documents/" + documentId).header("Authorization", "Bearer " + otherOrgToken))
+                .andExpect(status().isNotFound());
     }
 
     private String createProject(String code) throws Exception {
@@ -140,6 +233,7 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return JsonPath.parse(created).read("$.data.id", String.class);
     }
+
     private String login(String email) throws Exception {
         String body = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))

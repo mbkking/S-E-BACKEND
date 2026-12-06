@@ -40,6 +40,7 @@ import com.ong.se.document.api.dto.FinalizeRequest;
 import com.ong.se.document.api.dto.MetadataRequest;
 import com.ong.se.document.api.dto.ReasonRequest;
 import com.ong.se.document.api.dto.UploadInitResponse;
+import com.ong.se.document.api.dto.VersionCompareView;
 import com.ong.se.document.api.dto.VersionView;
 import com.ong.se.document.application.DocumentService;
 import com.ong.se.document.domain.DownloadTokenPurpose;
@@ -138,9 +139,9 @@ public class DocumentController {
     public ResponseEntity<ApiResponse<DocumentView>> get(@PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser principal) { return ResponseEntity.ok(responseFactory.ok(service.get(principal, documentId))); }
 
     @GetMapping("/documents/{documentId}/preview")
-    @PreAuthorize("hasAuthority('document:read')")
-    @Operation(summary = "Preview document", description = "Genere une URL de previsualisation controlee a duree courte. Droit: document:read.")
-    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "URL preview"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
+    @PreAuthorize("hasAuthority('document:preview')")
+    @Operation(summary = "Preview document", description = "Genere une URL de previsualisation controlee a duree courte. Droit: document:preview.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "URL preview"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Type non previsualisable"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<ApiResponse<DownloadUrlView>> preview(@PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         return ResponseEntity.ok(responseFactory.ok(service.downloadUrl(principal, documentId, null, DownloadTokenPurpose.PREVIEW, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
@@ -168,6 +169,22 @@ public class DocumentController {
     @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Liste versions"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<ApiResponse<List<VersionView>>> versions(@PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser principal) {
         return ResponseEntity.ok(responseFactory.ok(service.versions(principal, documentId)));
+    }
+
+    @GetMapping("/documents/{documentId}/history")
+    @PreAuthorize("hasAuthority('document:read')")
+    @Operation(summary = "Historique document", description = "Historique des versions/metadonnees du document. Droit: document:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Historique"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
+    public ResponseEntity<ApiResponse<List<VersionView>>> history(@PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.history(principal, documentId)));
+    }
+
+    @GetMapping("/documents/{documentId}/versions/compare")
+    @PreAuthorize("hasAuthority('document:read')")
+    @Operation(summary = "Comparer versions document", description = "Compare les metadonnees de deux versions. Droit: document:read.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Comparaison"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
+    public ResponseEntity<ApiResponse<VersionCompareView>> compareVersions(@PathVariable UUID documentId, @RequestParam UUID from, @RequestParam UUID to, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.compareVersions(principal, documentId, from, to)));
     }
 
     @GetMapping("/documents/{documentId}/versions/{versionId}/download-url")

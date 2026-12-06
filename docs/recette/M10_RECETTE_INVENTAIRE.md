@@ -1,19 +1,28 @@
 <!-- Recette et inventaire M10 gestion documentaire. -->
-# Recette M10 — Gestion documentaire
+# Recette M10 - Gestion documentaire
 
-## Périmètre livré
-- Migrations V34/V35 : tables `documents`, `document_versions`, `document_download_tokens`, permissions `document:*`, affectations rôles.
-- Domaine/application : `DocumentService`, stockage abstrait `ObjectStorageService` + impl locale `LocalObjectStorageService`, contrôles extension/taille/SHA-256, tokens download courts, confidentialité/scope/audit.
-- API : `GET/POST /documents`, `POST /documents/upload-init`, `PUT /documents/{id}/content`, `POST /documents/{id}/finalize`, `GET /documents/{id}`, preview/download-url, versions, metadata, archive/restore, search, integrity, delete logique, `GET /documents/download?token=`.
-- Sécurité : RBAC par permissions, `ScopeGuard` projet, contrôle `document:read_sensitive`, endpoint download par token autorisé en permitAll contrôlé applicativement.
+## Perimetre livre
+- Migrations additives V66/V67 (V34/V35 conservees) : `documents.organization_id/antivirus_status/storage_provider`, index, permission `document:preview` + mappings roles operationnels (ADMIN exclu).
+- Domaine/application : `DocumentService` durci, stockage abstrait `ObjectStorageService` + `LocalObjectStorageService` prive, controles extension/MIME/taille/nom securise/SHA-256 serveur, reprise upload (append+offset), finalisation atomique, tokens courts download/preview, confidentialite/scope/organisation/proprietaire, audit.
+- API : CRUD/consultation/recherche, upload-init/content/finalize, versions, historique, comparaison versions, preview/download-url, archive/restore, integrity, delete logique, download par token.
+- Securite : RBAC par permissions, `ScopeGuard` projet, controle organisation (anti-fuite inter-tenant), `document:read_sensitive`, endpoint download par token controle applicativement.
 
-## Vérification exécutée
-- `mvnw -DskipTests compile` : BUILD SUCCESS.
-- `mvnw -Dtest=DocumentIntegrationTest test` : 1/1 PASS (Docker/Testcontainers).
+## Verification executee
+- `mvnw clean test-compile` : OK (JAVA_HOME JDK 21).
+- `mvnw -Dtest=DocumentIntegrationTest` : **8/8 PASS** (Docker/Testcontainers).
+- `mvnw clean verify` : **BUILD SUCCESS, 363 tests, 0 echec, 0 erreur** (Docker/Testcontainers, PostgreSQL 18.4).
 
-## Résidus / hors MVP
-- Stockage S3/MinIO, URL présignées cloud natives, CDN.
-- Antivirus réel ClamAV/scan pipeline garanti ; hook MVP `SKIPPED`.
-- OCR/full-text indexing avancé, prévisualisation Office.
-- DLP/rétention réglementaire avancée, contrôle MIME réel profond (Tika), quotas.
-- OpenAPI N-09 détaillé complet, tests négatifs RBAC/scope/confidentialité, Postman dédié.
+## Cas couverts par tests
+- Cycle de vie complet : creation, upload-init, upload, finalisation, lecture, recherche, versions, download URL + telechargement token, metadata, archivage/restauration, integrite, suppression logique.
+- Versionnage : ajout version v2, finalisation, historique, comparaison metadonnees (nom/hash changes).
+- Rejets : extension interdite, MIME incoherent, taille hors limites.
+- Corruption/integrite : finalisation sans contenu, SHA-256 fourni incorrect (conflit).
+- Token : token inconnu rejete.
+- RBAC/scope/confidentialite : sans permission => 403 ; document d'une autre organisation/projet hors perimetre => 404 (anti-fuite) ; document confidentiel hors organisation => 404.
+
+## Residus / hors MVP
+- Stockage S3/MinIO reel, URL presignees cloud natives, CDN.
+- Antivirus reel (ClamAV/ICAP) ; mode par defaut `SKIPPED` NoOp explicitement non adapte a une production exigeant scan reel.
+- OCR/full-text indexing avance, previsualisation Office.
+- DLP/retention reglementaire avancee, scan MIME profond (Tika), quotas.
+- Test d'integration avec scanner antivirus reel (necessite infrastructure externe).

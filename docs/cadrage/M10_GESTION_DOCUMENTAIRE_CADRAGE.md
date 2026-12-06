@@ -1,59 +1,60 @@
 <!-- Document de cadrage M10 Gestion documentaire. -->
-# Cadrage M10 — Gestion documentaire
+# Cadrage M10 - Gestion documentaire
 
-## Métadonnées
-- Module : M10 — Gestion documentaire
-- Source : Catalogue API §11 p.34-36
-- Branche : `m10-gestion-documentaire`
-- Statut : E0-E3 MVP livré sur branche (arbitrages M10-V01..V06 validés)
-- Date : 2026-12-04
+## Metadonnees
+- Module : M10 - Gestion documentaire
+- Source : Catalogue API ?11 p.34-36
+- Branche : `main` (finalisation)
+- Statut : finalise (V66+V67, 2026-12-06)
+- Date : 2026-12-04 (cadrage) / 2026-12-06 (finalisation)
 
-## Périmètre Catalogue (§11)
-Centralise documents, photos, listes de présence, PV et justificatifs, avec classement, confidentialité, versionnage, prévisualisation, téléchargement et archivage.
+## Perimetre Catalogue (?11)
+Centralise documents, photos, listes de presence, PV et justificatifs, avec classement, confidentialite, versionnage, previsualisation, telechargement et archivage.
 
-## Règles métier / validations (SOURCE)
-- Stockage objet privé distinct de PostgreSQL ; la base conserve métadonnées et clé de stockage.
-- Chaque version est immuable et possède empreinte SHA-256 ; nouvelle version = nouvel enregistrement.
-- Vérifier extension, MIME réel, taille, antivirus et noms aléatoires ; ne jamais exposer directement un bucket public.
-- Accès selon projet, catégorie, confidentialité et droits de la donnée source ; URL signée de courte durée.
-- Archiver sans écraser les anciennes versions ; audit des téléchargements sensibles.
-- Suppression logique si non requis/validé ; conservation réglementaire.
+## Regles metier / validations (SOURCE)
+- Stockage objet prive distinct de PostgreSQL ; la base conserve metadonnees et cle de stockage.
+- Chaque version est immuable et possede empreinte SHA-256 ; nouvelle version = nouvel enregistrement.
+- Verifier extension, MIME, taille, antivirus et noms de fichiers securises ; ne jamais exposer directement un bucket public.
+- Acces selon projet, categorie, confidentialite et droits de la donnee source ; URL/token de telechargement a duree courte.
+- Archiver sans ecraser les anciennes versions ; audit des telechargements sensibles.
+- Suppression logique si non requis/valide ; conservation reglementaire.
 
 ## Endpoints Catalogue
-| Méthode | Endpoint | Fonction | Droits indicatifs |
+| Methode | Endpoint | Fonction | Droits |
 |---|---|---|---|
-| GET | `/documents` | projectId, category, confidentiality, q, page, size | Utilisateur autorisé |
-| POST | `/documents` | créer métadonnées et initialiser dépôt | CHEF DE PROJET/SE/Agent selon droits |
-| POST | `/documents/upload-init` | obtenir upload URL ou session multipart | Utilisateur autorisé |
-| PUT | `/documents/{id}/content` | téléverser fichier ou compléter multipart | Propriétaire |
-| POST | `/documents/{id}/finalize` | vérifier taille, MIME, hash et antivirus | Propriétaire/système |
-| GET | `/documents/{documentId}` | métadonnées et versions | Périmètre + confidentialité |
-| GET | `/documents/{id}/preview` | prévisualisation autorisée | Périmètre + confidentialité |
-| GET | `/documents/{id}/download-url` | URL signée courte durée | Périmètre + confidentialité |
-| POST | `/documents/{id}/versions` | ajouter nouvelle version sans écraser | CHEF DE PROJET/SE |
-| GET | `/documents/{id}/versions` | historique versions et hashes | Périmètre projet |
-| GET | `/documents/{id}/versions/{versionId}/download-url` | télécharger version précise | Périmètre + confidentialité |
-| PATCH | `/documents/{id}/metadata` | titre, catégorie, confidentialité, liens | CHEF DE PROJET/SE |
-| POST | `/documents/{id}/archive` | archiver avec motif | CHEF DE PROJET/ADMIN habilité |
-| POST | `/documents/{id}/restore` | restaurer visibilité si autorisé | CHEF DE PROJET/ADMIN habilité |
-| GET | `/documents/search` | recherche plein texte et filtres | Utilisateur autorisé |
-| GET | `/documents/{id}/integrity` | hash SHA-256 et résultat vérification | CHEF DE PROJET/ADMIN |
-| DELETE | `/documents/{id}` | suppression logique si non requis/validé ; conservation réglementaire | Droit spécifique |
+| GET | `/documents` | projectId, category, confidentiality, q, page, size | `document:read` |
+| POST | `/documents` | creer metadonnees et initialiser depot | `document:create` |
+| POST | `/documents/upload-init` | obtenir session d'upload | `document:create` |
+| PUT | `/documents/{id}/content` | televerser fichier (reprise append+offset) | `document:create` |
+| POST | `/documents/{id}/finalize` | verifier taille, MIME, hash et antivirus | `document:create` |
+| GET | `/documents/{documentId}` | metadonnees et version courante | `document:read` |
+| GET | `/documents/{id}/preview` | previsualisation autorisee (types surs) | `document:preview` |
+| GET | `/documents/{id}/download-url` | URL/token courte duree | `document:download` |
+| POST | `/documents/{id}/versions` | ajouter nouvelle version sans ecraser | `document:update` |
+| GET | `/documents/{id}/versions` | historique versions et hashes | `document:read` |
+| GET | `/documents/{id}/versions/compare` | comparaison metadonnees de deux versions | `document:read` |
+| GET | `/documents/{id}/history` | historique documentaire (versions) | `document:read` |
+| GET | `/documents/{id}/versions/{versionId}/download-url` | telecharger version precise | `document:download` |
+| PATCH | `/documents/{id}/metadata` | titre, categorie, confidentialite, liens | `document:update` |
+| POST | `/documents/{id}/archive` | archiver avec motif | `document:archive` |
+| POST | `/documents/{id}/restore` | restaurer visibilite si autorise | `document:archive` |
+| GET | `/documents/search` | recherche et filtres | `document:read` |
+| GET | `/documents/{id}/integrity` | hash SHA-256 et verification | `document:integrity` |
+| DELETE | `/documents/{id}` | suppression logique | `document:delete` |
+| GET | `/documents/download?token=` | telechargement par token court (controle applicatif) | token valide |
 
-## Contrats JSON de référence (SOURCE)
-- Création métadonnées : `projectId, title, category, confidentiality, relatedEntityType, relatedEntityId, fileName, contentType, sizeBytes`.
-- Finalisation : `storageUploadId, sha256`.
+## Arbitrages valides / appliques
+- **M10-V01 (stockage MVP)** : abstraction `ObjectStorageService` ; implementation locale privee (filesystem hors webroot) + metadonnees/cles en PostgreSQL. Interface compatible branchement S3/MinIO.
+- **M10-V02 (upload MVP)** : flow `POST /documents` + `upload-init` + `PUT /content` (append+offset pour reprise) + `finalize` ; download/preview via token court en DB (pas de bucket public).
+- **M10-V03 (securite fichiers)** : taille max configurable (20 Mo), whitelist extension, controle MIME coherent avec extension, nom de fichier securise (pas de chemin/traversal), nom stockage aleatoire, SHA-256 calcule serveur, verification integrite.
+- **M10-V04 (versionnage/immutabilite)** : table `document_versions` immuable ; nouvelle version = nouvel enregistrement ; metadonnees document modifiables, contenu versionne non ecrase. Historique + comparaison metadonnees.
+- **M10-V05 (confidentialite/acces)** : niveaux `PUBLIC_PROJECT, PROJECT, CONFIDENTIAL, RESTRICTED` ; controle ScopeGuard projet + organisation + `document:read_sensitive` pour confidentiel/restricted ; audit download/preview/upload/finalize/archive/delete.
+- **M10-V06 (recherche/preview)** : recherche MVP SQL `ILIKE` sur titre ; previsualisation limitee aux types surs (PDF/image/text/csv) via endpoint controle.
+- **M10-V07 (antivirus)** : hook configurable `app.document.antivirus`. Defaut `SKIPPED` = NoOp (aucun scan reel) ? explicitement non adapte a une production exigeant une analyse antivirus reelle. Brancher un scanner externe avant production sensible.
+- **M10-V08 (RBAC)** : V67 ajoute `document:preview` et mappings operationnels ; ADMIN reste strictement technique (V52).
 
-## Arbitrages validés (M10-V01..V06)
-- **M10-V01 (stockage MVP)** : pas de bucket S3/MinIO en MVP local ; stockage objet abstrait avec implémentation locale privée (filesystem hors webroot) + métadonnées/clés en PostgreSQL. Interface `ObjectStorageService` pour branchement S3 ultérieur.
-- **M10-V02 (upload MVP)** : flow simplifié `POST /documents` (métadonnées) + `PUT /documents/{id}/content` multipart/octet + `POST /documents/{id}/finalize` ; `upload-init` retourne session locale opaque. URL signée download simulée par endpoint contrôlé avec token court en DB (pas de bucket public).
-- **M10-V03 (sécurité fichiers)** : contrôle taille max configurable, extension whitelist, détection MIME réelle (Tika/probe), nom stockage aléatoire, SHA-256 calculé serveur. Antivirus : hook interface, implémentation MVP `NoOp` ou `ClamAV` configurable (à valider).
-- **M10-V04 (versionnage/immutabilité)** : table `document_versions` immuable ; nouvelle version = nouveau fichier + hash ; métadonnées document modifiables, contenu versionné non écrasé. Archivage/suppression logique par statut.
-- **M10-V05 (confidentialité/accès)** : niveaux `PUBLIC_PROJECT, PROJECT, CONFIDENTIAL, RESTRICTED` (MVP) ; contrôle via ScopeGuard projet + permission `document:read_sensitive` pour confidentiel/restricted ; audit download/preview.
-- **M10-V06 (recherche/preview)** : recherche MVP SQL `ILIKE` sur titre/nom/catégorie ; prévisualisation limitée aux types sûrs (PDF/image) via endpoint contrôlé. Full-text avancé différé.
-
-## Hors scope MVP
-- S3/MinIO réel, CDN, URL présignée cloud native.
-- Antivirus ClamAV intégré garanti en CI/runtime (hook seulement).
-- OCR/full-text indexing, prévisualisation Office.
-- DLP/rétention réglementaire avancée.
+## Ecarts assumes / hors scope
+- S3/MinIO reel, CDN, URL presignee cloud native (abstraction prete).
+- Antivirus reel ClamAV/ICAP/pipeline garanti (hook seulement).
+- OCR/full-text indexing, previsualisation Office.
+- DLP/retention reglementaire avancee, quotas fins, scan MIME profond (Tika).
