@@ -4,59 +4,92 @@
 ## Métadonnées
 - Module : M6 — Tableaux de bord et analyses
 - Source : Catalogue API §7 p.24-25
-- Branche : `m6-tableaux-de-bord-analyses`
-- Statut : LIVRÉ (E0 cadrage, en attente validation arbitrages)
-- Date : 2026-12-03
+- Branche : `main`
+- Statut : LIVRÉ / FINALISÉ (données réelles M1/M3/M5/M7/M8/M9)
+- Date de finalisation : 2026-12-06
 
 ## Périmètre Catalogue (§7)
-Le dashboard expose des agrégats autorisés sur projets, budgets, activités, bénéficiaires, indicateurs, risques et couverture géographique.
+Le dashboard expose des agrégats autorisés sur projets, budgets, activités, bénéficiaires, indicateurs,
+risques, évaluations et couverture géographique. Aucun agrégat n'est simulé : chaque métrique provient
+d'une source métier réelle, ou porte explicitement `sourceStatus=NOT_AVAILABLE` lorsque la source
+n'existe pas pour le périmètre demandé (ex. aucune ligne budgétaire).
 
 ### Règles métier / validations (SOURCE Catalogue §7)
-- Filtres communs : projet, période, région, département, commune, village, composante.
-- Afficher séparément taux d’atteinte indicateur et taux d’exécution physique.
-- Tout agrégat indique période, unité, source, date de mise à jour et statut de validation.
+- Filtres communs : organisation, projets, période, région, département, commune, village, composante,
+  bailleur, statut, niveau de résultat, profil.
+- Afficher séparément taux d'atteinte indicateur et taux d'exécution physique.
+- Tout agrégat indique période, unité, source, date de mise à jour (`generatedAt`) et statut de validation.
 - Appliquer les droits de périmètre et de confidentialité aux agrégats comme aux exports.
 - Ne jamais additionner des taux : recalculer depuis numérateurs et dénominateurs agrégés comparables.
+- Distinguer budget prévu, financement obtenu, engagement et dépense ; ne jamais déduire une dépense
+  sans lignes budgétaires réelles.
 
-### Endpoints Catalogue
-| Méthode | Endpoint | Fonction / paramètres principaux | Droits indicatifs |
+### Endpoints exposés
+| Méthode | Endpoint | Fonction / paramètres principaux | Droits |
 |---|---|---|---|
-| GET | `/dashboards/portfolio` | filtres globaux autorisés | DIR / COORD |
-| GET | `/dashboards/projects/{projectId}` | indicateurs projet et exécution | CHEF DE PROJET / SE / lecture autorisée |
-| GET | `/dashboards/indicators` | performance par indicateur/période | SE / DIR / COORD |
-| GET | `/dashboards/activities` | planifié/réalisé/retard/achevé | CHEF DE PROJET / COORD |
-| GET | `/dashboards/beneficiaries` | ménages, individus, uniques, direct/indirect | SE / DIR agrégé |
-| GET | `/dashboards/risks` | criticité, statut, tendances | CHEF DE PROJET / COORD / DIR |
-| GET | `/dashboards/geography` | couverture par niveau administratif | COORD / SE |
-| GET | `/dashboards/budget` | budget approuvé et agrégats autorisés | FIN / DIR selon droit |
-| GET | `/dashboards/trends` | séries temporelles et comparaisons | SE / DIR |
-| POST | `/dashboards/export` | exporter les données du dashboard selon filtres | Droit export |
-| GET | `/dashboards/exports/{jobId}` | état et lien de téléchargement signé | Créateur |
+| GET | `/dashboards/overview` | vue globale multi-domaines filtrée par permissions | `dashboard:overview:read` |
+| GET | `/dashboards/portfolio` | portefeuille projets autorisés | `dashboard:portfolio:read` |
+| GET | `/dashboards/projects/{projectId}` | dashboard d'un projet (périmètre vérifié) | `dashboard:project:read` |
+| GET | `/dashboards/indicators` | performance par indicateur/période (calcul M3) | `dashboard:indicator:read` |
+| GET | `/dashboards/activities` | planifié/réalisé/retard/achevé/actions correctives | `dashboard:activity:read` |
+| GET | `/dashboards/beneficiaries` | ménages, individus, uniques, direct/indirect, âge/sexe | `dashboard:beneficiary:read` |
+| GET | `/dashboards/risks` | criticité, statut, mesures d'atténuation | `dashboard:risk:read` |
+| GET | `/dashboards/evaluations` | évaluations et recommandations M7 | `dashboard:evaluation:read` |
+| GET | `/dashboards/geography` | couverture par niveau administratif | `dashboard:geography:read` |
+| GET | `/dashboards/zones` | analyse par zone (`zoneLevel`) | `dashboard:geography:read` |
+| GET | `/dashboards/periods` | analyse par période (`granularity`) | `dashboard:overview:read` |
+| GET | `/dashboards/series` | séries temporelles (`granularity`) | `dashboard:trend:read` |
+| GET | `/dashboards/breakdown` | répartition par dimension (`groupBy`) | `dashboard:overview:read` |
+| GET | `/dashboards/filters` | valeurs de filtres disponibles dans le périmètre | `dashboard:filter:read` |
+| GET | `/dashboards/me` | profil et sections accessibles | `dashboard:profile:read` |
+| GET | `/dashboards/budget` | prévu / engagé / dépensé / disponible | `dashboard:budget:read` |
+| GET | `/dashboards/trends` | tendances agrégées | `dashboard:trend:read` |
+| POST | `/dashboards/export` | export CSV/JSON d'une `section` filtrée | `dashboard:export:create` |
+| GET | `/dashboards/exports/{jobId}` | état de l'export (propriétaire uniquement) | `dashboard:export:read` |
+| GET | `/dashboards/exports/{jobId}/download` | téléchargement du fichier | `dashboard:export:read` |
 
-### Contrats JSON de référence (SOURCE)
-Filtres communs : `projectIds`, `from`, `to`, `regionIds`, `componentIds`, `groupBy`.
-Métrique : `metric`, `period`, `unit`, `value`, `numerator`, `denominator`, `source`, `updatedAt`, `validationStatus`.
+### Contrats JSON de référence
+- `DashboardFilter` : `projectIds`, `from`, `to`, `regionIds`, `componentIds`, `groupBy`, `organizationId`,
+  `donorId`, `statuses`, `indicatorLevels`, `zoneLevel`, `granularity`, `indicatorIds`, `profile`.
+- `DashboardSectionView` : `section`, `profile`, `scope`, `period`, `generatedAt`, `sourceStatus`, `metrics`,
+  `details`.
+- `MetricView` : `metric`, `period`, `unit`, `value`, `numerator`, `denominator`, `source`, `updatedAt`,
+  `validationStatus`, `sourceStatus`.
 
 ## Dépendances / disponibilité des données
-- M1 Projets : DISPONIBLE (projets, composants, activités, zones).
-- M3 Indicateurs : DISPONIBLE (indicateurs/cibles/réalisations/performance).
-- M5 Exécution : DISPONIBLE (avancements, statuts activité, actions correctives).
-- M7 Budget/financier : **NON LIVRÉ** — endpoint `/dashboards/budget` en MVP limité aux champs budget projet déjà présents ou réponse explicite "source non disponible".
-- M8 Bénéficiaires : **NON LIVRÉ** — `/dashboards/beneficiaries` retourne agrégat vide explicite / 501 contractuel à arbitrer.
-- M9 Risques : **NON LIVRÉ** — `/dashboards/risks` idem.
+- M1 Projets : DISPONIBLE (projets, composants, activités, zones, bailleurs, partages).
+- M3 Indicateurs : DISPONIBLE (indicateurs/cibles/réalisations) ; taux recalculés depuis les valeurs validées.
+- M5 Exécution : DISPONIBLE (avancements, statuts activité, blocages, retards, actions correctives).
+- M7 Évaluations : DISPONIBLE (évaluations, recommandations).
+- M8 Bénéficiaires : DISPONIBLE (bénéficiaires, ménages, interventions).
+- M9 Risques : DISPONIBLE (risques, criticité, mesures d'atténuation).
+- Budget : `projects.budget_amount` (prévu), `budget_lines.committed_amount` (engagé),
+  `budget_lines.actual_amount` (dépensé). Financement obtenu non modélisé → `NOT_AVAILABLE` ciblé.
 
-## Arbitrages proposés (à valider avant M6-E1)
-- **M6-V01 (MVP dépendances)** : implémenter complètement portfolio/projects/indicators/activities/trends/geography sur données M1/M3/M5 ; beneficiaries/risks/budget retournent structure valide avec `sourceStatus=NOT_AVAILABLE` et métriques vides tant que M7/M8/M9 non livrés (pas de fausses données).
-- **M6-V02 (modèle)** : pas de snapshot persistant MVP ; agrégats calculés à la requête (requêtes SQL/JPA). `AggregateSnapshot` différé si perf insuffisante.
-- **M6-V03 (exports)** : `POST /dashboards/export` crée un `ExportJob` async minimal (statut PENDING/READY/FAILED) et `GET /exports/{jobId}` expose état ; génération fichier CSV/JSON MVP, PDF/XLSX différé. Lien signé simulé/local MVP.
-- **M6-V04 (périmètre/accès)** : `ScopeGuard` sur projectIds/org ; endpoints globaux filtrés par projets accessibles. Droits indicatifs mappés aux permissions `dashboard:*` et rôles existants (DIR/COORD/CP/SE/FIN selon endpoint).
-- **M6-V05 (géographie)** : couverture basée sur `project_zones` M1 + agrégats activité/indicateur disponibles ; niveaux région/département/commune/village.
+## Décisions retenues
+- **M6-V01 (données réelles)** : tous les domaines livrés sont agrégés depuis leurs tables métier ;
+  `NOT_AVAILABLE` uniquement lorsque la source est absente, jamais pour masquer une donnée existante.
+- **M6-V02 (calcul à la requête)** : agrégats SQL/JPA en lecture seule, sans snapshot persistant ; index
+  d'agrégation ajoutés par V58.
+- **M6-V03 (exports)** : export synchrone MVP CSV/JSON réutilisant le moteur de section ; `section` exposé
+  dans `CreateExportRequest` ; jobs stockés dans `dashboard_export_jobs`.
+- **M6-V04 (périmètre/accès)** : résolution de périmètre côté service (projet > village > commune >
+  département > région > organisation + partages actifs) ; une affectation géographique n'accorde pas
+  toute l'organisation. `@PreAuthorize` par permission et filtrage par domaine dans les vues transverses.
+- **M6-V05 (géographie)** : couverture basée sur `project_zones` + agrégats activités/bénéficiaires/
+  interventions/budget, par niveau région/département/commune/village.
+- **M6-V06 (profils)** : profils DIRECTION, COORDINATION, CHEF_PROJET, SUIVI_EVALUATION, FINANCE,
+  SUPERVISION, AGENT, ADMINISTRATION, BAIL, LECTEUR ; sections filtrées par permissions effectives.
+- **M6-V07 (RBAC)** : V58 ajoute 4 permissions et mappe les rôles opérationnels ; V59 complète les profils
+  (DIR exécution/géographie, COORD bénéficiaires/tendances, CP indicateurs/géographie, SE exécution, SUP
+  exécution/géographie). ADMIN reste strictement technique et n'obtient aucun droit métier dashboard.
 
-## Hors scope M6-E0/E1
+## Hors scope M6
 - BI/OLAP externe, cache distribué, streaming, materialized views complexes, PDF/XLSX avancé.
-- Données M7/M8/M9 réelles tant que modules non livrés.
+- Financement obtenu tant que le modèle de financement n'est pas livré.
 
-## Critères de sortie E0
-- Cadrage + ADR créés.
-- SUIVI mis à jour.
-- Arbitrages M6-V01..V05 soumis à validation.
+## Critères de sortie
+- Endpoints et contrats stables documentés.
+- Agrégats réels M1/M3/M5/M7/M8/M9 et budgets distincts.
+- Périmètres et permissions vérifiés par tests d'intégration inter-utilisateurs.
+- OpenAPI exporté et documentation alignée.

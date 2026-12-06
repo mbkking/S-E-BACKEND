@@ -2,7 +2,7 @@
 # Suivi d'avancement — Plateforme Suivi-Évaluation (backend)
 
 **Projet :** plateforme de suivi-évaluation ONG — backend `S-E-backend`
-**Lot courant :** Module 5 Suivi de l'exécution et actions correctives **finalisé (V57, 2026-12-06)** ; Module 4 finalisé (V56) ; Module 3 finalisé (V55) ; Module 2 finalisé (V54) ; Module 1 finalisé (V53) ; Module 0 finalisé (V52) ; audits M1-M4 clos ; suite = audit M6 sur demande.
+**Lot courant :** Module 6 Tableaux de bord et analyses **finalisé (V58+V59, 2026-12-06)** ; Module 5 finalisé (V57) ; Module 4 finalisé (V56) ; Module 3 finalisé (V55) ; Module 2 finalisé (V54) ; Module 1 finalisé (V53) ; Module 0 finalisé (V52) ; suite = audits M7-M11 sur demande.
 **Dernière mise à jour :** 2026-12-06
 **Statut global :** M0-M11 testés/mergés sur main ; durcissement H1-H5 mergé sur main ; Module 0 finalisé (V52) ; **M1 finalisé en V53** ; **M2 finalisé en V54 (théorie du changement, résultats enrichis, workflow soumission/validation/publication, historique, versionnement par copie)** ; **M3 finalisé en V55 (métadonnées enrichies, cibles désagrégées, workflow complet, calculs directionnels, statistiques/agrégats, liens résultats, historique)** ; **M4 finalisé en V56 (collecte terrain, validation serveur des réponses, appareils de synchronisation, pièces jointes réelles M10, import CSV/Excel réel)** ; **M5 finalisé en V57 (suivi d'exécution, workflow d'avancement, variance, actions correctives traçables, missions terrain)** ; audits M1, M2, M3 et M4 clos ; **340 tests verts** (verify 2026-12-06).
 **Documents de référence :** `Catalogue_API.pdf` v1.1 (67 p.), `Cahier_des_charge.pdf` (62 p.), `docs/cadrage/MODULE_0_CADRAGE.md`.
@@ -67,10 +67,11 @@
 | M5-E3 | Recette/inventaire M5 + tests négatifs/RBAC | `TESTÉ` | `ExecutionIntegrationTest` 7/7 PASS (flux, RBAC progress/corrective, scope inter-org, validation 400, version corrective). Version corrective `POST /progress/{id}/corrective` ajoutée. Overdue optimisé par projets accessibles. OpenAPI M5 annotée (réponses + schémas DTO clés). Postman M5 commité. Recette `docs/recette/M5_RECETTE_INVENTAIRE.md`. |
 | M5-FINAL | Finalisation M5 (V57) : suivi d'exécution, avancement, variance, actions correctives, missions terrain | `TERMINÉ` | V57 additive ; `ExecutionIntegrationTest` 16/16 ; `mvnw verify` **340 tests verts** ; OpenAPI régénéré (**291 paths, 432 schémas**) ; cadrage/ADR-0019/recette/SUIVI alignés. |
 | E9 (P1) | Compléments : invitations, appareils, MFA, délégations, sessions avancées | `HORS LOT` du socle | Dépend de E8 et de B-11. |
-| M6-E0 | Cadrage M6 tableaux de bord et analyses | `TESTÉ` | Branche `m6-tableaux-de-bord-analyses` ; cadrage + ADR-0020 (M6-V01..V05 validés). |
-| M6-E1 | Migrations/entités/repos/permissions M6 | `TESTÉ` | V26 `dashboard_export_jobs`, V27 permissions `dashboard:*`, entité/repo ; compile OK, Flyway appliqué en test. |
-| M6-E2 | API M6 dashboards/exports MVP | `TESTÉ` | Endpoints Catalogue §7 (portfolio/project/indicators/activities/beneficiaries/risks/geography/budget/trends/export/exports/{id}). Sources M7/M8/M9 en `NOT_AVAILABLE` MVP. `DashboardIntegrationTest` 1/1 PASS Docker. |
-| M6-E3 | Recette M6 | `LIVRÉ` | `docs/recette/M6_RECETTE_INVENTAIRE.md` ; résidus M7/M8/M9, exports PDF/XLSX, snapshots/perf, OpenAPI N-09, tests RBAC négatifs. |
+| M6-E0 | Cadrage M6 tableaux de bord et analyses | `TERMINÉ` | Cadrage + ADR-0020 alignés sur les modules livrés (M1/M3/M5/M7/M8/M9). |
+| M6-E1 | Migrations/entités/repos/permissions M6 | `TERMINÉ` | V26 `dashboard_export_jobs`, V27 permissions `dashboard:*`, V58 additive (4 permissions transverses, mappings, 13 index), V59 complément des mappings de profils. |
+| M6-E2 | API M6 dashboards/exports | `TERMINÉ` | Endpoints overview/portfolio/project/indicators/activities/beneficiaries/risks/evaluations/geography/zones/periods/series/breakdown/filters/me/budget/trends/export. Agrégats réels M1/M3/M5/M7/M8/M9, budgets prévu/engagé/dépensé, périmètre et profils, `NOT_AVAILABLE` ciblé. |
+| M6-E3 | Recette M6 | `TERMINÉ` | `DashboardIntegrationTest` 9/9 PASS (données contrôlées, séries, zones, profils, RBAC, périmètres, exports) ; `RbacSeedInvariantsTest` 4/4 PASS. |
+| M6-FINAL | Finalisation M6 (V58+V59) : tableaux de bord, analyses, profils, filtres, séries, exports | `TERMINÉ` | V58/V59 additives ; `DashboardIntegrationTest` 9/9 ; `mvnw verify` vert ; OpenAPI régénéré ; cadrage/ADR-0020/recette/SUIVI alignés. |
 | M7-E0 | Cadrage M7 évaluations et recommandations | `TESTÉ` | Branche `m7-evaluations-recommandations` ; cadrage + ADR-0021 (M7-V01..V05 validés). |
 | M7-E1 | Migrations/entités/repos/permissions M7 | `TESTÉ` | V28/V29, entités/repos M7 ; compile OK. |
 | M7-E2 | API M7 évaluations/recommandations | `TESTÉ` | Endpoints Catalogue §8 MVP (évaluations, critères, questions, méthodes, constats, preuves, recommandations, workflow submit/approve/publish, export JSON/CSV) ; compile OK. |
@@ -778,6 +779,55 @@ Finalisation de M5 pour un suivi opérationnel complet de l'exécution et un mé
 
 ---
 
+### 3.14quater M6-FINAL — Finalisation du module M6 Tableaux de bord et analyses (2026-12-06)
+
+Finalisation de M6 pour produire des statistiques réelles à partir de M1/M3/M5/M7/M8/M9, avec profils, filtres, séries, répartitions, périmètres stricts et exports. Migrations **V58/V59** strictement additives (V26/V27 inchangées).
+
+#### Livré
+
+| Domaine | Contenu |
+|---|---|
+| Vue globale / portefeuille | `overview` et `portfolio` : projets/statuts, activités, indicateurs, bénéficiaires, risques, actions correctives, évaluations, budget. Sections filtrées par permission de domaine pour éviter les fuites. |
+| Indicateurs M3 | Réalisations validées / cibles recalculées par unité/direction/méthode, sans addition de taux. Répartition par niveau, cible et taux d'atteinte. |
+| Exécution M5 | Statuts activités, achevées/en cours/retard/bloquées, quantités planifiées/validées, taux d'exécution, actions correctives ouvertes/en retard/critiques. |
+| Bénéficiaires M8 | Bénéficiaires uniques, direct/indirect, ménages, interventions, répartition par sexe et tranche d'âge. |
+| Risques M9 | Risques par statut/criticité, matrice probabilité × impact, mesures ouvertes et en retard. |
+| Évaluations M7 | Évaluations par statut/type, recommandations ouvertes/en cours/mises en œuvre. |
+| Géographie / zones | `geography` et `zones` par niveau région/département/commune/village : projets, activités, bénéficiaires, interventions, budget. |
+| Périodes / séries | `periods`, `series` et `breakdown` avec granularité (`DAY/WEEK/MONTH/QUARTER/YEAR`) et dimensions (`PROJECT_STATUS`, `INDICATOR_LEVEL`, `ZONE`, `DONOR`, etc.). |
+| Budget | Prévision (`projects.budget_amount`), engagement (`budget_lines.committed_amount`), dépense (`budget_lines.actual_amount`), disponible et taux, par devise. `NOT_AVAILABLE` ciblé sans lignes. |
+| Profils / filtres | `me` expose profil et sections ; `filters` expose projets, bailleurs, zones, statuts et granularités du périmètre. |
+| Périmètre / RBAC | Résolution projet > village > commune > département > région > organisation + partages actifs. Permissions V58 `dashboard:overview:read`, `dashboard:filter:read`, `dashboard:evaluation:read`, `dashboard:profile:read` ; V59 complète les profils (DIR exécution/géographie, COORD bénéficiaires/tendances, CP indicateurs/géographie, SE exécution, SUP exécution/géographie). Jamais ADMIN. |
+| Exports | `POST /dashboards/export` avec `format`, `filters`, `section` ; CSV/JSON privé au créateur. |
+
+#### Corrections M6-FINAL
+
+| ID | Anomalie | Décision |
+|---|---|---|
+| M6-F1 | Domaines M7/M8/M9 renvoyaient `NOT_AVAILABLE` alors que les sources sont livrées. | Agrégats réels branchés sur évaluations, bénéficiaires/interventions et risques/mitigations. |
+| M6-F2 | Budget limité au montant prévu, sans distinguer engagement/dépense. | Lecture `budget_lines` ; prévu/engagé/dépensé/disponible/taux ; `NOT_AVAILABLE` si aucune ligne. |
+| M6-F3 | Vue globale sans gating : risque de fuite d'agrégats entre profils. | `overview`/`portfolio`/`project` n'agrègent que les domaines autorisés par permission. |
+| M6-F4 | Pas de vues par zone/période/série/répartition ni de filtres disponibles. | Endpoints `zones`, `periods`, `series`, `breakdown`, `filters`, `me` et paramètres associés. |
+| M6-F5 | Profils non exposés, permissions transverses manquantes. | V58 (4 permissions, mappings opérationnels, 13 index) + `DashboardProfileView`. |
+| M6-F6 | Tests M6 mono-scénario, sans contrôle des calculs ni des périmètres. | `DashboardIntegrationTest` réécrit avec jeu de données M1/M3/M5/M7/M8/M9 et 9 scénarios. |
+
+#### Vérifications
+
+- `mvnw.cmd -q -DskipTests compile` / `test-compile` : BUILD SUCCESS.
+- `DashboardIntegrationTest` : **9/9 PASS** (agrégats réels, budget, indicateurs, zones, séries/périodes, profils/filtres, périmètres inter-utilisateurs, RBAC, exports).
+- `RbacSeedInvariantsTest` : **4/4 PASS** (permissions V58 conformes, ADMIN technique).
+- `mvnw.cmd -B verify` : **BUILD SUCCESS**, **347 tests**, 0 échec, 0 erreur.
+- Flyway : V57 → **V58** → **V59** (mappings de profils complétés).
+- OpenAPI régénéré depuis `/v3/api-docs` : **299 paths, 447 schémas**.
+
+#### Écarts restants
+
+- Financement obtenu non modélisé (`NOT_AVAILABLE`).
+- Export PDF/XLSX hors scope MVP (CSV/JSON).
+- Pas de snapshot persistant ni cache ; index V58 en place.
+
+---
+
 ### 3.15 M0-FINAL — Finalisation du socle : révocation immédiate, sessions A-12, MFA et moindre privilège ADMIN (2026-12-05)
 
 Finalisation du Module 0 après les audits M0-M4. Constats : la révocation de session n'agissait que sur le refresh token (access token valide jusqu'à 15 min) ; A-12 n'était que partiellement livré (`revoke-all`) ; les endpoints MFA étaient seulement authentifiés, sans permission dédiée ni limitation ; ADMIN détenait toutes les permissions, y compris les lectures nominatives et documentaires (B-09).
@@ -1161,3 +1211,4 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-06 | M3-FINAL | Finalisation M3 Indicateurs, cibles et réalisations (migration additive **V55** `V55__finalize_m3_indicators_targets_realisations.sql`, sans réécrire V20/V21) : **indicateur** enrichi (`indicator_type`, `means_of_verification`, `manager_id`, statut `ACTIVE/INACTIVE/ARCHIVED`, `baseline_date`, `calculation_version`) ; **cibles** désagrégées (`disaggregation_id`/`disaggregation_value`) et multi-périodes sans écrasement, chevauchement même granularité+désagrégation 409 ; **réalisations** avec `justification`, désagrégation et traçabilité de workflow ; **workflow** `SUBMITTED→VALIDATED/REJECTED` uniquement, séparation déclarant/validateur RG-21 (409), correction hors `VALIDATED` remettant en `SUBMITTED`, `VALIDATED` immuable (409) ; **calculs** directionnels `INCREASE = réalisé/cible×100`, `DECREASE = cible/réalisé×100`, cible nulle/absente `N/A`, progression depuis baseline, garde-fous division par zéro, agrégations `SUM/AVERAGE/LAST/COUNT/MIN/MAX_VALIDATED`, agrégat multi-indicateurs refusé si projet/unité/sens/méthode différents ; **désagrégations** create/update/delete protégé (409 si utilisée) ; **historique** append-only `indicator_history` ; **API** catalogue filtré (`type`/`status`/`managerId`), statistiques par indicateur et agrégat, `GET /indicators/{id}/results`, `PATCH /realisations/{id}`, `PATCH/DELETE` désagrégations ; permissions `indicator:validate_realisation` étendues CP/COORD/DIR. Tests : `IndicatorIntegrationTest` **15/15 PASS** (cycle de vie, DECREASE, zéro/N/A, valeurs nulles, cibles multiples, chevauchements, rejet/correction, immutabilité, désagrégations, statistiques, agrégats, RBAC/scope) ; `mvnw -B verify` **328 tests verts**, BUILD SUCCESS ; Flyway V54→**V55** ; OpenAPI régénéré (**281 paths, 418 schémas**) ; cadrage M3, ADR-0017, recette M3 et ce suivi alignés. Écarts assumés : export CSV/XLSX/PDF 400 explicite, stub imports M11, `zoneLabel` libre, partages M0 absents de la liste. | Agent |
 | 2026-12-06 | M4-FINAL | Finalisation M4 formulaires/collecte/sync (migration additive **V56** `V56__finalize_m4_collection_sync_attachments_imports.sql`, sans réécrire V22/V23/V36/V50) : **collecte terrain** (`assigned_to`, `zone_id`, `collection_date`, `respondent_type`, `respondent_ref`, `beneficiary_id`, bornes GPS, cohérence projet/organisation) ; **validation serveur BF-M4-06** (`SubmissionValidator` : types, obligatoires, options, GPS, fichiers, `showIf`/`visibleIf`, rejouée création/soumission/sync) ; **synchronisation** (`sync_devices` propriétaire unique, refus global d'un appareil d'autrui, `sync_receipts.owner_id`, `GET /sync/status` propriétaire + périmètre, rejets non persistés pour reprise) ; **pièces jointes réelles** (M10 `ObjectStorageService`, multipart/fragments, 1 Mo/20 Mo, SHA-256 serveur, type MIME/extension, assemblage, finalisation, download sécurisé, suppression, nettoyage planifié) ; **import CSV/XLSX/XLS réel** (Apache POI + commons-csv, colonnes/alias, validation métier, erreurs par ligne, doublons, idempotence SHA-256 + formulaire + créateur, `collection_import_jobs`, traitement partiel `REQUIRES_NEW`) ; **RBAC** `attachment:read` pour rôles opérationnels (ADMIN reste technique) ; conflits M11 évités (`collection_import_jobs`, `GET /imports/collections/{jobId}`). Tests : `CollectionIntegrationTest` **19/19 PASS** (upload réel, mauvais type/taille/hash, doublon, sync répétée, conflit, mauvais propriétaire, autre organisation, version incompatible, imports CSV/XLSX, reprise) ; `mvnw.cmd -B verify` **334 tests verts**, BUILD SUCCESS ; Flyway V55→**V56** ; ADR-0018 **Accepté**, cadrage/recette/SUIVI alignés. Écarts assumés : antivirus non intégré, PWA/IndexedDB et notifications hors backend, import partiel par conception. OpenAPI régénéré (**286 paths, 423 schémas**). | Agent |
 | 2026-12-06 | M5-FINAL | Finalisation M5 Suivi de l'exécution et actions correctives (migration additive **V57** `V57__finalize_m5_execution_actions_correctives.sql`, sans réécrire V24/V25) : **suivi activités** (zone, dates réelles, justificatifs, blocage, responsable, quantités planifiée/validée) ; **avancement** workflow `DRAFT→SUBMITTED→VALIDATED/REJECTED`, rejet motivé, version corrective, calcul quantité validée/planifiée, agrégation pondérée, `ACHEVEE` automatique et réouverture ; **écarts/retards** (`/activities/overdue`, variance) ; **actions correctives** (cause, responsable, échéance, priorité, avancement, preuves, vérification, clôture/annulation, historique typé, liens activité/projet/risque/recommandation) ; **missions terrain** (zone, équipe, programme, constats, preuves, dates réelles, workflow `PLANNED→IN_PROGRESS→DONE→VALIDATED`/`CANCELLED`, validation) ; **RBAC** `field_mission:*` + `corrective_action:verify` (V57, jamais ADMIN). Tests : `ExecutionIntegrationTest` **16/16 PASS** ; `mvnw.cmd -B verify` **340 tests verts**, BUILD SUCCESS ; Flyway V56→**V57** ; OpenAPI régénéré (**291 paths, 432 schémas**) ; ADR-0019 **Accepté**, cadrage/recette/SUIVI alignés. Écarts assumés : pondération par unité non implémentée, références M7/M9/M10 souples, export/tableau de bord M5 hors périmètre. | Agent |
+| 2026-12-06 | M6-FINAL | Finalisation M6 Tableaux de bord et analyses (migrations additives **V58** `V58__finalize_m6_dashboards_analytics.sql` + **V59** `V59__complete_m6_dashboard_role_mappings.sql`, sans réécrire V26/V27) : **agrégats réels** M1/M3/M5/M7/M8/M9 (projets/statuts/zones, activité/avancement/retards/blocages/actions correctives, indicateurs recalculés, bénéficiaires/ménages/interventions, risques/criticité/mitigations, évaluations/recommandations) ; **budget** prévu/engagé/dépensé/disponible/taux par devise avec `NOT_AVAILABLE` ciblé ; **vues** `overview/portfolio/project/indicators/activities/beneficiaries/risks/evaluations/geography/zones/periods/series/breakdown/filters/me/budget/trends` ; **profils** DIRECTION/COORDINATION/CHEF_PROJET/SUIVI_EVALUATION/FINANCE/SUPERVISION/AGENT/ADMINISTRATION/BAIL/LECTEUR ; **périmètre** projet>village>commune>département>région>organisation + partages actifs ; **RBAC** V58 (`dashboard:overview:read`, `dashboard:filter:read`, `dashboard:evaluation:read`, `dashboard:profile:read`, jamais ADMIN) + V59 (complément des profils opérationnels) ; **exports** CSV/JSON par `section` avec contrôle de la permission de section. Tests : `DashboardIntegrationTest` **9/9 PASS**, `RbacSeedInvariantsTest` **4/4 PASS** ; `mvnw.cmd -B verify` **347 tests verts**, BUILD SUCCESS ; Flyway V57→**V58**→**V59** ; OpenAPI régénéré (**299 paths, 447 schémas**) ; ADR-0020 **Accepté**, cadrage/recette/SUIVI alignés. Écarts assumés : financement obtenu non modélisé, PDF/XLSX hors scope, pas de snapshot/cache. | Agent |

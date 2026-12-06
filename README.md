@@ -178,7 +178,7 @@ Le suivi détaillé est dans [`SUIVI_AVANCEMENT.md`](./SUIVI_AVANCEMENT.md).
 | M3 — Indicateurs, cibles, réalisations | TESTÉ |
 | M4 — Formulaires, collecte, workflow, sync offline | TESTÉ (MVP) |
 | M5 — Suivi d'exécution et actions correctives | TESTÉ |
-| M6 — Tableaux de bord et analyses | TESTÉ |
+| M6 — Tableaux de bord et analyses | TERMINÉ |
 | M7 — Évaluations et recommandations | TESTÉ |
 | M8 — Bénéficiaires, ménages, interventions | TESTÉ |
 | M9 — Risques et mesures d'atténuation | TESTÉ |

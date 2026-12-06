@@ -1,6 +1,7 @@
 // Repository JPA IndicatorRealisation du module M3.
 package com.ong.se.indicator.infrastructure;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +21,9 @@ public interface IndicatorRealisationRepository
 	List<IndicatorRealisation> findByIndicatorId(UUID indicatorId);
 
 	List<IndicatorRealisation> findByIndicatorIdAndStatus(UUID indicatorId, IndicatorRealisationStatus status);
+
+	List<IndicatorRealisation> findByIndicatorIdInAndStatus(Collection<UUID> indicatorIds,
+			IndicatorRealisationStatus status);
 
 	boolean existsByDisaggregationId(UUID disaggregationId);
 }
