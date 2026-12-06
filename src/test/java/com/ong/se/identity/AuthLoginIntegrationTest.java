@@ -117,7 +117,10 @@ class AuthLoginIntegrationTest extends PostgresIntegrationTest {
 		assertNull(user.getLockedUntil());
 		assertNotNull(user.getLastLoginAt());
 
-		List<AuditEvent> events = auditEventRepository.findByAction(AuthService.ACTION_LOGIN_SUCCESS);
+		// Le journal est partage entre classes de test (Testcontainer unique) : filtrer sur l'acteur du login.
+		List<AuditEvent> events = auditEventRepository.findByAction(AuthService.ACTION_LOGIN_SUCCESS).stream()
+				.filter(event -> userId.equals(event.getActorId()))
+				.toList();
 		assertEquals(1, events.size());
 		assertEquals("SUCCESS", events.get(0).getOutcome());
 		assertNotNull(events.get(0).getRequestId());

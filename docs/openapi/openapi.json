@@ -14,43 +14,43 @@
     "tags": [
         {
             "name": "Administration des utilisateurs",
-            "description": "Liste, création, fiche, modification, cycle de vie et affectations de rôle des comptes (U-01 à U-05). Toute ressource hors périmètre est un 404 identique à une ressource inexistante (B-12)."
+            "description": "Liste, crÃ©ation, fiche, modification, cycle de vie et affectations de rÃ´le des comptes (U-01 Ã  U-05). Toute ressource hors pÃ©rimÃ¨tre est un 404 identique Ã  une ressource inexistante (B-12)."
         },
         {
             "name": "Audit",
-            "description": "Consultation du journal d'audit append-only (D-01 à D-05, ADR-0007 et ADR-0014)."
+            "description": "Consultation du journal d'audit append-only (D-01 Ã  D-05, ADR-0007 et ADR-0014)."
         },
         {
-            "name": "Administration des rôles",
-            "description": "Rôles système protégés, rôles personnalisés et configuration des permissions (U-06, U-07, B-07, B-10)."
+            "name": "Administration des rÃ´les",
+            "description": "RÃ´les systÃ¨me protÃ©gÃ©s, rÃ´les personnalisÃ©s et configuration des permissions (U-06, U-07, B-07, B-10)."
         },
         {
             "name": "Mot de passe",
-            "description": "Récupération, réinitialisation et changement du mot de passe"
+            "description": "RÃ©cupÃ©ration, rÃ©initialisation et changement du mot de passe"
         },
         {
             "name": "Authentification",
-            "description": "Connexion, jeton de rafraîchissement, déconnexion et profil courant"
+            "description": "Connexion, jeton de rafraÃ®chissement, dÃ©connexion et profil courant"
         },
         {
             "name": "Bailleurs",
             "description": "Gestion des bailleurs financiers M1."
         },
         {
-            "name": "Référentiels",
-            "description": "Consultation en lecture seule des référentiels géographiques (régions, départements, communes, villages)."
+            "name": "RÃ©fÃ©rentiels",
+            "description": "Consultation en lecture seule des rÃ©fÃ©rentiels gÃ©ographiques (rÃ©gions, dÃ©partements, communes, villages)."
         },
         {
             "name": "Projets",
             "description": "Gestion du portefeuille projets M1 : CRUD, workflow statut, historique."
         },
         {
-            "name": "Santé",
-            "description": "Disponibilité technique du service"
+            "name": "SantÃ©",
+            "description": "DisponibilitÃ© technique du service"
         },
         {
             "name": "Catalogue des permissions",
-            "description": "Permissions du socle, en lecture seule, groupées par ressource (U-08, B-07)."
+            "description": "Permissions du socle, en lecture seule, groupÃ©es par ressource (U-08, B-07)."
         }
     ],
     "paths": {
@@ -169,16 +169,16 @@
         "/api/v1/roles/{roleId}/permissions": {
             "put": {
                 "tags": [
-                    "Administration des rôles"
+                    "Administration des rÃ´les"
                 ],
-                "summary": "Remplacer les permissions d'un rôle",
-                "description": "Opération atomique : la liste envoyée devient la liste complète des permissions du rôle (vide autorisée). Codes inconnus → 400 ; rôles système protégés → 409 ; retrait du dernier droit d'administration des rôles → 409 (B-10). Les porteurs voient leurs droits réévalués immédiatement (N-06). Droit requis : `role:update_permissions`.",
+                "summary": "Remplacer les permissions d'un rÃ´le",
+                "description": "OpÃ©ration atomique : la liste envoyÃ©e devient la liste complÃ¨te des permissions du rÃ´le (vide autorisÃ©e). Codes inconnus â 400 ; rÃ´les systÃ¨me protÃ©gÃ©s â 409 ; retrait du dernier droit d'administration des rÃ´les â 409 (B-10). Les porteurs voient leurs droits rÃ©Ã©valuÃ©s immÃ©diatement (N-06). Droit requis : `role:update_permissions`.",
                 "operationId": "replacePermissions",
                 "parameters": [
                     {
                         "name": "roleId",
                         "in": "path",
-                        "description": "Identifiant du rôle",
+                        "description": "Identifiant du rÃ´le",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -196,7 +196,7 @@
                     }
                 ],
                 "requestBody": {
-                    "description": "Liste complète des codes de permission souhaités",
+                    "description": "Liste complÃ¨te des codes de permission souhaitÃ©s",
                     "content": {
                         "application/json": {
                             "schema": {
@@ -219,7 +219,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Permissions remplacées, détail du rôle renvoyé",
+                        "description": "Permissions remplacÃ©es, dÃ©tail du rÃ´le renvoyÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -259,7 +259,7 @@
                         }
                     },
                     "404": {
-                        "description": "Rôle inconnu (NOT_FOUND)",
+                        "description": "RÃ´le inconnu (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -269,7 +269,7 @@
                         }
                     },
                     "409": {
-                        "description": "Rôle système, version obsolète ou dernier administrateur (CONFLICT)",
+                        "description": "RÃ´le systÃ¨me, version obsolÃ¨te ou dernier administrateur (CONFLICT)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -846,9 +846,9 @@
         "/api/v1/attachments/{attachmentId}/chunks/{chunkNo}": {
             "put": {
                 "tags": [
-                    "Pièces jointes"
+                    "PiÃ¨ces jointes"
                 ],
-                "summary": "Envoyer fragment (MVP)",
+                "summary": "Envoyer un fragment rÃ©el",
                 "operationId": "chunk",
                 "parameters": [
                     {
@@ -870,6 +870,16 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "string",
+                                "format": "byte"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -895,13 +905,13 @@
                     "Administration des utilisateurs"
                 ],
                 "summary": "Lister les utilisateurs",
-                "description": "Page des comptes, filtrée côté serveur au périmètre de l'appelant. Recherche libre (email, prénom, nom), filtre d'état et filtre par rôle. Droit requis : `user:read`.",
+                "description": "Page des comptes, filtrÃ©e cÃ´tÃ© serveur au pÃ©rimÃ¨tre de l'appelant. Recherche libre (email, prÃ©nom, nom), filtre d'Ã©tat et filtre par rÃ´le. Droit requis : `user:read`.",
                 "operationId": "list",
                 "parameters": [
                     {
                         "name": "q",
                         "in": "query",
-                        "description": "Recherche insensible à la casse sur email, prénom ou nom",
+                        "description": "Recherche insensible Ã  la casse sur email, prÃ©nom ou nom",
                         "required": false,
                         "schema": {
                             "type": "string"
@@ -910,7 +920,7 @@
                     {
                         "name": "status",
                         "in": "query",
-                        "description": "État du compte : active ou inactive",
+                        "description": "Ãtat du compte : active ou inactive",
                         "required": false,
                         "schema": {
                             "type": "string"
@@ -919,7 +929,7 @@
                     {
                         "name": "roleId",
                         "in": "query",
-                        "description": "Filtre sur les comptes portant ce rôle",
+                        "description": "Filtre sur les comptes portant ce rÃ´le",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -929,7 +939,7 @@
                     {
                         "name": "page",
                         "in": "query",
-                        "description": "Numéro de page, à partir de 0",
+                        "description": "NumÃ©ro de page, Ã  partir de 0",
                         "required": false,
                         "schema": {
                             "type": "integer",
@@ -939,7 +949,7 @@
                     {
                         "name": "size",
                         "in": "query",
-                        "description": "Taille de page, de 1 à 100",
+                        "description": "Taille de page, de 1 Ã  100",
                         "required": false,
                         "schema": {
                             "type": "integer",
@@ -958,7 +968,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Page des comptes du périmètre (page débutant à 0)",
+                        "description": "Page des comptes du pÃ©rimÃ¨tre (page dÃ©butant Ã  0)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -968,7 +978,7 @@
                         }
                     },
                     "400": {
-                        "description": "Paramètre invalide (VALIDATION_ERROR : page, size, sort ou status)",
+                        "description": "ParamÃ¨tre invalide (VALIDATION_ERROR : page, size, sort ou status)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1008,11 +1018,11 @@
                 "tags": [
                     "Administration des utilisateurs"
                 ],
-                "summary": "Créer un compte utilisateur",
-                "description": "Ouvre un compte actif avec un mot de passe temporaire généré côté serveur (renvoyé une seule fois, jamais journalisé) et le changement de mot de passe imposé à la première connexion (B-04). Aucun mot de passe dans la requête. Droit requis : `user:create`.",
+                "summary": "CrÃ©er un compte utilisateur",
+                "description": "Ouvre un compte actif avec un mot de passe temporaire gÃ©nÃ©rÃ© cÃ´tÃ© serveur (renvoyÃ© une seule fois, jamais journalisÃ©) et le changement de mot de passe imposÃ© Ã  la premiÃ¨re connexion (B-04). Aucun mot de passe dans la requÃªte. Droit requis : `user:create`.",
                 "operationId": "create",
                 "requestBody": {
-                    "description": "Profil du compte à créer, sans mot de passe",
+                    "description": "Profil du compte Ã  crÃ©er, sans mot de passe",
                     "content": {
                         "application/json": {
                             "schema": {
@@ -1023,7 +1033,7 @@
                                     "description": "exemple",
                                     "value": {
                                         "email": "prenom.nom@example.org",
-                                        "firstName": "Prénom",
+                                        "firstName": "PrÃ©nom",
                                         "lastName": "Nom",
                                         "phone": "+33612345678"
                                     }
@@ -1035,7 +1045,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Compte créé : identifiant, email et mot de passe temporaire",
+                        "description": "Compte crÃ©Ã© : identifiant, email et mot de passe temporaire",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1075,7 +1085,7 @@
                         }
                     },
                     "404": {
-                        "description": "Organisation hors périmètre ou inconnue (NOT_FOUND)",
+                        "description": "Organisation hors pÃ©rimÃ¨tre ou inconnue (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1085,7 +1095,7 @@
                         }
                     },
                     "409": {
-                        "description": "Un compte existe déjà avec cet email (CONFLICT)",
+                        "description": "Un compte existe dÃ©jÃ  avec cet email (CONFLICT)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1107,8 +1117,8 @@
                 "tags": [
                     "Administration des utilisateurs"
                 ],
-                "summary": "Déverrouiller un compte",
-                "description": "Efface le verrou temporaire et le compteur d'échecs de connexion après contrôle. Opération idempotente : un compte non verrouillé renvoie aussi 200. Droit requis : `user:unlock`.",
+                "summary": "DÃ©verrouiller un compte",
+                "description": "Efface le verrou temporaire et le compteur d'Ã©checs de connexion aprÃ¨s contrÃ´le. OpÃ©ration idempotente : un compte non verrouillÃ© renvoie aussi 200. Droit requis : `user:unlock`.",
                 "operationId": "unlock",
                 "parameters": [
                     {
@@ -1124,7 +1134,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Compte déverrouillé, fiche renvoyée",
+                        "description": "Compte dÃ©verrouillÃ©, fiche renvoyÃ©e",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1154,7 +1164,7 @@
                         }
                     },
                     "404": {
-                        "description": "Utilisateur inconnu ou hors périmètre (NOT_FOUND)",
+                        "description": "Utilisateur inconnu ou hors pÃ©rimÃ¨tre (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1176,8 +1186,8 @@
                 "tags": [
                     "Administration des utilisateurs"
                 ],
-                "summary": "Affecter un rôle à un utilisateur",
-                "description": "Crée une affectation contextualisée : organisation (par défaut celle du compte), périmètre projet éventuel et au plus un niveau géographique (B-02/B-03). Le périmètre demandé doit être couvert par le périmètre de l'appelant sinon 404 (B-12) ; doublon → 409 ; projet d'une autre organisation → 400. Les droits de la cible sont réévalués immédiatement (N-06). Droit requis : `user:assign_role`.",
+                "summary": "Affecter un rÃ´le Ã  un utilisateur",
+                "description": "CrÃ©e une affectation contextualisÃ©e : organisation (par dÃ©faut celle du compte), pÃ©rimÃ¨tre projet Ã©ventuel et au plus un niveau gÃ©ographique (B-02/B-03). Le pÃ©rimÃ¨tre demandÃ© doit Ãªtre couvert par le pÃ©rimÃ¨tre de l'appelant sinon 404 (B-12) ; doublon â 409 ; projet d'une autre organisation â 400. Les droits de la cible sont rÃ©Ã©valuÃ©s immÃ©diatement (N-06). Droit requis : `user:assign_role`.",
                 "operationId": "assignRole",
                 "parameters": [
                     {
@@ -1192,7 +1202,7 @@
                     }
                 ],
                 "requestBody": {
-                    "description": "Rôle et périmètre à affecter",
+                    "description": "RÃ´le et pÃ©rimÃ¨tre Ã  affecter",
                     "content": {
                         "application/json": {
                             "schema": {
@@ -1213,7 +1223,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Affectation créée, Location vers la fiche utilisateur",
+                        "description": "Affectation crÃ©Ã©e, Location vers la fiche utilisateur",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1223,7 +1233,7 @@
                         }
                     },
                     "400": {
-                        "description": "Périmètre invalide : plusieurs niveaux de zone ou projet étranger (VALIDATION_ERROR)",
+                        "description": "PÃ©rimÃ¨tre invalide : plusieurs niveaux de zone ou projet Ã©tranger (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1253,7 +1263,7 @@
                         }
                     },
                     "404": {
-                        "description": "Utilisateur, rôle ou périmètre inconnu ou hors périmètre (NOT_FOUND)",
+                        "description": "Utilisateur, rÃ´le ou pÃ©rimÃ¨tre inconnu ou hors pÃ©rimÃ¨tre (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1263,7 +1273,7 @@
                         }
                     },
                     "409": {
-                        "description": "Affectation déjà présente (CONFLICT)",
+                        "description": "Affectation dÃ©jÃ  prÃ©sente (CONFLICT)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1285,8 +1295,8 @@
                 "tags": [
                     "Administration des utilisateurs"
                 ],
-                "summary": "Désactiver un compte",
-                "description": "Désactive le compte et révoque toutes ses sessions et tous ses refresh tokens (U-03). Refuse (409) si le compte était le dernier porteur actif du droit d'administration des rôles (B-10). Opération idempotente. Droit requis : `user:deactivate`.",
+                "summary": "DÃ©sactiver un compte",
+                "description": "DÃ©sactive le compte et rÃ©voque toutes ses sessions et tous ses refresh tokens (U-03). Refuse (409) si le compte Ã©tait le dernier porteur actif du droit d'administration des rÃ´les (B-10). OpÃ©ration idempotente. Droit requis : `user:deactivate`.",
                 "operationId": "deactivate",
                 "parameters": [
                     {
@@ -1302,7 +1312,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Compte désactivé, sessions révoquées, fiche renvoyée",
+                        "description": "Compte dÃ©sactivÃ©, sessions rÃ©voquÃ©es, fiche renvoyÃ©e",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1332,7 +1342,7 @@
                         }
                     },
                     "404": {
-                        "description": "Utilisateur inconnu ou hors périmètre (NOT_FOUND)",
+                        "description": "Utilisateur inconnu ou hors pÃ©rimÃ¨tre (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1342,7 +1352,7 @@
                         }
                     },
                     "409": {
-                        "description": "Dernier administrateur des rôles (CONFLICT, LAST_ROLE_ADMINISTRATOR)",
+                        "description": "Dernier administrateur des rÃ´les (CONFLICT, LAST_ROLE_ADMINISTRATOR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1365,7 +1375,7 @@
                     "Administration des utilisateurs"
                 ],
                 "summary": "Activer un compte",
-                "description": "Réactive un compte désactivé. Opération idempotente : un compte déjà actif renvoie aussi 200 et reste journalisé. Un changement effectif incrémente `authz_version` (N-06). Droit requis : `user:activate`.",
+                "description": "RÃ©active un compte dÃ©sactivÃ©. OpÃ©ration idempotente : un compte dÃ©jÃ  actif renvoie aussi 200 et reste journalisÃ©. Un changement effectif incrÃ©mente `authz_version` (N-06). Droit requis : `user:activate`.",
                 "operationId": "activate",
                 "parameters": [
                     {
@@ -1381,7 +1391,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Compte actif, fiche renvoyée",
+                        "description": "Compte actif, fiche renvoyÃ©e",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1411,7 +1421,7 @@
                         }
                     },
                     "404": {
-                        "description": "Utilisateur inconnu ou hors périmètre (NOT_FOUND)",
+                        "description": "Utilisateur inconnu ou hors pÃ©rimÃ¨tre (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1499,6 +1509,14 @@
                         }
                     },
                     {
+                        "name": "assignedToMe",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
                         "name": "page",
                         "in": "query",
                         "required": false,
@@ -1547,7 +1565,7 @@
                 "tags": [
                     "Soumissions"
                 ],
-                "summary": "Créer soumission",
+                "summary": "CrÃ©er soumission",
                 "operationId": "create_1",
                 "requestBody": {
                     "content": {
@@ -1786,7 +1804,7 @@
                 "tags": [
                     "Soumissions"
                 ],
-                "summary": "Créer correction",
+                "summary": "CrÃ©er correction",
                 "operationId": "correct",
                 "parameters": [
                     {
@@ -1830,14 +1848,14 @@
         "/api/v1/roles": {
             "get": {
                 "tags": [
-                    "Administration des rôles"
+                    "Administration des rÃ´les"
                 ],
-                "summary": "Lister les rôles",
-                "description": "Tous les rôles (système et personnalisés) triés par code, avec l'indicateur de protection `system`. Référentiel global, réponse non paginée. Droit requis : `role:read`.",
+                "summary": "Lister les rÃ´les",
+                "description": "Tous les rÃ´les (systÃ¨me et personnalisÃ©s) triÃ©s par code, avec l'indicateur de protection `system`. RÃ©fÃ©rentiel global, rÃ©ponse non paginÃ©e. Droit requis : `role:read`.",
                 "operationId": "list_2",
                 "responses": {
                     "200": {
-                        "description": "Liste des rôles",
+                        "description": "Liste des rÃ´les",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1875,13 +1893,13 @@
             },
             "post": {
                 "tags": [
-                    "Administration des rôles"
+                    "Administration des rÃ´les"
                 ],
-                "summary": "Créer un rôle personnalisé",
-                "description": "Rôle non système au code unique normalisé en majuscules (B-13). Les permissions sont posées ensuite par `PUT /roles/{roleId}/permissions`. Code déjà utilisé → 409. Droit requis : `role:create`.",
+                "summary": "CrÃ©er un rÃ´le personnalisÃ©",
+                "description": "RÃ´le non systÃ¨me au code unique normalisÃ© en majuscules (B-13). Les permissions sont posÃ©es ensuite par `PUT /roles/{roleId}/permissions`. Code dÃ©jÃ  utilisÃ© â 409. Droit requis : `role:create`.",
                 "operationId": "create_2",
                 "requestBody": {
-                    "description": "Code, libellé et description du rôle",
+                    "description": "Code, libellÃ© et description du rÃ´le",
                     "content": {
                         "application/json": {
                             "schema": {
@@ -1893,7 +1911,7 @@
                                     "value": {
                                         "code": "SUPERVISEUR_TERRAIN",
                                         "name": "Superviseur terrain",
-                                        "description": "Supervision des équipes de terrain"
+                                        "description": "Supervision des Ã©quipes de terrain"
                                     }
                                 }
                             }
@@ -1903,7 +1921,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Rôle créé sans permission, Location vers sa fiche",
+                        "description": "RÃ´le crÃ©Ã© sans permission, Location vers sa fiche",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -1943,7 +1961,7 @@
                         }
                     },
                     "409": {
-                        "description": "Code de rôle déjà utilisé (CONFLICT)",
+                        "description": "Code de rÃ´le dÃ©jÃ  utilisÃ© (CONFLICT)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -2398,9 +2416,9 @@
         "/api/v1/results/{resultId}/risks": {
             "post": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Lier risques au résultat",
+                "summary": "Lier risques au rÃ©sultat",
                 "operationId": "linkRisks",
                 "parameters": [
                     {
@@ -2445,9 +2463,9 @@
         "/api/v1/results/{resultId}/objectives": {
             "post": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Lier objectifs projet au résultat",
+                "summary": "Lier objectifs projet au rÃ©sultat",
                 "operationId": "linkObjectives",
                 "parameters": [
                     {
@@ -2492,9 +2510,9 @@
         "/api/v1/results/{resultId}/indicators": {
             "post": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Lier indicateurs au résultat",
+                "summary": "Lier indicateurs au rÃ©sultat",
                 "operationId": "linkIndicators",
                 "parameters": [
                     {
@@ -2539,9 +2557,9 @@
         "/api/v1/results/{resultId}/assumptions": {
             "get": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Lister hypothèses et conditions externes",
+                "summary": "Lister hypothÃ¨ses et conditions externes",
                 "operationId": "listAssumptions",
                 "parameters": [
                     {
@@ -2574,9 +2592,9 @@
             },
             "post": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Ajouter hypothèse ou condition externe",
+                "summary": "Ajouter hypothÃ¨se ou condition externe",
                 "operationId": "addAssumption",
                 "parameters": [
                     {
@@ -2621,9 +2639,9 @@
         "/api/v1/results/{resultId}/activities": {
             "post": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Lier activités au résultat",
+                "summary": "Lier activitÃ©s au rÃ©sultat",
                 "operationId": "linkActivities",
                 "parameters": [
                     {
@@ -3084,10 +3102,10 @@
         "/api/v1/referentials/villages": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Lister les villages",
-                "description": "Page des villages. Filtres optionnels `communeId`, `active`. Tri `code,name` (défaut `name,asc`). Droit requis : `reference:read`.",
+                "description": "Page des villages. Filtres optionnels `communeId`, `active`. Tri `code,name` (dÃ©faut `name,asc`). Droit requis : `reference:read`.",
                 "operationId": "listVillages",
                 "parameters": [
                     {
@@ -3148,7 +3166,7 @@
                         }
                     },
                     "400": {
-                        "description": "Paramètre invalide (VALIDATION_ERROR)",
+                        "description": "ParamÃ¨tre invalide (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3158,7 +3176,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3186,7 +3204,7 @@
             },
             "post": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Creer village",
                 "description": "Cree un village. Droit: reference:manage (ADMIN).",
@@ -3263,10 +3281,10 @@
         "/api/v1/referentials/regions": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
-                "summary": "Lister les régions",
-                "description": "Page des régions. Filtre optionnel `active`. Tri liste blanche `code,name` (défaut `name,asc`). Droit requis : `reference:read`.",
+                "summary": "Lister les rÃ©gions",
+                "description": "Page des rÃ©gions. Filtre optionnel `active`. Tri liste blanche `code,name` (dÃ©faut `name,asc`). Droit requis : `reference:read`.",
                 "operationId": "listRegions",
                 "parameters": [
                     {
@@ -3307,7 +3325,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Page des régions",
+                        "description": "Page des rÃ©gions",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3317,7 +3335,7 @@
                         }
                     },
                     "400": {
-                        "description": "Paramètre invalide (VALIDATION_ERROR)",
+                        "description": "ParamÃ¨tre invalide (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3327,7 +3345,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3355,7 +3373,7 @@
             },
             "post": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Creer region",
                 "description": "Cree une region geographique. Droit: reference:manage (ADMIN).",
@@ -3422,16 +3440,16 @@
         "/api/v1/referentials/departments": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
-                "summary": "Lister les départements",
-                "description": "Page des départements. Filtres optionnels `regionId`, `active`. Tri `code,name` (défaut `name,asc`). Droit requis : `reference:read`.",
+                "summary": "Lister les dÃ©partements",
+                "description": "Page des dÃ©partements. Filtres optionnels `regionId`, `active`. Tri `code,name` (dÃ©faut `name,asc`). Droit requis : `reference:read`.",
                 "operationId": "listDepartments",
                 "parameters": [
                     {
                         "name": "regionId",
                         "in": "query",
-                        "description": "Filtre par région",
+                        "description": "Filtre par rÃ©gion",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -3476,7 +3494,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Page des départements",
+                        "description": "Page des dÃ©partements",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3486,7 +3504,7 @@
                         }
                     },
                     "400": {
-                        "description": "Paramètre invalide (VALIDATION_ERROR)",
+                        "description": "ParamÃ¨tre invalide (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3496,7 +3514,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3524,7 +3542,7 @@
             },
             "post": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Creer departement",
                 "description": "Cree un departement. Droit: reference:manage (ADMIN).",
@@ -3601,16 +3619,16 @@
         "/api/v1/referentials/communes": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Lister les communes",
-                "description": "Page des communes. Filtres optionnels `departmentId`, `active`. Tri `code,name` (défaut `name,asc`). Droit requis : `reference:read`.",
+                "description": "Page des communes. Filtres optionnels `departmentId`, `active`. Tri `code,name` (dÃ©faut `name,asc`). Droit requis : `reference:read`.",
                 "operationId": "listCommunes",
                 "parameters": [
                     {
                         "name": "departmentId",
                         "in": "query",
-                        "description": "Filtre par département",
+                        "description": "Filtre par dÃ©partement",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -3665,7 +3683,7 @@
                         }
                     },
                     "400": {
-                        "description": "Paramètre invalide (VALIDATION_ERROR)",
+                        "description": "ParamÃ¨tre invalide (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3675,7 +3693,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -3703,7 +3721,7 @@
             },
             "post": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Creer commune",
                 "description": "Cree une commune. Droit: reference:manage (ADMIN).",
@@ -3911,9 +3929,9 @@
         "/api/v1/realisations/{realisationId}/validate": {
             "post": {
                 "tags": [
-                    "Indicateurs - Réalisations"
+                    "Indicateurs - RÃ©alisations"
                 ],
-                "summary": "Valider réalisation",
+                "summary": "Valider rÃ©alisation",
                 "operationId": "validate",
                 "parameters": [
                     {
@@ -3948,9 +3966,9 @@
         "/api/v1/realisations/{realisationId}/reject": {
             "post": {
                 "tags": [
-                    "Indicateurs - Réalisations"
+                    "Indicateurs - RÃ©alisations"
                 ],
-                "summary": "Rejeter réalisation",
+                "summary": "Rejeter rÃ©alisation",
                 "operationId": "reject_2",
                 "parameters": [
                     {
@@ -3998,7 +4016,7 @@
                     "Projets"
                 ],
                 "summary": "Lister les projets",
-                "description": "Recherche et filtres projets dans le périmètre de l'appelant. Droit: project:read.",
+                "description": "Recherche et filtres projets dans le pÃ©rimÃ¨tre de l'appelant. Droit: project:read.",
                 "operationId": "list_4",
                 "parameters": [
                     {
@@ -4138,8 +4156,8 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Créer un projet",
-                "description": "Crée un projet en statut EN_PREPARATION. Droit: project:create.",
+                "summary": "CrÃ©er un projet",
+                "description": "CrÃ©e un projet en statut EN_PREPARATION. Droit: project:create.",
                 "operationId": "create_4",
                 "requestBody": {
                     "content": {
@@ -4175,7 +4193,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Lister l'équipe projet",
+                "summary": "Lister l'Ã©quipe projet",
                 "description": "Droit: project:read.",
                 "operationId": "listTeam",
                 "parameters": [
@@ -4211,7 +4229,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Affecter un membre à l'équipe projet",
+                "summary": "Affecter un membre Ã  l'Ã©quipe projet",
                 "description": "Droit: project:manage_team.",
                 "operationId": "assignTeam",
                 "parameters": [
@@ -4345,7 +4363,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Démarrer un projet",
+                "summary": "DÃ©marrer un projet",
                 "description": "APPROUVE -> EN_COURS. Droit: project:start.",
                 "operationId": "start",
                 "parameters": [
@@ -4716,7 +4734,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Créer un objectif projet",
+                "summary": "CrÃ©er un objectif projet",
                 "operationId": "createObjective",
                 "parameters": [
                     {
@@ -4798,7 +4816,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Créer version brouillon cadre logique",
+                "summary": "CrÃ©er version brouillon cadre logique",
                 "operationId": "create_6",
                 "parameters": [
                     {
@@ -4879,7 +4897,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Créer une composante",
+                "summary": "CrÃ©er une composante",
                 "operationId": "createComponent",
                 "parameters": [
                     {
@@ -4926,8 +4944,8 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Clôturer un projet",
-                "description": "Clôture après contrôles minimaux. Droit: project:close.",
+                "summary": "ClÃ´turer un projet",
+                "description": "ClÃ´ture aprÃ¨s contrÃ´les minimaux. Droit: project:close.",
                 "operationId": "close_1",
                 "parameters": [
                     {
@@ -5120,7 +5138,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -5130,7 +5148,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -5182,7 +5200,7 @@
                 "tags": [
                     "Execution"
                 ],
-                "summary": "Créer version corrective d'avancement",
+                "summary": "CrÃ©er version corrective d'avancement",
                 "operationId": "createCorrectiveProgress",
                 "parameters": [
                     {
@@ -5207,7 +5225,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Créé",
+                        "description": "CrÃ©Ã©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -5217,7 +5235,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -5227,7 +5245,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -5494,7 +5512,7 @@
                 "tags": [
                     "Partenaires"
                 ],
-                "summary": "Créer un partenaire",
+                "summary": "CrÃ©er un partenaire",
                 "operationId": "create_9",
                 "requestBody": {
                     "content": {
@@ -5530,7 +5548,7 @@
                 "tags": [
                     "Partenaires"
                 ],
-                "summary": "Restaurer un partenaire archivé",
+                "summary": "Restaurer un partenaire archivÃ©",
                 "operationId": "restore",
                 "parameters": [
                     {
@@ -5568,7 +5586,7 @@
                     "Partenaires"
                 ],
                 "summary": "Archiver un partenaire",
-                "description": "Refusé si des projets non clôturés y sont liés.",
+                "description": "RefusÃ© si des projets non clÃ´turÃ©s y sont liÃ©s.",
                 "operationId": "archive",
                 "parameters": [
                     {
@@ -5696,7 +5714,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Créer une nouvelle version brouillon par copie",
+                "summary": "CrÃ©er une nouvelle version brouillon par copie",
                 "operationId": "createVersion",
                 "parameters": [
                     {
@@ -5854,7 +5872,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Ajouter résultat",
+                "summary": "Ajouter rÃ©sultat",
                 "operationId": "addResult",
                 "parameters": [
                     {
@@ -5948,7 +5966,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Publier un cadre logique validé",
+                "summary": "Publier un cadre logique validÃ©",
                 "operationId": "publish_1",
                 "parameters": [
                     {
@@ -6273,7 +6291,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Créer indicateur",
+                "summary": "CrÃ©er indicateur",
                 "operationId": "create_10",
                 "requestBody": {
                     "content": {
@@ -6344,7 +6362,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Créer cible",
+                "summary": "CrÃ©er cible",
                 "operationId": "createTarget",
                 "parameters": [
                     {
@@ -6463,7 +6481,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Lister réalisations",
+                "summary": "Lister rÃ©alisations",
                 "operationId": "listRealisations",
                 "parameters": [
                     {
@@ -6566,7 +6584,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Créer réalisation",
+                "summary": "CrÃ©er rÃ©alisation",
                 "operationId": "createRealisation",
                 "parameters": [
                     {
@@ -6613,7 +6631,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Lister désagrégations",
+                "summary": "Lister dÃ©sagrÃ©gations",
                 "operationId": "listDisaggregations",
                 "parameters": [
                     {
@@ -6648,7 +6666,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Ajouter désagrégation",
+                "summary": "Ajouter dÃ©sagrÃ©gation",
                 "operationId": "addDisaggregation",
                 "parameters": [
                     {
@@ -7021,15 +7039,62 @@
                 "tags": [
                     "Imports"
                 ],
-                "summary": "Importer collectes (MVP stub)",
+                "summary": "Importer des collectes depuis un fichier CSV ou Excel",
                 "operationId": "importCollections",
+                "parameters": [
+                    {
+                        "name": "formId",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "formVersionId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "projectId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "OK",
                         "content": {
                             "*/*": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                                    "$ref": "#/components/schemas/ApiResponseImportJobView"
                                 }
                             }
                         }
@@ -7446,7 +7511,7 @@
                 "tags": [
                     "Formulaires"
                 ],
-                "summary": "Créer formulaire",
+                "summary": "CrÃ©er formulaire",
                 "operationId": "create_11",
                 "requestBody": {
                     "content": {
@@ -8636,7 +8701,7 @@
                 "tags": [
                     "Bailleurs"
                 ],
-                "summary": "Créer un bailleur",
+                "summary": "CrÃ©er un bailleur",
                 "operationId": "create_14",
                 "requestBody": {
                     "content": {
@@ -8672,7 +8737,7 @@
                 "tags": [
                     "Bailleurs"
                 ],
-                "summary": "Restaurer un bailleur archivé",
+                "summary": "Restaurer un bailleur archivÃ©",
                 "operationId": "restore_1",
                 "parameters": [
                     {
@@ -8710,7 +8775,7 @@
                     "Bailleurs"
                 ],
                 "summary": "Archiver un bailleur",
-                "description": "Refusé si des projets non clôturés le référencent.",
+                "description": "RefusÃ© si des projets non clÃ´turÃ©s le rÃ©fÃ©rencent.",
                 "operationId": "archive_2",
                 "parameters": [
                     {
@@ -9651,7 +9716,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9661,7 +9726,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9725,7 +9790,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Créé",
+                        "description": "CrÃ©Ã©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9735,7 +9800,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9745,7 +9810,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9832,7 +9897,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9842,7 +9907,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9928,7 +9993,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -9938,7 +10003,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10025,7 +10090,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10035,7 +10100,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10122,7 +10187,7 @@
                 "tags": [
                     "Projets - Composantes"
                 ],
-                "summary": "Créer sous-composante",
+                "summary": "CrÃ©er sous-composante",
                 "operationId": "createSubcomponent",
                 "parameters": [
                     {
@@ -10508,8 +10573,8 @@
                 "tags": [
                     "Mot de passe"
                 ],
-                "summary": "Réinitialiser le mot de passe",
-                "description": "Jeton usage unique (haché SHA-256) validé puis politique N-01 appliquée. Toutes les sessions de l'utilisateur sont révoquées (N-03).",
+                "summary": "RÃ©initialiser le mot de passe",
+                "description": "Jeton usage unique (hachÃ© SHA-256) validÃ© puis politique N-01 appliquÃ©e. Toutes les sessions de l'utilisateur sont rÃ©voquÃ©es (N-03).",
                 "operationId": "resetPassword",
                 "requestBody": {
                     "content": {
@@ -10523,7 +10588,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Mot de passe remplacé, sessions révoquées",
+                        "description": "Mot de passe remplacÃ©, sessions rÃ©voquÃ©es",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10543,7 +10608,7 @@
                         }
                     },
                     "401": {
-                        "description": "Jeton inconnu, expiré ou déjà utilisé (INVALID_RESET_TOKEN)",
+                        "description": "Jeton inconnu, expirÃ© ou dÃ©jÃ  utilisÃ© (INVALID_RESET_TOKEN)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10553,7 +10618,7 @@
                         }
                     },
                     "429": {
-                        "description": "Fenêtre de débit dépassée (TOO_MANY_REQUESTS)",
+                        "description": "FenÃªtre de dÃ©bit dÃ©passÃ©e (TOO_MANY_REQUESTS)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10571,8 +10636,8 @@
                 "tags": [
                     "Authentification"
                 ],
-                "summary": "Rafraîchir les jetons",
-                "description": "Rotation atomique du refresh token opaque : le jeton présenté ne sert qu'une fois. Sa réutilisation révoque toute la famille et la session.",
+                "summary": "RafraÃ®chir les jetons",
+                "description": "Rotation atomique du refresh token opaque : le jeton prÃ©sentÃ© ne sert qu'une fois. Sa rÃ©utilisation rÃ©voque toute la famille et la session.",
                 "operationId": "refresh",
                 "requestBody": {
                     "content": {
@@ -10586,7 +10651,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Nouveaux jetons émis",
+                        "description": "Nouveaux jetons Ã©mis",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10596,7 +10661,7 @@
                         }
                     },
                     "401": {
-                        "description": "Jeton inconnu, expiré ou déjà consommé (INVALID_REFRESH_TOKEN)",
+                        "description": "Jeton inconnu, expirÃ© ou dÃ©jÃ  consommÃ© (INVALID_REFRESH_TOKEN)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10606,7 +10671,7 @@
                         }
                     },
                     "429": {
-                        "description": "Fenêtre de débit dépassée (TOO_MANY_REQUESTS)",
+                        "description": "FenÃªtre de dÃ©bit dÃ©passÃ©e (TOO_MANY_REQUESTS)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10661,7 +10726,7 @@
                 "tags": [
                     "MFA"
                 ],
-                "summary": "Demarrer enrôlement MFA",
+                "summary": "Demarrer enrÃ´lement MFA",
                 "description": "Genere un secret TOTP pour l utilisateur courant.",
                 "operationId": "enroll",
                 "responses": {
@@ -10725,12 +10790,12 @@
                 "tags": [
                     "Authentification"
                 ],
-                "summary": "Se déconnecter",
-                "description": "Révoque la session portée par le jeton d'accès et tous ses refresh tokens. Opération idempotente : un second appel renvoie aussi 200.",
+                "summary": "Se dÃ©connecter",
+                "description": "RÃ©voque la session portÃ©e par le jeton d'accÃ¨s et tous ses refresh tokens. OpÃ©ration idempotente : un second appel renvoie aussi 200.",
                 "operationId": "logout",
                 "responses": {
                     "200": {
-                        "description": "Session révoquée (ou déjà révoquée)",
+                        "description": "Session rÃ©voquÃ©e (ou dÃ©jÃ  rÃ©voquÃ©e)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10763,7 +10828,7 @@
                     "Authentification"
                 ],
                 "summary": "Se connecter",
-                "description": "Ouvre une session et émet un access token court (JWT RS256) et un refresh token opaque. Réponse strictement neutre en cas d'échec : aucun indice sur l'existence du compte.",
+                "description": "Ouvre une session et Ã©met un access token court (JWT RS256) et un refresh token opaque. RÃ©ponse strictement neutre en cas d'Ã©chec : aucun indice sur l'existence du compte.",
                 "operationId": "login",
                 "requestBody": {
                     "content": {
@@ -10777,7 +10842,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Connexion réussie : jetons et résumé de l'utilisateur",
+                        "description": "Connexion rÃ©ussie : jetons et rÃ©sumÃ© de l'utilisateur",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10787,7 +10852,7 @@
                         }
                     },
                     "400": {
-                        "description": "Validation des champs en échec (VALIDATION_ERROR)",
+                        "description": "Validation des champs en Ã©chec (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10807,7 +10872,7 @@
                         }
                     },
                     "429": {
-                        "description": "Fenêtre de débit dépassée (TOO_MANY_REQUESTS)",
+                        "description": "FenÃªtre de dÃ©bit dÃ©passÃ©e (TOO_MANY_REQUESTS)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10825,8 +10890,8 @@
                 "tags": [
                     "Mot de passe"
                 ],
-                "summary": "Demander la récupération du mot de passe",
-                "description": "Réponse toujours identique pour un compte connu ou inconnu. Le jeton de réinitialisation est haché en base et livré hors bande par email (durée de vie N-02). Sans canal d'email configuré : 503 avant toute lecture de base.",
+                "summary": "Demander la rÃ©cupÃ©ration du mot de passe",
+                "description": "RÃ©ponse toujours identique pour un compte connu ou inconnu. Le jeton de rÃ©initialisation est hachÃ© en base et livrÃ© hors bande par email (durÃ©e de vie N-02). Sans canal d'email configurÃ© : 503 avant toute lecture de base.",
                 "operationId": "forgotPassword",
                 "requestBody": {
                     "content": {
@@ -10840,7 +10905,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Réponse neutre, quels que soient le résultat et le compte",
+                        "description": "RÃ©ponse neutre, quels que soient le rÃ©sultat et le compte",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10860,7 +10925,7 @@
                         }
                     },
                     "429": {
-                        "description": "Fenêtre de débit dépassée (TOO_MANY_REQUESTS)",
+                        "description": "FenÃªtre de dÃ©bit dÃ©passÃ©e (TOO_MANY_REQUESTS)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10870,7 +10935,7 @@
                         }
                     },
                     "503": {
-                        "description": "Aucun canal d'email configuré (SERVICE_UNAVAILABLE)",
+                        "description": "Aucun canal d'email configurÃ© (SERVICE_UNAVAILABLE)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10889,7 +10954,7 @@
                     "Mot de passe"
                 ],
                 "summary": "Changer son mot de passe",
-                "description": "Ancien mot de passe exigé. Toutes les autres sessions sont révoquées, la session courante est conservée (N-03).",
+                "description": "Ancien mot de passe exigÃ©. Toutes les autres sessions sont rÃ©voquÃ©es, la session courante est conservÃ©e (N-03).",
                 "operationId": "changePassword",
                 "requestBody": {
                     "content": {
@@ -10903,7 +10968,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Mot de passe changé",
+                        "description": "Mot de passe changÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10923,7 +10988,7 @@
                         }
                     },
                     "401": {
-                        "description": "Access token absent/invalid ou ancien mot de passe erroné (UNAUTHENTICATED / INVALID_CREDENTIALS)",
+                        "description": "Access token absent/invalid ou ancien mot de passe erronÃ© (UNAUTHENTICATED / INVALID_CREDENTIALS)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -10943,9 +11008,9 @@
         "/api/v1/attachments/{attachmentId}/complete": {
             "post": {
                 "tags": [
-                    "Pièces jointes"
+                    "PiÃ¨ces jointes"
                 ],
-                "summary": "Finaliser téléversement pièce jointe",
+                "summary": "Finaliser tÃ©lÃ©versement piÃ¨ce jointe",
                 "operationId": "complete",
                 "parameters": [
                     {
@@ -10962,8 +11027,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "additionalProperties": {}
+                                "$ref": "#/components/schemas/AttachmentCompleteRequest"
                             }
                         }
                     }
@@ -10974,7 +11038,71 @@
                         "content": {
                             "*/*": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ApiResponseMapStringObject"
+                                    "$ref": "#/components/schemas/ApiResponseAttachmentView"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/attachments/upload": {
+            "post": {
+                "tags": [
+                    "PiÃ¨ces jointes"
+                ],
+                "summary": "TÃ©lÃ©verser une piÃ¨ce jointe (multipart)",
+                "operationId": "upload",
+                "parameters": [
+                    {
+                        "name": "submissionId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "clientUuid",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponseAttachmentView"
                                 }
                             }
                         }
@@ -10990,19 +11118,19 @@
         "/api/v1/attachments/upload-init": {
             "post": {
                 "tags": [
-                    "Pièces jointes"
+                    "PiÃ¨ces jointes"
                 ],
-                "summary": "Initialiser téléversement pièce jointe",
+                "summary": "Initialiser tÃ©lÃ©versement piÃ¨ce jointe",
                 "operationId": "init",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "additionalProperties": {}
+                                "$ref": "#/components/schemas/AttachmentInitRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -11089,7 +11217,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11099,7 +11227,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11174,7 +11302,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Créé",
+                        "description": "CrÃ©Ã©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11184,7 +11312,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11194,7 +11322,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11558,7 +11686,7 @@
                     "Administration des utilisateurs"
                 ],
                 "summary": "Obtenir la fiche d'un utilisateur",
-                "description": "Profil, état du compte, affectations de rôle avec leur périmètre et union des permissions effectives (N-06). Hors périmètre : 404 identique à un identifiant inconnu (B-12). Droit requis : `user:read`.",
+                "description": "Profil, Ã©tat du compte, affectations de rÃ´le avec leur pÃ©rimÃ¨tre et union des permissions effectives (N-06). Hors pÃ©rimÃ¨tre : 404 identique Ã  un identifiant inconnu (B-12). Droit requis : `user:read`.",
                 "operationId": "detail",
                 "parameters": [
                     {
@@ -11604,7 +11732,7 @@
                         }
                     },
                     "404": {
-                        "description": "Utilisateur inconnu ou hors périmètre (NOT_FOUND)",
+                        "description": "Utilisateur inconnu ou hors pÃ©rimÃ¨tre (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11625,7 +11753,7 @@
                     "Administration des utilisateurs"
                 ],
                 "summary": "Modifier le profil d'un utilisateur",
-                "description": "Champs autorisés : prénom, nom, téléphone et email — un champ absent reste inchangé, au moins un champ est exigé. Le statut n'est pas modifiable par PATCH (B-08) et tout champ inconnu est refusé (400). En-tête `If-Match` optionnel portant la version de la ressource : version obsolète → 409. Droit requis : `user:update`.",
+                "description": "Champs autorisÃ©s : prÃ©nom, nom, tÃ©lÃ©phone et email â un champ absent reste inchangÃ©, au moins un champ est exigÃ©. Le statut n'est pas modifiable par PATCH (B-08) et tout champ inconnu est refusÃ© (400). En-tÃªte `If-Match` optionnel portant la version de la ressource : version obsolÃ¨te â 409. Droit requis : `user:update`.",
                 "operationId": "update",
                 "parameters": [
                     {
@@ -11649,7 +11777,7 @@
                     }
                 ],
                 "requestBody": {
-                    "description": "Champs de profil à modifier",
+                    "description": "Champs de profil Ã  modifier",
                     "content": {
                         "application/json": {
                             "schema": {
@@ -11659,7 +11787,7 @@
                                 "exemple": {
                                     "description": "exemple",
                                     "value": {
-                                        "firstName": "Prénom modifié",
+                                        "firstName": "PrÃ©nom modifiÃ©",
                                         "phone": "+33698765432"
                                     }
                                 }
@@ -11670,7 +11798,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Profil mis à jour, fiche renvoyée",
+                        "description": "Profil mis Ã  jour, fiche renvoyÃ©e",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11680,7 +11808,7 @@
                         }
                     },
                     "400": {
-                        "description": "Champ vide, inconnu ou statut tenté (VALIDATION_ERROR)",
+                        "description": "Champ vide, inconnu ou statut tentÃ© (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11710,7 +11838,7 @@
                         }
                     },
                     "404": {
-                        "description": "Utilisateur inconnu ou hors périmètre (NOT_FOUND)",
+                        "description": "Utilisateur inconnu ou hors pÃ©rimÃ¨tre (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11720,7 +11848,7 @@
                         }
                     },
                     "409": {
-                        "description": "Email déjà utilisé ou version obsolète (CONFLICT)",
+                        "description": "Email dÃ©jÃ  utilisÃ© ou version obsolÃ¨te (CONFLICT)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -11742,7 +11870,7 @@
                 "tags": [
                     "Indicateurs - Cibles"
                 ],
-                "summary": "Désactiver cible",
+                "summary": "DÃ©sactiver cible",
                 "operationId": "deactivate_1",
                 "parameters": [
                     {
@@ -12028,16 +12156,16 @@
         "/api/v1/roles/{roleId}": {
             "get": {
                 "tags": [
-                    "Administration des rôles"
+                    "Administration des rÃ´les"
                 ],
-                "summary": "Obtenir le détail d'un rôle",
-                "description": "Code, libellé, indicateurs `system` et liste triée des permissions du rôle. Droit requis : `role:read`.",
+                "summary": "Obtenir le dÃ©tail d'un rÃ´le",
+                "description": "Code, libellÃ©, indicateurs `system` et liste triÃ©e des permissions du rÃ´le. Droit requis : `role:read`.",
                 "operationId": "detail_1",
                 "parameters": [
                     {
                         "name": "roleId",
                         "in": "path",
-                        "description": "Identifiant du rôle",
+                        "description": "Identifiant du rÃ´le",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -12047,7 +12175,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Détail du rôle",
+                        "description": "DÃ©tail du rÃ´le",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12077,7 +12205,7 @@
                         }
                     },
                     "404": {
-                        "description": "Rôle inconnu (NOT_FOUND)",
+                        "description": "RÃ´le inconnu (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12095,16 +12223,16 @@
             },
             "patch": {
                 "tags": [
-                    "Administration des rôles"
+                    "Administration des rÃ´les"
                 ],
-                "summary": "Modifier un rôle",
-                "description": "Champs autorisés : libellé et description. Le code est immuable, les rôles système sont protégés (409, B-07/N-08) et tout champ inconnu est refusé (400). En-tête `If-Match` optionnel : version obsolète → 409. Ce changement ne touche pas aux droits effectifs. Droit requis : `role:update`.",
+                "summary": "Modifier un rÃ´le",
+                "description": "Champs autorisÃ©s : libellÃ© et description. Le code est immuable, les rÃ´les systÃ¨me sont protÃ©gÃ©s (409, B-07/N-08) et tout champ inconnu est refusÃ© (400). En-tÃªte `If-Match` optionnel : version obsolÃ¨te â 409. Ce changement ne touche pas aux droits effectifs. Droit requis : `role:update`.",
                 "operationId": "update_3",
                 "parameters": [
                     {
                         "name": "roleId",
                         "in": "path",
-                        "description": "Identifiant du rôle",
+                        "description": "Identifiant du rÃ´le",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -12122,7 +12250,7 @@
                     }
                 ],
                 "requestBody": {
-                    "description": "Libellé et/ou description à modifier",
+                    "description": "LibellÃ© et/ou description Ã  modifier",
                     "content": {
                         "application/json": {
                             "schema": {
@@ -12133,7 +12261,7 @@
                                     "description": "exemple",
                                     "value": {
                                         "name": "Superviseur terrain",
-                                        "description": "Périmètre terrain étendu"
+                                        "description": "PÃ©rimÃ¨tre terrain Ã©tendu"
                                     }
                                 }
                             }
@@ -12143,7 +12271,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Rôle mis à jour",
+                        "description": "RÃ´le mis Ã  jour",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12153,7 +12281,7 @@
                         }
                     },
                     "400": {
-                        "description": "Champ vide, inconnu ou code tenté (VALIDATION_ERROR)",
+                        "description": "Champ vide, inconnu ou code tentÃ© (VALIDATION_ERROR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12183,7 +12311,7 @@
                         }
                     },
                     "404": {
-                        "description": "Rôle inconnu (NOT_FOUND)",
+                        "description": "RÃ´le inconnu (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12193,7 +12321,7 @@
                         }
                     },
                     "409": {
-                        "description": "Rôle système protégé ou version obsolète (CONFLICT)",
+                        "description": "RÃ´le systÃ¨me protÃ©gÃ© ou version obsolÃ¨te (CONFLICT)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12295,9 +12423,9 @@
         "/api/v1/results/{resultId}": {
             "get": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Détail d'un résultat",
+                "summary": "DÃ©tail d'un rÃ©sultat",
                 "operationId": "get_2",
                 "parameters": [
                     {
@@ -12330,9 +12458,9 @@
             },
             "delete": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Supprimer résultat brouillon",
+                "summary": "Supprimer rÃ©sultat brouillon",
                 "operationId": "delete",
                 "parameters": [
                     {
@@ -12365,9 +12493,9 @@
             },
             "patch": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Modifier résultat",
+                "summary": "Modifier rÃ©sultat",
                 "operationId": "update_5",
                 "parameters": [
                     {
@@ -12412,10 +12540,10 @@
         "/api/v1/referentials/villages/{villageId}": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Consulter un village",
-                "description": "Détail d'un village. Inconnu → 404. Droit requis : `reference:read`.",
+                "description": "DÃ©tail d'un village. Inconnu â 404. Droit requis : `reference:read`.",
                 "operationId": "getVillage",
                 "parameters": [
                     {
@@ -12430,7 +12558,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Village trouvé",
+                        "description": "Village trouvÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12440,7 +12568,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12478,7 +12606,7 @@
             },
             "patch": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Modifier village",
                 "description": "Modifie un village. Droit: reference:manage (ADMIN).",
@@ -12566,10 +12694,10 @@
         "/api/v1/referentials/regions/{regionId}": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
-                "summary": "Consulter une région",
-                "description": "Détail d'une région. Inconnu → 404. Droit requis : `reference:read`.",
+                "summary": "Consulter une rÃ©gion",
+                "description": "DÃ©tail d'une rÃ©gion. Inconnu â 404. Droit requis : `reference:read`.",
                 "operationId": "getRegion",
                 "parameters": [
                     {
@@ -12584,7 +12712,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Région trouvée",
+                        "description": "RÃ©gion trouvÃ©e",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12594,7 +12722,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12614,7 +12742,7 @@
                         }
                     },
                     "404": {
-                        "description": "Région inconnue (NOT_FOUND)",
+                        "description": "RÃ©gion inconnue (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12632,7 +12760,7 @@
             },
             "patch": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Modifier region",
                 "description": "Modifie une region geographique. Droit: reference:manage (ADMIN).",
@@ -12720,10 +12848,10 @@
         "/api/v1/referentials/departments/{departmentId}": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
-                "summary": "Consulter un département",
-                "description": "Détail d'un département. Inconnu → 404. Droit requis : `reference:read`.",
+                "summary": "Consulter un dÃ©partement",
+                "description": "DÃ©tail d'un dÃ©partement. Inconnu â 404. Droit requis : `reference:read`.",
                 "operationId": "getDepartment",
                 "parameters": [
                     {
@@ -12738,7 +12866,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Département trouvé",
+                        "description": "DÃ©partement trouvÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12748,7 +12876,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12768,7 +12896,7 @@
                         }
                     },
                     "404": {
-                        "description": "Département inconnu (NOT_FOUND)",
+                        "description": "DÃ©partement inconnu (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12786,7 +12914,7 @@
             },
             "patch": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Modifier departement",
                 "description": "Modifie un departement. Droit: reference:manage (ADMIN).",
@@ -12874,10 +13002,10 @@
         "/api/v1/referentials/communes/{communeId}": {
             "get": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Consulter une commune",
-                "description": "Détail d'une commune. Inconnu → 404. Droit requis : `reference:read`.",
+                "description": "DÃ©tail d'une commune. Inconnu â 404. Droit requis : `reference:read`.",
                 "operationId": "getCommune",
                 "parameters": [
                     {
@@ -12892,7 +13020,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Commune trouvée",
+                        "description": "Commune trouvÃ©e",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12902,7 +13030,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié (UNAUTHENTICATED)",
+                        "description": "Non authentifiÃ© (UNAUTHENTICATED)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -12940,7 +13068,7 @@
             },
             "patch": {
                 "tags": [
-                    "Référentiels"
+                    "RÃ©fÃ©rentiels"
                 ],
                 "summary": "Modifier commune",
                 "description": "Modifie une commune. Droit: reference:manage (ADMIN).",
@@ -13110,9 +13238,9 @@
         "/api/v1/realisations/{realisationId}": {
             "get": {
                 "tags": [
-                    "Indicateurs - Réalisations"
+                    "Indicateurs - RÃ©alisations"
                 ],
-                "summary": "Détail réalisation",
+                "summary": "DÃ©tail rÃ©alisation",
                 "operationId": "get_3",
                 "parameters": [
                     {
@@ -13145,9 +13273,9 @@
             },
             "patch": {
                 "tags": [
-                    "Indicateurs - Réalisations"
+                    "Indicateurs - RÃ©alisations"
                 ],
-                "summary": "Corriger une réalisation non validée",
+                "summary": "Corriger une rÃ©alisation non validÃ©e",
                 "operationId": "update_6",
                 "parameters": [
                     {
@@ -13195,7 +13323,7 @@
                     "Projets"
                 ],
                 "summary": "Obtenir un projet",
-                "description": "Détail projet + objectifs. Hors périmètre/inconnu: 404. Droit: project:read.",
+                "description": "DÃ©tail projet + objectifs. Hors pÃ©rimÃ¨tre/inconnu: 404. Droit: project:read.",
                 "operationId": "get_4",
                 "parameters": [
                     {
@@ -13231,7 +13359,7 @@
                     "Projets"
                 ],
                 "summary": "Modifier un projet",
-                "description": "Modifie les champs autorisés si statut compatible. If-Match optionnel. Droit: project:update.",
+                "description": "Modifie les champs autorisÃ©s si statut compatible. If-Match optionnel. Droit: project:update.",
                 "operationId": "update_7",
                 "parameters": [
                     {
@@ -13425,7 +13553,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -13435,7 +13563,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -13663,7 +13791,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Détail cadre logique",
+                "summary": "DÃ©tail cadre logique",
                 "operationId": "get_6",
                 "parameters": [
                     {
@@ -13827,7 +13955,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Détail indicateur",
+                "summary": "DÃ©tail indicateur",
                 "operationId": "get_7",
                 "parameters": [
                     {
@@ -13909,7 +14037,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Supprimer désagrégation non utilisée",
+                "summary": "Supprimer dÃ©sagrÃ©gation non utilisÃ©e",
                 "operationId": "deleteDisaggregation",
                 "parameters": [
                     {
@@ -13953,7 +14081,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Modifier désagrégation",
+                "summary": "Modifier dÃ©sagrÃ©gation",
                 "operationId": "updateDisaggregation",
                 "parameters": [
                     {
@@ -14092,7 +14220,7 @@
                 "tags": [
                     "Formulaires"
                 ],
-                "summary": "Détail formulaire",
+                "summary": "DÃ©tail formulaire",
                 "operationId": "get_8",
                 "parameters": [
                     {
@@ -14903,7 +15031,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -14913,7 +15041,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -14998,7 +15126,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -15008,7 +15136,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -15188,9 +15316,9 @@
         "/api/v1/assumptions/{id}": {
             "delete": {
                 "tags": [
-                    "Cadre logique - Hypothèses"
+                    "Cadre logique - HypothÃ¨ses"
                 ],
-                "summary": "Supprimer hypothèse",
+                "summary": "Supprimer hypothÃ¨se",
                 "operationId": "delete_1",
                 "parameters": [
                     {
@@ -15223,9 +15351,9 @@
             },
             "patch": {
                 "tags": [
-                    "Cadre logique - Hypothèses"
+                    "Cadre logique - HypothÃ¨ses"
                 ],
-                "summary": "Modifier hypothèse",
+                "summary": "Modifier hypothÃ¨se",
                 "operationId": "update_19",
                 "parameters": [
                     {
@@ -15491,7 +15619,7 @@
                 "tags": [
                     "Soumissions"
                 ],
-                "summary": "Détail soumission",
+                "summary": "DÃ©tail soumission",
                 "operationId": "get_14",
                 "parameters": [
                     {
@@ -15548,6 +15676,43 @@
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ApiResponseListSubmissionHistoryItem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/submissions/{submissionId}/attachments": {
+            "get": {
+                "tags": [
+                    "Soumissions"
+                ],
+                "summary": "PiÃ¨ces jointes d'une soumission",
+                "operationId": "attachments",
+                "parameters": [
+                    {
+                        "name": "submissionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponseListAttachmentView"
                                 }
                             }
                         }
@@ -15862,7 +16027,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Résumé projet",
+                "summary": "RÃ©sumÃ© projet",
                 "operationId": "summary",
                 "parameters": [
                     {
@@ -15900,7 +16065,7 @@
                     "Projets"
                 ],
                 "summary": "Historique projet",
-                "description": "Versions/événements projet. Droit: project:read.",
+                "description": "Versions/Ã©vÃ©nements projet. Droit: project:read.",
                 "operationId": "history_1",
                 "parameters": [
                     {
@@ -16025,7 +16190,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -16035,7 +16200,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -16112,7 +16277,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -16122,7 +16287,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -16238,7 +16403,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Lister les activités du projet",
+                "summary": "Lister les activitÃ©s du projet",
                 "operationId": "listActivities",
                 "parameters": [
                     {
@@ -16302,7 +16467,7 @@
                     "Projets"
                 ],
                 "summary": "Lister les metadonnees minimales de projet",
-                "description": "Identifiant, code, intitulé, statut et indicateur actif/inactif uniquement. Aucune donnée métier (budget, activités, indicateurs, bénéficiaires, documents). Portée : organisation de l'appelant. Droit: project:read_metadata (exception B-09).",
+                "description": "Identifiant, code, intitulÃ©, statut et indicateur actif/inactif uniquement. Aucune donnÃ©e mÃ©tier (budget, activitÃ©s, indicateurs, bÃ©nÃ©ficiaires, documents). PortÃ©e : organisation de l'appelant. Droit: project:read_metadata (exception B-09).",
                 "operationId": "metadata_1",
                 "responses": {
                     "200": {
@@ -16329,11 +16494,11 @@
                     "Catalogue des permissions"
                 ],
                 "summary": "Consulter le catalogue des permissions",
-                "description": "Toutes les permissions du socle groupées par ressource et triées par code. Référentiel en lecture seule : les permissions ne se créent ni ne se modifient pas par API — uniquement par migration et par les rôles. Droit requis : `permission:read`.",
+                "description": "Toutes les permissions du socle groupÃ©es par ressource et triÃ©es par code. RÃ©fÃ©rentiel en lecture seule : les permissions ne se crÃ©ent ni ne se modifient pas par API â uniquement par migration et par les rÃ´les. Droit requis : `permission:read`.",
                 "operationId": "list_17",
                 "responses": {
                     "200": {
-                        "description": "Catalogue groupé par ressource",
+                        "description": "Catalogue groupÃ© par ressource",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -16375,7 +16540,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Théorie du changement structurée",
+                "summary": "ThÃ©orie du changement structurÃ©e",
                 "operationId": "theoryOfChange",
                 "parameters": [
                     {
@@ -16412,7 +16577,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Historique des événements du cadre logique",
+                "summary": "Historique des Ã©vÃ©nements du cadre logique",
                 "operationId": "history_2",
                 "parameters": [
                     {
@@ -16495,7 +16660,7 @@
                 "tags": [
                     "Cadre logique"
                 ],
-                "summary": "Données diagramme cadre logique",
+                "summary": "DonnÃ©es diagramme cadre logique",
                 "operationId": "diagram",
                 "parameters": [
                     {
@@ -16532,7 +16697,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Statistiques indicateur (global, par période et par désagrégation)",
+                "summary": "Statistiques indicateur (global, par pÃ©riode et par dÃ©sagrÃ©gation)",
                 "operationId": "statistics",
                 "parameters": [
                     {
@@ -16604,7 +16769,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Lister les résultats de cadre logique liés à l'indicateur",
+                "summary": "Lister les rÃ©sultats de cadre logique liÃ©s Ã  l'indicateur",
                 "operationId": "results",
                 "parameters": [
                     {
@@ -16796,7 +16961,7 @@
                 "tags": [
                     "Indicateurs"
                 ],
-                "summary": "Agréger les statistiques de plusieurs indicateurs homogènes",
+                "summary": "AgrÃ©ger les statistiques de plusieurs indicateurs homogÃ¨nes",
                 "operationId": "aggregateStatistics",
                 "parameters": [
                     {
@@ -16985,6 +17150,43 @@
                 ]
             }
         },
+        "/api/v1/imports/collections/{jobId}": {
+            "get": {
+                "tags": [
+                    "Imports"
+                ],
+                "summary": "Consulter un import de collectes",
+                "operationId": "get_17",
+                "parameters": [
+                    {
+                        "name": "jobId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponseImportJobView"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/households/{householdId}/lineage": {
             "get": {
                 "tags": [
@@ -17062,9 +17264,9 @@
         "/api/v1/health": {
             "get": {
                 "tags": [
-                    "Santé"
+                    "SantÃ©"
                 ],
-                "summary": "Vérifier la disponibilité du service",
+                "summary": "VÃ©rifier la disponibilitÃ© du service",
                 "operationId": "health",
                 "responses": {
                     "200": {
@@ -17199,7 +17401,7 @@
                 ],
                 "summary": "Statut export",
                 "description": "Retourne le statut export et lien de telechargement. Droit: export:read.",
-                "operationId": "get_17",
+                "operationId": "get_18",
                 "parameters": [
                     {
                         "name": "jobId",
@@ -17314,7 +17516,7 @@
                 ],
                 "summary": "Obtenir document",
                 "description": "Retourne les metadonnees document. Hors perimetre/confidentialite non autorisee: 403/404 selon controle. Droit: document:read.",
-                "operationId": "get_18",
+                "operationId": "get_19",
                 "parameters": [
                     {
                         "name": "documentId",
@@ -18827,11 +19029,11 @@
                     "Authentification"
                 ],
                 "summary": "Obtenir le profil courant",
-                "description": "Profil, rôles avec leur périmètre d'affectation et permissions issues des rôles affectés. Aucun secret ni donnée de jeton n'est exposé. Le filtrage contextuel des permissions s'applique à partir de E5.",
+                "description": "Profil, rÃ´les avec leur pÃ©rimÃ¨tre d'affectation et permissions issues des rÃ´les affectÃ©s. Aucun secret ni donnÃ©e de jeton n'est exposÃ©. Le filtrage contextuel des permissions s'applique Ã  partir de E5.",
                 "operationId": "me",
                 "responses": {
                     "200": {
-                        "description": "Profil de l'utilisateur connecté",
+                        "description": "Profil de l'utilisateur connectÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -18864,7 +19066,7 @@
                     "Audit"
                 ],
                 "summary": "Consulter le journal d'audit",
-                "description": "Page des événements d'audit (authentification, administration), triée par date décroissante par défaut. Filtres optionnels : `actorId`, `action`, `entityType`, `outcome`, plage `from`/`to` sur l'horodatage. Droit requis : `audit:read`. Pagination via `page`/`size`/`sort`. Aucun secret ni donnée personnelle superflue dans la réponse (D-05).",
+                "description": "Page des Ã©vÃ©nements d'audit (authentification, administration), triÃ©e par date dÃ©croissante par dÃ©faut. Filtres optionnels : `actorId`, `action`, `entityType`, `outcome`, plage `from`/`to` sur l'horodatage. Droit requis : `audit:read`. Pagination via `page`/`size`/`sort`. Aucun secret ni donnÃ©e personnelle superflue dans la rÃ©ponse (D-05).",
                 "operationId": "list_18",
                 "parameters": [
                     {
@@ -18889,7 +19091,7 @@
                     {
                         "name": "entityType",
                         "in": "query",
-                        "description": "Filtre par type d'entité (ex. USER)",
+                        "description": "Filtre par type d'entitÃ© (ex. USER)",
                         "required": false,
                         "schema": {
                             "type": "string"
@@ -18907,7 +19109,7 @@
                     {
                         "name": "from",
                         "in": "query",
-                        "description": "Début de la plage d'horodatage (ISO-8601)",
+                        "description": "DÃ©but de la plage d'horodatage (ISO-8601)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -18927,7 +19129,7 @@
                     {
                         "name": "page",
                         "in": "query",
-                        "description": "Numéro de page, à partir de 0",
+                        "description": "NumÃ©ro de page, Ã  partir de 0",
                         "required": false,
                         "schema": {
                             "type": "integer",
@@ -18937,7 +19139,7 @@
                     {
                         "name": "size",
                         "in": "query",
-                        "description": "Taille de page, de 1 à 100",
+                        "description": "Taille de page, de 1 Ã  100",
                         "required": false,
                         "schema": {
                             "type": "integer",
@@ -18956,7 +19158,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Page des événements du journal (page débutant à 0)",
+                        "description": "Page des Ã©vÃ©nements du journal (page dÃ©butant Ã  0)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -19004,7 +19206,7 @@
                         }
                     },
                     "400": {
-                        "description": "Paramètre invalide (VALIDATION_ERROR : page, size, sort ou filtre)",
+                        "description": "ParamÃ¨tre invalide (VALIDATION_ERROR : page, size, sort ou filtre)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19046,14 +19248,14 @@
                 "tags": [
                     "Audit"
                 ],
-                "summary": "Consulter un événement du journal d'audit",
-                "description": "Détail d'un événement : action, acteur, entité, outcome, motif, requestId/correlationId et données avant/après minimisées. Inconnu → 404. Droit requis : `audit:read`.",
+                "summary": "Consulter un Ã©vÃ©nement du journal d'audit",
+                "description": "DÃ©tail d'un Ã©vÃ©nement : action, acteur, entitÃ©, outcome, motif, requestId/correlationId et donnÃ©es avant/aprÃ¨s minimisÃ©es. Inconnu â 404. Droit requis : `audit:read`.",
                 "operationId": "detail_2",
                 "parameters": [
                     {
                         "name": "eventId",
                         "in": "path",
-                        "description": "Identifiant de l'événement",
+                        "description": "Identifiant de l'Ã©vÃ©nement",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -19063,7 +19265,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Événement trouvé",
+                        "description": "ÃvÃ©nement trouvÃ©",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -19120,11 +19322,114 @@
                         }
                     },
                     "404": {
-                        "description": "Événement inconnu (NOT_FOUND)",
+                        "description": "ÃvÃ©nement inconnu (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ApiResponseAuditEventView"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/attachments/{attachmentId}": {
+            "get": {
+                "tags": [
+                    "PiÃ¨ces jointes"
+                ],
+                "summary": "MÃ©tadonnÃ©es piÃ¨ce jointe",
+                "operationId": "get_20",
+                "parameters": [
+                    {
+                        "name": "attachmentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponseAttachmentView"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "PiÃ¨ces jointes"
+                ],
+                "summary": "Supprimer une piÃ¨ce jointe",
+                "operationId": "delete_3",
+                "parameters": [
+                    {
+                        "name": "attachmentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/attachments/{attachmentId}/download": {
+            "get": {
+                "tags": [
+                    "PiÃ¨ces jointes"
+                ],
+                "summary": "TÃ©lÃ©charger une piÃ¨ce jointe",
+                "operationId": "download_2",
+                "parameters": [
+                    {
+                        "name": "attachmentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "byte"
                                 }
                             }
                         }
@@ -19167,7 +19472,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19177,7 +19482,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19254,7 +19559,7 @@
                         }
                     },
                     "400": {
-                        "description": "Requête invalide",
+                        "description": "RequÃªte invalide",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19264,7 +19569,7 @@
                         }
                     },
                     "401": {
-                        "description": "Non authentifié",
+                        "description": "Non authentifiÃ©",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19316,8 +19621,8 @@
                 "tags": [
                     "Administration des utilisateurs"
                 ],
-                "summary": "Retirer une affectation de rôle",
-                "description": "Supprime l'affectation contextualisée après contrôle de périmètre (404 hors périmètre ou inconnue, B-12). Refuse (409) si elle retirait le dernier droit d'administration des rôles à un compte actif (B-10). Les droits de la cible sont réévalués immédiatement (N-06) et l'opération est journalisée. Droit requis : `user:revoke_role`.",
+                "summary": "Retirer une affectation de rÃ´le",
+                "description": "Supprime l'affectation contextualisÃ©e aprÃ¨s contrÃ´le de pÃ©rimÃ¨tre (404 hors pÃ©rimÃ¨tre ou inconnue, B-12). Refuse (409) si elle retirait le dernier droit d'administration des rÃ´les Ã  un compte actif (B-10). Les droits de la cible sont rÃ©Ã©valuÃ©s immÃ©diatement (N-06) et l'opÃ©ration est journalisÃ©e. Droit requis : `user:revoke_role`.",
                 "operationId": "revokeRole",
                 "parameters": [
                     {
@@ -19343,7 +19648,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Affectation retirée (métadonnées uniquement, sans charge utile)",
+                        "description": "Affectation retirÃ©e (mÃ©tadonnÃ©es uniquement, sans charge utile)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19373,7 +19678,7 @@
                         }
                     },
                     "404": {
-                        "description": "Affectation inconnue, appartenant à un autre compte, ou hors périmètre (NOT_FOUND)",
+                        "description": "Affectation inconnue, appartenant Ã  un autre compte, ou hors pÃ©rimÃ¨tre (NOT_FOUND)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19383,7 +19688,7 @@
                         }
                     },
                     "409": {
-                        "description": "Dernier administrateur des rôles (CONFLICT, LAST_ROLE_ADMINISTRATOR)",
+                        "description": "Dernier administrateur des rÃ´les (CONFLICT, LAST_ROLE_ADMINISTRATOR)",
                         "content": {
                             "*/*": {
                                 "schema": {
@@ -19403,9 +19708,9 @@
         "/api/v1/results/{resultId}/risks/{riskId}": {
             "delete": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Délier un risque du résultat",
+                "summary": "DÃ©lier un risque du rÃ©sultat",
                 "operationId": "unlinkRisk",
                 "parameters": [
                     {
@@ -19449,9 +19754,9 @@
         "/api/v1/results/{resultId}/objectives/{objectiveId}": {
             "delete": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Délier un objectif projet du résultat",
+                "summary": "DÃ©lier un objectif projet du rÃ©sultat",
                 "operationId": "unlinkObjective",
                 "parameters": [
                     {
@@ -19495,9 +19800,9 @@
         "/api/v1/results/{resultId}/indicators/{indicatorId}": {
             "delete": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Délier un indicateur du résultat",
+                "summary": "DÃ©lier un indicateur du rÃ©sultat",
                 "operationId": "unlinkIndicator",
                 "parameters": [
                     {
@@ -19541,9 +19846,9 @@
         "/api/v1/results/{resultId}/assumptions/{assumptionId}": {
             "delete": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Supprimer une hypothèse",
+                "summary": "Supprimer une hypothÃ¨se",
                 "operationId": "deleteAssumption",
                 "parameters": [
                     {
@@ -19587,9 +19892,9 @@
         "/api/v1/results/{resultId}/activities/{activityId}": {
             "delete": {
                 "tags": [
-                    "Cadre logique - Résultats"
+                    "Cadre logique - RÃ©sultats"
                 ],
-                "summary": "Délier une activité du résultat",
+                "summary": "DÃ©lier une activitÃ© du rÃ©sultat",
                 "operationId": "unlinkActivity",
                 "parameters": [
                     {
@@ -19635,7 +19940,7 @@
                 "tags": [
                     "Projets"
                 ],
-                "summary": "Retirer/historiser une affectation équipe",
+                "summary": "Retirer/historiser une affectation Ã©quipe",
                 "description": "Droit: project:manage_team.",
                 "operationId": "removeTeam",
                 "parameters": [
@@ -20671,10 +20976,13 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/SyncItem"
-                        }
+                        },
+                        "maxItems": 200,
+                        "minItems": 1
                     }
                 },
                 "required": [
+                    "deviceId",
                     "items"
                 ]
             },
@@ -20702,15 +21010,21 @@
                         "format": "date-time"
                     },
                     "payloadJson": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 200000,
+                        "minLength": 0
                     },
                     "latitude": {
                         "type": "number",
-                        "format": "double"
+                        "format": "double",
+                        "maximum": 90.0,
+                        "minimum": -90.0
                     },
                     "longitude": {
                         "type": "number",
-                        "format": "double"
+                        "format": "double",
+                        "maximum": 180.0,
+                        "minimum": -180.0
                     }
                 },
                 "required": [
@@ -20785,14 +21099,44 @@
                         "minLength": 0
                     },
                     "latitude": {
-                        "type": "number"
+                        "type": "number",
+                        "maximum": 90.0,
+                        "minimum": -90.0
                     },
                     "longitude": {
-                        "type": "number"
+                        "type": "number",
+                        "maximum": 180.0,
+                        "minimum": -180.0
                     },
                     "clientCreatedAt": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "assignedTo": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "zoneId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "collectionDate": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "respondentType": {
+                        "type": "string",
+                        "maxLength": 30,
+                        "minLength": 0
+                    },
+                    "respondentRef": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "minLength": 0
+                    },
+                    "beneficiaryId": {
+                        "type": "string",
+                        "format": "uuid"
                     }
                 },
                 "required": [
@@ -20864,6 +21208,28 @@
                         "type": "string",
                         "format": "uuid"
                     },
+                    "assignedTo": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "zoneId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "collectionDate": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "respondentType": {
+                        "type": "string"
+                    },
+                    "respondentRef": {
+                        "type": "string"
+                    },
+                    "beneficiaryId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
                     "latestPayloadJson": {
                         "type": "string"
                     },
@@ -20900,10 +21266,14 @@
                         "minLength": 0
                     },
                     "latitude": {
-                        "type": "number"
+                        "type": "number",
+                        "maximum": 90.0,
+                        "minimum": -90.0
                     },
                     "longitude": {
-                        "type": "number"
+                        "type": "number",
+                        "maximum": 180.0,
+                        "minimum": -180.0
                     }
                 }
             },
@@ -22793,7 +23163,7 @@
             },
             "ProgressView": {
                 "type": "object",
-                "description": "Avancement d'activité",
+                "description": "Avancement d'activitÃ©",
                 "properties": {
                     "id": {
                         "type": "string",
@@ -22851,7 +23221,7 @@
                     "versionNumber": {
                         "type": "integer",
                         "format": "int32",
-                        "description": "Numéro de version"
+                        "description": "NumÃ©ro de version"
                     },
                     "createdAt": {
                         "type": "string",
@@ -22861,7 +23231,7 @@
             },
             "CreateProgressRequest": {
                 "type": "object",
-                "description": "Création avancement activité",
+                "description": "CrÃ©ation avancement activitÃ©",
                 "properties": {
                     "quantityCompleted": {
                         "type": "number"
@@ -24077,6 +24447,10 @@
                         "type": "integer",
                         "format": "int32"
                     },
+                    "publishedVersionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
                     "expiresAt": {
                         "type": "string",
                         "format": "date-time"
@@ -24129,6 +24503,25 @@
                         "minLength": 0
                     },
                     "rulesJson": {
+                        "type": "string",
+                        "maxLength": 10000,
+                        "minLength": 0
+                    },
+                    "order": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "section": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "minLength": 0
+                    },
+                    "helpText": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "minLength": 0
+                    },
+                    "validationJson": {
                         "type": "string",
                         "maxLength": 10000,
                         "minLength": 0
@@ -25139,7 +25532,7 @@
             },
             "CreateCorrectiveActionRequest": {
                 "type": "object",
-                "description": "Création action corrective",
+                "description": "CrÃ©ation action corrective",
                 "properties": {
                     "projectId": {
                         "type": "string",
@@ -25785,6 +26178,112 @@
                     "currentPassword",
                     "newPassword"
                 ]
+            },
+            "AttachmentCompleteRequest": {
+                "type": "object",
+                "properties": {
+                    "sha256": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 0
+                    },
+                    "sizeBytes": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            },
+            "ApiResponseAttachmentView": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AttachmentView"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/Meta"
+                    }
+                }
+            },
+            "AttachmentView": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "submissionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientUuid": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "filename": {
+                        "type": "string"
+                    },
+                    "contentType": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "chunkCount": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "finalizedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "AttachmentInitRequest": {
+                "type": "object",
+                "properties": {
+                    "filename": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "minLength": 0
+                    },
+                    "contentType": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 0
+                    },
+                    "sizeBytes": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 0
+                    },
+                    "submissionId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "clientUuid": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
             },
             "CreateActivityRequest": {
                 "type": "object",
@@ -27027,6 +27526,10 @@
                         "type": "string",
                         "format": "uuid"
                     },
+                    "assignedTo": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
                     "status": {
                         "type": "string"
                     },
@@ -27077,6 +27580,20 @@
                     "versionNumber": {
                         "type": "integer",
                         "format": "int32"
+                    }
+                }
+            },
+            "ApiResponseListAttachmentView": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AttachmentView"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/Meta"
                     }
                 }
             },
@@ -28689,6 +29206,10 @@
                     "publishedVersionNumber": {
                         "type": "integer",
                         "format": "int32"
+                    },
+                    "publishedVersionId": {
+                        "type": "string",
+                        "format": "uuid"
                     },
                     "expiresAt": {
                         "type": "string",

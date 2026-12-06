@@ -7,4 +7,5 @@ public interface ObjectStorageService {
     void delete(String key) throws Exception;
     long append(String key, InputStream content) throws Exception;
     long size(String key) throws Exception;
+    boolean exists(String key) throws Exception;
 }

@@ -1,21 +1,27 @@
 // Test d'integration M4 : formulaires, soumissions, workflow, sync.
 package com.ong.se.collection;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
@@ -102,7 +108,7 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
     .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").isNumber());
 
   UUID syncClient = UUID.randomUUID();
-  String syncBody = "{\"deviceId\":\"" + UUID.randomUUID() + "\",\"items\":[{\"clientUuid\":\"" + syncClient + "\",\"formId\":\"" + formId + "\",\"formVersionId\":\"" + formVersionId + "\",\"projectId\":\"" + project.getId() + "\",\"payloadJson\":\"{\\\"answers\\\":[]}\"}]}";
+  String syncBody = "{\"deviceId\":\"" + UUID.randomUUID() + "\",\"items\":[{\"clientUuid\":\"" + syncClient + "\",\"formId\":\"" + formId + "\",\"formVersionId\":\"" + formVersionId + "\",\"projectId\":\"" + project.getId() + "\",\"payloadJson\":\"{\\\"answers\\\":[{\\\"questionId\\\":\\\"q1\\\",\\\"value\\\":\\\"sync\\\"}]}\"}]}";
   mockMvc.perform(post("/api/v1/sync/batch").header("Authorization", "Bearer " + tokenA)
     .contentType(MediaType.APPLICATION_JSON).content(syncBody))
     .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].status").value("ACCEPTED"));
@@ -234,15 +240,12 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
     .contentType(MediaType.APPLICATION_JSON).content("{\"filename\":\"r.txt\",\"contentType\":\"text/plain\"}"))
     .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
   String attachmentId = JsonPath.parse(init).read("$.data.attachmentId", String.class);
-  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + tokenA))
-    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("RECEIVED_MVP"));
-  mockMvc.perform(post("/api/v1/attachments/" + attachmentId + "/complete").header("Authorization", "Bearer " + tokenA)
-    .contentType(MediaType.APPLICATION_JSON).content("{\"sha256\":\"abc\",\"sizeBytes\":12}"))
-    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("UPLOADED"));
-
-  // POST /imports/collections : stub MVP -> 400 explicite.
-  mockMvc.perform(post("/api/v1/imports/collections").header("Authorization", "Bearer " + tokenA))
-    .andExpect(status().isBadRequest());
+  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_OCTET_STREAM).content("contenu".getBytes(StandardCharsets.UTF_8)))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("UPLOADING"));
+  mockMvc.perform(post("/api/v1/attachments/" + attachmentId + "/complete").header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("UPLOADED"))
+    .andExpect(jsonPath("$.data.sizeBytes").value(7));
  }
 
  @Test
@@ -291,12 +294,17 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
 
   // Synchronisation (2), pieces jointes (3), imports (1).
   mockMvc.perform(post("/api/v1/sync/batch").header("Authorization", "Bearer " + noRoleToken).contentType(MediaType.APPLICATION_JSON)
-    .content("{\"deviceId\":\"" + UUID.randomUUID() + "\",\"items\":[]}")).andExpect(status().isForbidden());
+    .content("{\"deviceId\":\"" + UUID.randomUUID() + "\",\"items\":[{\"clientUuid\":\"" + UUID.randomUUID() + "\",\"formId\":\"" + formId
+      + "\",\"formVersionId\":\"" + versionId + "\",\"projectId\":\"" + project.getId() + "\"}]}")).andExpect(status().isForbidden());
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", unknownId).header("Authorization", "Bearer " + noRoleToken)).andExpect(status().isForbidden());
   mockMvc.perform(post("/api/v1/attachments/upload-init").header("Authorization", "Bearer " + noRoleToken).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
-  mockMvc.perform(put("/api/v1/attachments/" + unknownId + "/chunks/0").header("Authorization", "Bearer " + noRoleToken)).andExpect(status().isForbidden());
+  mockMvc.perform(put("/api/v1/attachments/" + unknownId + "/chunks/0").header("Authorization", "Bearer " + noRoleToken)
+    .contentType(MediaType.APPLICATION_OCTET_STREAM).content("x".getBytes(StandardCharsets.UTF_8))).andExpect(status().isForbidden());
   mockMvc.perform(post("/api/v1/attachments/" + unknownId + "/complete").header("Authorization", "Bearer " + noRoleToken)).andExpect(status().isForbidden());
-  mockMvc.perform(post("/api/v1/imports/collections").header("Authorization", "Bearer " + noRoleToken)).andExpect(status().isForbidden());
+  mockMvc.perform(multipart("/api/v1/imports/collections")
+      .file(new MockMultipartFile("file", "collectes.csv", "text/csv", "clientUuid,payloadJson\n".getBytes(StandardCharsets.UTF_8)))
+      .param("formId", formId).header("Authorization", "Bearer " + noRoleToken))
+    .andExpect(status().isForbidden());
 
   // 401 sans jeton (socle).
   mockMvc.perform(get("/api/v1/forms")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
@@ -357,7 +365,8 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
     .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
 
   // Pieces jointes : le televersement est limite au proprietaire (createdBy), meme pour un admin d une autre organisation.
-  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + foreignAdmin)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
+  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + foreignAdmin)
+    .contentType(MediaType.APPLICATION_OCTET_STREAM).content("x".getBytes(StandardCharsets.UTF_8))).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
   mockMvc.perform(post("/api/v1/attachments/" + attachmentId + "/complete").header("Authorization", "Bearer " + foreignAdmin)
     .contentType(MediaType.APPLICATION_JSON).content("{\"sha256\":\"x\"}")).andExpect(status().isNotFound());
  }
@@ -447,7 +456,7 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
  }
 
  @Test
- void syncStatusIsScopedToPerimeter() throws Exception {
+ void syncStatusIsScopedToDeviceOwnerAndPerimeter() throws Exception {
   ProjectRef otherProject = projectRepository.save(new ProjectRef(project.getOrganization(),
     "P-" + UUID.randomUUID().toString().substring(0, 6), "Projet sync M4"));
   String formMain = createForm(tokenA, "F-SYN-A", project);
@@ -460,27 +469,36 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
   assertEquals("ACCEPTED", JsonPath.parse(syncBatch(tokenA, deviceMain, formMain, verMain, project, UUID.randomUUID())).read("$.data[0].status", String.class));
   assertEquals("ACCEPTED", JsonPath.parse(syncBatch(tokenA, deviceOther, formOther, verOther, otherProject, UUID.randomUUID())).read("$.data[0].status", String.class));
 
-  // Admin organisationnel : tous les receipts de son organisation.
+  // Proprietaire des appareils : retrouve ses receipts sur ses deux appareils.
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceMain.toString()).header("Authorization", "Bearer " + tokenA))
     .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceOther.toString()).header("Authorization", "Bearer " + tokenA))
     .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
 
-  // Agent affecte uniquement a otherProject : ne voit que les receipts de son perimetre.
+  // Agent affecte uniquement a otherProject : appareils d autrui invisibles (propriete), son propre appareil filtre par perimetre.
   var scopedAgent = support.newUserInOrganization(project.getOrganization(), null);
   assignmentRepository.save(new UserRoleAssignment(scopedAgent, roleRepository.findByCode("AGENT").orElseThrow(),
     project.getOrganization(), otherProject, null, null, null, null, null));
   String agentToken = login(scopedAgent.getEmail());
+  UUID agentDevice = UUID.randomUUID();
+  assertEquals("ACCEPTED", JsonPath.parse(syncBatch(agentToken, agentDevice, formOther, verOther, otherProject, UUID.randomUUID())).read("$.data[0].status", String.class));
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceMain.toString()).header("Authorization", "Bearer " + agentToken))
     .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceOther.toString()).header("Authorization", "Bearer " + agentToken))
-    .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1));
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+  mockMvc.perform(get("/api/v1/sync/status").param("deviceId", agentDevice.toString()).header("Authorization", "Bearer " + agentToken))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+    .andExpect(jsonPath("$.data[0].status").value("ACCEPTED"));
+
+  // L agent ne peut pas consulter les receipts d un appareil qu il ne possede pas, meme dans son perimetre.
+  mockMvc.perform(get("/api/v1/sync/status").param("deviceId", agentDevice.toString()).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
 
   // Admin d une autre organisation : liste vide, identique a un device inconnu (anti-oracle).
   String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
   mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceMain.toString()).header("Authorization", "Bearer " + foreignAdmin))
     .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
-  mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceOther.toString()).header("Authorization", "Bearer " + foreignAdmin))
+  mockMvc.perform(get("/api/v1/sync/status").param("deviceId", agentDevice.toString()).header("Authorization", "Bearer " + foreignAdmin))
     .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
  }
 
@@ -518,18 +536,179 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
   String attachmentId = JsonPath.parse(init).read("$.data.attachmentId", String.class);
 
   // Un autre utilisateur de la meme organisation (ADMIN, droit attachment:upload) ne peut pas toucher a la piece jointe d autrui : 404 masque (anti-IDOR).
-  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + tokenB))
+  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + tokenB)
+    .contentType(MediaType.APPLICATION_OCTET_STREAM).content("x".getBytes(StandardCharsets.UTF_8)))
     .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
   mockMvc.perform(post("/api/v1/attachments/" + attachmentId + "/complete").header("Authorization", "Bearer " + tokenB)
     .contentType(MediaType.APPLICATION_JSON).content("{\"sha256\":\"x\"}"))
     .andExpect(status().isNotFound());
 
   // Le proprietaire conserve l acces.
-  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + tokenA))
-    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("RECEIVED_MVP"));
+  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_OCTET_STREAM).content("hello".getBytes(StandardCharsets.UTF_8)))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("UPLOADING"));
+  mockMvc.perform(post("/api/v1/attachments/" + attachmentId + "/complete").header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("UPLOADED"))
+    .andExpect(jsonPath("$.data.sizeBytes").value(5));
+ }
+
+ @Test
+ void attachmentRejectsInvalidTypeOversizeAndCorruption() throws Exception {
+  // Extension non autorisee.
+  mockMvc.perform(post("/api/v1/attachments/upload-init").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON).content("{\"filename\":\"virus.exe\"}"))
+    .andExpect(status().isBadRequest());
+  // Taille declaree au-dela de la limite (20 Mo).
+  mockMvc.perform(post("/api/v1/attachments/upload-init").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON).content("{\"filename\":\"r.txt\",\"sizeBytes\":999999999}"))
+    .andExpect(status().isBadRequest());
+  // Fichier corrompu : empreinte declaree incoherente -> 409, contenu assemble supprime.
+  String init = mockMvc.perform(post("/api/v1/attachments/upload-init").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON).content("{\"filename\":\"r.txt\",\"contentType\":\"text/plain\"}"))
+    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+  String attachmentId = JsonPath.parse(init).read("$.data.attachmentId", String.class);
+  mockMvc.perform(put("/api/v1/attachments/" + attachmentId + "/chunks/0").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_OCTET_STREAM).content("abc".getBytes(StandardCharsets.UTF_8)))
+    .andExpect(status().isOk());
   mockMvc.perform(post("/api/v1/attachments/" + attachmentId + "/complete").header("Authorization", "Bearer " + tokenA)
-    .contentType(MediaType.APPLICATION_JSON).content("{\"sha256\":\"abc\",\"sizeBytes\":12}"))
-    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("UPLOADED"));
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("{\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}"))
+    .andExpect(status().isConflict());
+ }
+
+ @Test
+ void attachmentMultipartUploadAndSecureDownload() throws Exception {
+  String formId = createForm(tokenA, "F-ATT", project);
+  String versionId = publishForm(tokenA, formId);
+  String subId = createSubmission(tokenA, formId, versionId, UUID.randomUUID());
+  byte[] content = "justificatif terrain".getBytes(StandardCharsets.UTF_8);
+  MockMultipartFile file = new MockMultipartFile("file", "justif.txt", "text/plain", content);
+  String body = mockMvc.perform(multipart("/api/v1/attachments/upload").file(file)
+      .param("submissionId", subId).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isCreated())
+    .andExpect(jsonPath("$.data.status").value("UPLOADED"))
+    .andExpect(jsonPath("$.data.submissionId").value(subId))
+    .andReturn().getResponse().getContentAsString();
+  String attachmentId = JsonPath.parse(body).read("$.data.id", String.class);
+
+  byte[] downloaded = mockMvc.perform(get("/api/v1/attachments/" + attachmentId + "/download")
+      .header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+  assertArrayEquals(content, downloaded);
+
+  mockMvc.perform(get("/api/v1/submissions/" + subId + "/attachments").header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value(attachmentId));
+
+  // Un utilisateur d une autre organisation ne telecharge pas (404 masque).
+  String foreignAdmin = login(support.newOperationalUserInOrganization(support.newOrganization()).getEmail());
+  mockMvc.perform(get("/api/v1/attachments/" + attachmentId + "/download").header("Authorization", "Bearer " + foreignAdmin))
+    .andExpect(status().isNotFound());
+ }
+
+ @Test
+ void submissionRejectsIncompatibleFormVersion() throws Exception {
+  String formA = createForm(tokenA, "F-VER-A", project);
+  String verA = publishForm(tokenA, formA);
+  String formB = createForm(tokenA, "F-VER-B", project);
+  String verB = publishForm(tokenA, formB);
+  mockMvc.perform(post("/api/v1/submissions").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("{\"formId\":\"" + formA + "\",\"clientUuid\":\"" + UUID.randomUUID() + "\",\"formVersionId\":\"" + verB + "\"}"))
+    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+  // Version valide : creation acceptee.
+  createSubmission(tokenA, formA, verA, UUID.randomUUID());
+ }
+
+ @Test
+ void syncDeviceBelongsToSingleUserAndRejectedItemsCanBeReplayed() throws Exception {
+  String formId = createForm(tokenA, "F-SYN-OWN", project);
+  String versionId = publishForm(tokenA, formId);
+  UUID deviceA = UUID.randomUUID();
+  assertEquals("ACCEPTED", JsonPath.parse(syncBatch(tokenA, deviceA, formId, versionId, project, UUID.randomUUID())).read("$.data[0].status", String.class));
+
+  // Un autre utilisateur reutilisant l appareil de A est rejete globalement (aucun receipt).
+  String foreign = syncBatch(tokenB, deviceA, formId, versionId, project, UUID.randomUUID());
+  assertEquals("REJECTED", JsonPath.parse(foreign).read("$.data[0].status", String.class));
+  mockMvc.perform(get("/api/v1/sync/status").param("deviceId", deviceA.toString()).header("Authorization", "Bearer " + tokenB))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+
+  // Formulaire avec question obligatoire : un rejet n est pas terminal, le meme clientUuid peut etre rejoue apres correction.
+  String formReq = createForm(tokenA, "F-SYN-REQ", project);
+  mockMvc.perform(post("/api/v1/forms/" + formReq + "/questions").header("Authorization", "Bearer " + tokenA)
+    .contentType(MediaType.APPLICATION_JSON)
+    .content("{\"questionId\":\"q1\",\"type\":\"TEXT\",\"label\":\"Nom\",\"required\":true}"))
+    .andExpect(status().isOk());
+  mockMvc.perform(post("/api/v1/forms/" + formReq + "/validate").header("Authorization", "Bearer " + tokenA)).andExpect(status().isOk());
+  String published = mockMvc.perform(post("/api/v1/forms/" + formReq + "/publish").header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+  String reqVersion = JsonPath.parse(published).read("$.data.id", String.class);
+
+  UUID deviceB = UUID.randomUUID();
+  UUID client = UUID.randomUUID();
+  String rejected = syncBatchWithPayload(tokenA, deviceB, formReq, reqVersion, project, client, "{}");
+  assertEquals("REJECTED", JsonPath.parse(rejected).read("$.data[0].status", String.class));
+
+  String validPayload = "{\"answers\":[{\"questionId\":\"q1\",\"value\":\"ok\"}]}";
+  String accepted = syncBatchWithPayload(tokenA, deviceB, formReq, reqVersion, project, client, validPayload);
+  assertEquals("ACCEPTED", JsonPath.parse(accepted).read("$.data[0].status", String.class));
+
+  String duplicate = syncBatchWithPayload(tokenA, deviceB, formReq, reqVersion, project, client, validPayload);
+  assertEquals("DUPLICATE", JsonPath.parse(duplicate).read("$.data[0].status", String.class));
+ }
+
+ @Test
+ @Transactional(propagation = Propagation.NOT_SUPPORTED)
+ void importCollectionsCsvAndExcelAreRealAndIdempotent() throws Exception {
+  String formId = createForm(tokenA, "F-IMP", project);
+  publishForm(tokenA, formId);
+
+  UUID c1 = UUID.randomUUID();
+  String csv = "clientUuid,payloadJson\n" + c1 + ",{}\n";
+  byte[] csvBytes = csv.getBytes(StandardCharsets.UTF_8);
+  String first = mockMvc.perform(multipart("/api/v1/imports/collections")
+      .file(new MockMultipartFile("file", "collectes.csv", "text/csv", csvBytes))
+      .param("formId", formId).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk())
+    .andExpect(jsonPath("$.data.importedRows").value(1))
+    .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+    .andExpect(jsonPath("$.data.duplicateFile").value(false))
+    .andReturn().getResponse().getContentAsString();
+  String jobId = JsonPath.parse(first).read("$.data.id", String.class);
+  mockMvc.perform(get("/api/v1/imports/collections/" + jobId).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.importedRows").value(1));
+
+  // Idempotence : meme fichier, pas de nouvelle collecte.
+  mockMvc.perform(multipart("/api/v1/imports/collections")
+      .file(new MockMultipartFile("file", "collectes.csv", "text/csv", csvBytes))
+      .param("formId", formId).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.duplicateFile").value(true));
+
+  // Excel reel (xlsx genere par POI).
+  UUID c2 = UUID.randomUUID();
+  byte[] xlsx = xlsx("clientUuid", "payloadJson", c2.toString(), "{}");
+  mockMvc.perform(multipart("/api/v1/imports/collections")
+      .file(new MockMultipartFile("file", "collectes.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsx))
+      .param("formId", formId).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isOk()).andExpect(jsonPath("$.data.importedRows").value(1));
+ }
+
+ @Test
+ @Transactional(propagation = Propagation.NOT_SUPPORTED)
+ void importRejectsWrongFormatAndCorruptedFile() throws Exception {
+  String formId = createForm(tokenA, "F-IMP-ERR", project);
+  publishForm(tokenA, formId);
+  // Mauvais format.
+  mockMvc.perform(multipart("/api/v1/imports/collections")
+      .file(new MockMultipartFile("file", "collectes.txt", "text/plain", "x".getBytes(StandardCharsets.UTF_8)))
+      .param("formId", formId).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isBadRequest());
+  // Fichier corrompu (xlsx illisible).
+  mockMvc.perform(multipart("/api/v1/imports/collections")
+      .file(new MockMultipartFile("file", "corrompu.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "pas un zip".getBytes(StandardCharsets.UTF_8)))
+      .param("formId", formId).header("Authorization", "Bearer " + tokenA))
+    .andExpect(status().isBadRequest());
  }
 
  private String createForm(String token, String code, ProjectRef target) throws Exception {
@@ -543,7 +722,7 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
  private void addQuestion(String token, String formId, String questionId) throws Exception {
   mockMvc.perform(post("/api/v1/forms/" + formId + "/questions").header("Authorization", "Bearer " + token)
     .contentType(MediaType.APPLICATION_JSON)
-    .content("{\"questionId\":\"" + questionId + "\",\"type\":\"TEXTE\",\"label\":\"Question " + questionId + "\",\"required\":true}"))
+    .content("{\"questionId\":\"" + questionId + "\",\"type\":\"TEXTE\",\"label\":\"Question " + questionId + "\",\"required\":false}"))
     .andExpect(status().isOk());
  }
 
@@ -566,11 +745,31 @@ class CollectionIntegrationTest extends PostgresIntegrationTest {
  }
 
  private String syncBatch(String token, UUID deviceId, String formId, String formVersionId, ProjectRef target, UUID clientUuid) throws Exception {
+  return syncBatchWithPayload(token, deviceId, formId, formVersionId, target, clientUuid, "{}");
+ }
+
+ private String syncBatchWithPayload(String token, UUID deviceId, String formId, String formVersionId, ProjectRef target,
+   UUID clientUuid, String payloadJson) throws Exception {
+  String escaped = payloadJson.replace("\\", "\\\\").replace("\"", "\\\"");
   String body = "{\"deviceId\":\"" + deviceId + "\",\"items\":[{\"clientUuid\":\"" + clientUuid + "\",\"formId\":\"" + formId
-    + "\",\"formVersionId\":\"" + formVersionId + "\",\"projectId\":\"" + target.getId() + "\",\"payloadJson\":\"{}\"}]}";
+    + "\",\"formVersionId\":\"" + formVersionId + "\",\"projectId\":\"" + target.getId() + "\",\"payloadJson\":\"" + escaped + "\"}]}";
   return mockMvc.perform(post("/api/v1/sync/batch").header("Authorization", "Bearer " + token)
     .contentType(MediaType.APPLICATION_JSON).content(body))
     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+ }
+
+ private byte[] xlsx(String h1, String h2, String v1, String v2) throws Exception {
+  try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+   var sheet = workbook.createSheet("collectes");
+   var header = sheet.createRow(0);
+   header.createCell(0).setCellValue(h1);
+   header.createCell(1).setCellValue(h2);
+   var row = sheet.createRow(1);
+   row.createCell(0).setCellValue(v1);
+   row.createCell(1).setCellValue(v2);
+   workbook.write(out);
+   return out.toByteArray();
+  }
  }
 
 }

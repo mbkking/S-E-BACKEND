@@ -101,6 +101,7 @@ class AuditIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
 
 		String successBody = mockMvc.perform(get(AUDIT_URL)
+				.param("actorId", admin.getId().toString())
 				.param("action", AuthService.ACTION_LOGIN_SUCCESS)
 				.param("outcome", "SUCCESS")
 				.header("Authorization", "Bearer " + adminToken))
@@ -114,6 +115,7 @@ class AuditIntegrationTest extends PostgresIntegrationTest {
 		parse(successBody).read("$.data.content[0].id", UUID.class);
 
 		String failureBody = mockMvc.perform(get(AUDIT_URL)
+				.param("actorId", agent.getId().toString())
 				.param("outcome", "FAILURE")
 				.header("Authorization", "Bearer " + adminToken))
 				.andExpect(status().isOk())

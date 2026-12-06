@@ -9,6 +9,7 @@ public class SyncReceiptEntity {
  @Column(name="client_uuid", nullable=false, unique=true) private UUID clientUuid;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="submission_id") private SubmissionEntity submission;
  @Column(name="project_id") private UUID projectId;
+ @Column(name="owner_id") private UUID ownerId;
  @Enumerated(EnumType.STRING) @Column(nullable=false, length=20) private SyncReceiptStatus status;
  @Column(columnDefinition="TEXT") private String message;
  @Column(name="created_at", nullable=false) private Instant createdAt;
@@ -17,5 +18,6 @@ public class SyncReceiptEntity {
  @PrePersist void prePersist(){ if(id==null) id=UUID.randomUUID(); if(createdAt==null) createdAt=Instant.now(); }
  public UUID getId(){return id;} public UUID getDeviceId(){return deviceId;} public UUID getClientUuid(){return clientUuid;} public SubmissionEntity getSubmission(){return submission;} public void setSubmission(SubmissionEntity submission){this.submission=submission;}
  public UUID getProjectId(){return projectId;} public void setProjectId(UUID projectId){this.projectId=projectId;}
+ public UUID getOwnerId(){return ownerId;} public void setOwnerId(UUID ownerId){this.ownerId=ownerId;}
  public SyncReceiptStatus getStatus(){return status;} public void setStatus(SyncReceiptStatus status){this.status=status;} public String getMessage(){return message;} public void setMessage(String message){this.message=message;} public Instant getCreatedAt(){return createdAt;}
 }

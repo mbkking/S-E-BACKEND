@@ -48,4 +48,11 @@ public class LocalObjectStorageService implements ObjectStorageService {
         if (!target.startsWith(root)) throw new IllegalArgumentException("storage key invalide");
         return Files.exists(target) ? Files.size(target) : 0L;
     }
+
+    @Override
+    public boolean exists(String key) throws Exception {
+        Path target = root.resolve(key).normalize();
+        if (!target.startsWith(root)) throw new IllegalArgumentException("storage key invalide");
+        return Files.exists(target);
+    }
 }
