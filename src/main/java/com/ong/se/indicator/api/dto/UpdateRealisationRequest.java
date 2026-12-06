@@ -1,0 +1,19 @@
+// DTO UpdateRealisationRequest du module M3 : correction d'une realisation non validee.
+package com.ong.se.indicator.api.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import jakarta.validation.constraints.Size;
+
+public record UpdateRealisationRequest(
+		BigDecimal value,
+		LocalDate periodStart,
+		LocalDate periodEnd,
+		@Size(max = 255) String source,
+		@Size(max = 5000) String justification,
+		@Size(max = 255) String zoneLabel,
+		UUID disaggregationId,
+		@Size(max = 100) String disaggregationValue) {
+}
