@@ -4,7 +4,10 @@ package com.ong.se.identity.application;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -93,6 +96,25 @@ public class PerimeterScopeGuard implements ScopeGuard {
 		if (!covered) {
 			throw outOfScope();
 		}
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<Set<UUID>> projectRestriction(UUID userId) {
+		List<UserRoleAssignment> assignments = assignmentsOf(userId);
+		if (assignments.isEmpty()) {
+			return Optional.empty();
+		}
+		boolean organizationWide = assignments.stream().anyMatch(assignment -> assignment.getProject() == null);
+		if (organizationWide) {
+			return Optional.empty();
+		}
+		Set<UUID> projectIds = assignments.stream()
+				.map(UserRoleAssignment::getProject)
+				.filter(project -> project != null)
+				.map(ProjectRef::getId)
+				.collect(Collectors.toUnmodifiableSet());
+		return Optional.of(projectIds);
 	}
 
 	@Override

@@ -46,12 +46,14 @@ public class ErasureService {
         if ("BENEFICIARY".equals(type)) {
             var b = beneficiaryRepository.findById(subjectId).orElseThrow(() -> new NotFoundException("Ressource introuvable."));
             b.setFullName("ANONYMIZED-" + shortId(subjectId)); b.setPhone(null); b.setNationalIdRef(null); b.setGender(null);
+            b.setBirthDate(null); b.setAgeYears(null); b.setVulnerabilityCategory(null); b.setVulnerabilityNotes(null);
             beneficiaryRepository.save(b);
             return "Beneficiaire anonymise";
         }
         if ("HOUSEHOLD".equals(type)) {
             var h = householdRepository.findById(subjectId).orElseThrow(() -> new NotFoundException("Ressource introuvable."));
             h.setHeadName("ANONYMIZED-" + shortId(subjectId)); h.setHouseholdCode("ANON-" + shortId(subjectId));
+            h.setNotes(null); h.setHeadBeneficiary(null);
             householdRepository.save(h);
             return "Menage anonymise";
         }

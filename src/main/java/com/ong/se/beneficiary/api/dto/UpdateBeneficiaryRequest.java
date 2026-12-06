@@ -1,4 +1,21 @@
 // DTO UpdateBeneficiaryRequest du module M8.
 package com.ong.se.beneficiary.api.dto;
-import java.time.LocalDate; import java.util.UUID;
-public record UpdateBeneficiaryRequest(String fullName, LocalDate birthDate, String gender, String phone, String nationalIdRef, UUID villageId) {}
+
+import java.time.LocalDate;
+import java.util.UUID;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+
+public record UpdateBeneficiaryRequest(
+        @Size(max = 255) String fullName,
+        LocalDate birthDate,
+        @Min(0) @Max(150) Integer ageYears,
+        @Size(max = 30) String gender,
+        @Size(max = 50) String phone,
+        @Size(max = 100) String nationalIdRef,
+        UUID villageId,
+        String vulnerabilityCategory,
+        String vulnerabilityNotes) {
+}
