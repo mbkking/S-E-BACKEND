@@ -63,6 +63,7 @@ import com.ong.se.transversal.api.dto.ImportJobView;
 import com.ong.se.transversal.api.dto.NotificationPreferencesView;
 import com.ong.se.transversal.api.dto.ReportJobView;
 import com.ong.se.transversal.api.dto.RiskMatrixView;
+import com.ong.se.transversal.api.dto.SettingSchemaView;
 import com.ong.se.transversal.api.dto.SettingView;
 import com.ong.se.transversal.domain.ImportJob;
 import com.ong.se.transversal.domain.JobStatus;
@@ -79,6 +80,28 @@ import com.ong.se.transversal.infrastructure.ReportJobRepository;
 @Service
 public class TransversalService {
     private static final String NOT_FOUND = "Ressource introuvable.";
+
+    /**
+     * Cles de parametres reconnues par le front (B16). Les cles `ui.*` portent
+     * les preferences d'affichage de l'organisation ; `app.name` reste le nom
+     * applicatif libre utilise par les tests et exports.
+     */
+    private static final List<SettingSchemaView> SETTINGS_SCHEMA = List.of(
+            new SettingSchemaView("ui.displayName", "string",
+                    "Nom d'affichage de l'organisation dans l'interface", ""),
+            new SettingSchemaView("ui.primaryColor", "string",
+                    "Couleur principale de l'interface (format hexadecimale)", "#1f5fd6"),
+            new SettingSchemaView("ui.timezone", "string",
+                    "Fuseau horaire d'affichage (identifiant IANA)", "Africa/Niamey"),
+            new SettingSchemaView("ui.dateFormat", "string",
+                    "Format de date d'affichage", "dd/MM/yyyy"),
+            new SettingSchemaView("ui.digest", "boolean",
+                    "Activer le resume periodique par email", false),
+            new SettingSchemaView("ui.logo", "string",
+                    "Logo de l'organisation encode en data URL", ""),
+            new SettingSchemaView("app.name", "string",
+                    "Nom applicatif libre utilise dans les exports et notifications", null));
+
     private final OrganizationSettingRepository settingRepository;
     private final NotificationPreferenceRepository notificationRepository;
     private final ReportJobRepository reportRepository;
@@ -116,6 +139,11 @@ public class TransversalService {
     @Transactional(readOnly = true)
     public List<SettingView> getSettings() {
         return settingRepository.findAllByOrderBySettingKeyAsc().stream().map(this::toSettingView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SettingSchemaView> getSettingsSchema() {
+        return SETTINGS_SCHEMA;
     }
 
     @Transactional

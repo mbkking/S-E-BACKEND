@@ -15,6 +15,7 @@ import com.ong.se.common.api.ApiResponseFactory;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.web.ClientInfo;
 import com.ong.se.transversal.api.dto.RiskMatrixView;
+import com.ong.se.transversal.api.dto.SettingSchemaView;
 import com.ong.se.transversal.api.dto.SettingView;
 import com.ong.se.transversal.api.dto.SettingsPatchRequest;
 import com.ong.se.transversal.application.TransversalService;
@@ -32,10 +33,16 @@ public class SettingsController {
     public SettingsController(TransversalService service, ApiResponseFactory responseFactory) { this.service = service; this.responseFactory = responseFactory; }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('setting:read')")
-    @Operation(summary = "Lire parametres", description = "Retourne les parametres non secrets autorises. Droit: setting:read.")
-    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Parametres"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Lire parametres", description = "Retourne les parametres non secrets autorises a tout utilisateur authentifie (nom et preferences d'affichage de l'organisation). La modification reste reservee a setting:update.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Parametres"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie")})
     public ResponseEntity<ApiResponse<List<SettingView>>> getSettings() { return ResponseEntity.ok(responseFactory.ok(service.getSettings())); }
+
+    @GetMapping("/schema")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Schema des parametres", description = "Liste les cles de parametres reconnues avec leur type, leur valeur par defaut et leur usage (B16). Accessible a tout utilisateur authentifie.")
+    @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Schema des cles reconnues"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie")})
+    public ResponseEntity<ApiResponse<List<SettingSchemaView>>> getSettingsSchema() { return ResponseEntity.ok(responseFactory.ok(service.getSettingsSchema())); }
 
     @PatchMapping
     @PreAuthorize("hasAuthority('setting:update')")

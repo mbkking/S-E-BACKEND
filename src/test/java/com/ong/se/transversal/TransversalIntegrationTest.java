@@ -105,10 +105,21 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void settingsRequirePermission() throws Exception {
+    void settingsAreReadableByAnyAuthenticatedUserButWritesStayProtected() throws Exception {
         String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
         mockMvc.perform(get("/api/v1/settings").header("Authorization", "Bearer " + noPermToken))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray());
+
+        mockMvc.perform(get("/api/v1/settings/schema").header("Authorization", "Bearer " + noPermToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.key == 'ui.displayName')].type").value("string"))
+                .andExpect(jsonPath("$.data[?(@.key == 'ui.digest')].defaultValue").value(false));
+
+        mockMvc.perform(patch("/api/v1/settings").header("Authorization", "Bearer " + noPermToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"settings\":{\"ui.displayName\":\"Interdit\"}}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
 
     @Test
