@@ -95,6 +95,44 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
+	void directoryIsScopedToTheOrganizationAndAvailableToTeamManagers() throws Exception {
+		Organization own = support.newOrganization();
+		User coordinator = support.newUserInOrganization(own, "COORD");
+		User colleague = support.newUserInOrganization(own, "AGENT");
+		User outOfPerimeter = support.newUserInOrganization(support.newOrganization(), "AGENT");
+		String token = login(coordinator.getEmail());
+
+		String body = mockMvc.perform(get(USERS_URL + "/directory").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.content").isArray())
+				.andReturn().getResponse().getContentAsString();
+
+		assertEquals(2, parse(body).read("$.data.page.totalElements", Integer.class));
+		List<?> emails = parse(body).read("$.data.content[*].email", List.class);
+		assertTrue(emails.contains(coordinator.getEmail()));
+		assertTrue(emails.contains(colleague.getEmail()));
+		assertFalse(emails.contains(outOfPerimeter.getEmail()));
+
+		mockMvc.perform(get(USERS_URL + "/directory").param("q", colleague.getEmail())
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.page.totalElements").value(1))
+				.andExpect(jsonPath("$.data.content[0].email").value(colleague.getEmail()))
+				.andExpect(jsonPath("$.data.content[0].fullName").isNotEmpty());
+	}
+
+	@Test
+	void directoryRequiresTeamManagementOrUserRead() throws Exception {
+		Organization own = support.newOrganization();
+		User agent = support.newUserInOrganization(own, "AGENT");
+		String token = login(agent.getEmail());
+
+		mockMvc.perform(get(USERS_URL + "/directory").header("Authorization", "Bearer " + token))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+	}
+
+	@Test
 	void listWithoutTokenIsUnauthenticated() throws Exception {
 		mockMvc.perform(get(USERS_URL))
 				.andExpect(status().isUnauthorized())

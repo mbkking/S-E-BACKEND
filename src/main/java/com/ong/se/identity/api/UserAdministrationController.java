@@ -36,6 +36,7 @@ import com.ong.se.identity.api.dto.CreateUserRequest;
 import com.ong.se.identity.api.dto.CreatedUserResponse;
 import com.ong.se.identity.api.dto.UpdateUserRequest;
 import com.ong.se.identity.api.dto.UserDetail;
+import com.ong.se.identity.api.dto.UserDirectoryEntry;
 import com.ong.se.identity.api.dto.UserListItem;
 import com.ong.se.identity.application.RoleAssignmentService;
 import com.ong.se.identity.application.UserAdministrationService;
@@ -104,6 +105,35 @@ public class UserAdministrationController {
 		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort),
 				SORT_WHITELIST);
 		Page<UserListItem> result = userAdministrationService.list(principal, q, status, roleId, pageable);
+		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
+	}
+
+	@GetMapping("/directory")
+	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('project:manage_team') or hasAuthority('user:read')")
+	@Operation(summary = "Annuaire des membres de l'organisation", description = "Annuaire minimal (identifiant, "
+			+ "prenom, nom, email, compte actif) limite a l'organisation de l'appelant, destine aux selecteurs "
+			+ "d'equipe projet. Aucune donnee d'administration des comptes n'est exposee. "
+			+ "Droit requis : `project:manage_team` ou `user:read`.")
+	@io.swagger.v3.oas.annotations.responses.ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+					description = "Page des membres de l'organisation (page debutant a 0)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+					description = "Parametre invalide (VALIDATION_ERROR : page, size ou sort)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+					description = "Access token absent ou invalide (UNAUTHENTICATED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+					description = "Droits project:manage_team et user:read absents (ACCESS_DENIED)") })
+	public ResponseEntity<ApiResponse<PageResponse<UserDirectoryEntry>>> directory(
+			@Parameter(description = "Recherche insensible a la casse sur email, prenom ou nom")
+			@RequestParam(value = "q", required = false) String q,
+			@Parameter(description = "Numero de page, a partir de 0") @RequestParam(value = "page", required = false) Integer page,
+			@Parameter(description = "Taille de page, de 1 a 100") @RequestParam(value = "size", required = false) Integer size,
+			@Parameter(description = "Tri au format champ[,asc|desc] : email, firstName, lastName ou createdAt")
+			@RequestParam(value = "sort", required = false) String sort,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort),
+				SORT_WHITELIST);
+		Page<UserDirectoryEntry> result = userAdministrationService.directory(principal, q, pageable);
 		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
 	}
 

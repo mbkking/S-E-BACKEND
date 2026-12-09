@@ -31,6 +31,7 @@ import com.ong.se.identity.api.dto.CreateUserRequest;
 import com.ong.se.identity.api.dto.CreatedUserResponse;
 import com.ong.se.identity.api.dto.UpdateUserRequest;
 import com.ong.se.identity.api.dto.UserDetail;
+import com.ong.se.identity.api.dto.UserDirectoryEntry;
 import com.ong.se.identity.api.dto.UserListItem;
 import com.ong.se.identity.domain.User;
 import com.ong.se.identity.domain.UserRoleAssignment;
@@ -124,6 +125,25 @@ public class UserAdministrationService {
 			specification = specification.and(inRole(roleId));
 		}
 		return userRepository.findAll(specification, pageable).map(this::toListItem);
+	}
+
+	/**
+	 * Annuaire minimal des membres de l'organisation courante (B10). Accessible
+	 * aux porteurs de {@code project:manage_team} pour alimenter les selecteurs
+	 * d'equipe projet, sans ouvrir l'administration des comptes. Les comptes
+	 * d'autres organisations sont invisibles.
+	 */
+	@Transactional(readOnly = true)
+	public Page<UserDirectoryEntry> directory(AuthenticatedUser actor, String query, Pageable pageable) {
+		Set<UUID> organizationIds = organizationIdsOf(actor.userId());
+		if (organizationIds.isEmpty()) {
+			return Page.empty(pageable);
+		}
+		Specification<User> specification = inOrganizations(organizationIds);
+		if (query != null && !query.isBlank()) {
+			specification = specification.and(search(query));
+		}
+		return userRepository.findAll(specification, pageable).map(this::toDirectoryEntry);
 	}
 
 	@Transactional
@@ -319,6 +339,12 @@ public class UserAdministrationService {
 	private UserListItem toListItem(User user) {
 		return new UserListItem(user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
 				user.isActive(), user.isMustChangePassword(), user.getLastLoginAt());
+	}
+
+	private UserDirectoryEntry toDirectoryEntry(User user) {
+		String fullName = (user.getFirstName() + " " + user.getLastName()).trim();
+		return new UserDirectoryEntry(user.getId(), user.getFirstName(), user.getLastName(), fullName,
+				user.getEmail(), user.isActive());
 	}
 
 	private UserDetail toDetail(User user) {
