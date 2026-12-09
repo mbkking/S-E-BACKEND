@@ -9,6 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -186,6 +187,26 @@ public class AuthController {
 		return ResponseEntity.ok()
 				.cacheControl(CacheControl.noStore())
 				.body(responseFactory.ok(currentUserService.me(principal)));
+	}
+
+	@PatchMapping("/me")
+	@PreAuthorize("isAuthenticated()")
+	@Operation(summary = "Modifier mes coordonnées personnelles",
+			description = "Met à jour le prénom, le nom et le téléphone de l'utilisateur courant. "
+					+ "L'email, le mot de passe et les habilitations ne sont pas modifiables par cet endpoint.")
+	@io.swagger.v3.oas.annotations.responses.ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+					description = "Profil mis à jour"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+					description = "Validation des champs en échec (VALIDATION_ERROR)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+					description = "Access token absent ou invalide (UNAUTHENTICATED)") })
+	public ResponseEntity<ApiResponse<MeResponse>> updateMe(@Valid @RequestBody com.ong.se.identity.api.dto.UpdateProfileRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok()
+				.cacheControl(CacheControl.noStore())
+				.body(responseFactory.ok(currentUserService.updateProfile(principal, request, ClientInfo.ip(http),
+						ClientInfo.userAgent(http))));
 	}
 
 	private ResponseEntity<ApiResponse<TokenResponse>> toTokenResponse(AuthResult result, ErrorCode rejectionCode) {

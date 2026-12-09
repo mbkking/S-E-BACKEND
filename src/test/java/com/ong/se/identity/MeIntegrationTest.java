@@ -5,6 +5,7 @@ import static com.jayway.jsonpath.JsonPath.parse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,6 +37,8 @@ class MeIntegrationTest extends PostgresIntegrationTest {
 	private static final String LOGIN_URL = "/api/v1/auth/login";
 
 	private static final String ME_URL = "/api/v1/auth/me";
+
+	private static final String ORGANIZATION_URL = "/api/v1/organization";
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -107,6 +110,67 @@ class MeIntegrationTest extends PostgresIntegrationTest {
 		mockMvc.perform(get(ME_URL))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+	}
+
+	@Test
+	void meExposesCurrentOrganization() throws Exception {
+		String email = support.newUser();
+		mockMvc.perform(get(ME_URL).header("Authorization", "Bearer " + accessTokenOf(email)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.organization.id").isNotEmpty())
+				.andExpect(jsonPath("$.data.organization.code").isNotEmpty())
+				.andExpect(jsonPath("$.data.organization.name").isNotEmpty());
+	}
+
+	@Test
+	void organizationEndpointsReturnCurrentOrganization() throws Exception {
+		String email = support.newUser();
+		String token = accessTokenOf(email);
+
+		mockMvc.perform(get(ORGANIZATION_URL).header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.id").isNotEmpty())
+				.andExpect(jsonPath("$.data.code").isNotEmpty());
+
+		mockMvc.perform(get(ORGANIZATION_URL + "/current").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.code").isNotEmpty());
+
+		mockMvc.perform(get(ORGANIZATION_URL))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void userCanUpdatePersonalProfile() throws Exception {
+		String email = support.newUser();
+		String token = accessTokenOf(email);
+
+		mockMvc.perform(patch(ME_URL)
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"firstName\":\"Awa\",\"lastName\":\"Traore\",\"phone\":\"+22370000000\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.firstName").value("Awa"))
+				.andExpect(jsonPath("$.data.lastName").value("Traore"))
+				.andExpect(jsonPath("$.data.phone").value("+22370000000"))
+				.andExpect(jsonPath("$.data.email").value(email));
+	}
+
+	@Test
+	void profileUpdateRejectsBlankOrEmptyPayload() throws Exception {
+		String token = accessTokenOf(support.newUser());
+
+		mockMvc.perform(patch(ME_URL)
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"firstName\":\"  \"}"))
+				.andExpect(status().isBadRequest());
+
+		mockMvc.perform(patch(ME_URL)
+				.header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{}"))
+				.andExpect(status().isBadRequest());
 	}
 
 	private String accessTokenOf(String email) throws Exception {
