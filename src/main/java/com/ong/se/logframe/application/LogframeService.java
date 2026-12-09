@@ -686,10 +686,10 @@ public class LogframeService {
 			n.put("startDate", r.getStartDate());
 			n.put("endDate", r.getEndDate());
 			n.put("verificationSources", r.getVerificationSources());
-			n.put("indicatorIds", r.getIndicatorIds());
+			n.put("indicatorIds", Set.copyOf(r.getIndicatorIds()));
 			n.put("activityIds", r.getActivities().stream().map(ProjectActivity::getId).toList());
 			n.put("objectiveIds", r.getObjectives().stream().map(ProjectObjective::getId).toList());
-			n.put("riskIds", r.getRiskIds());
+			n.put("riskIds", Set.copyOf(r.getRiskIds()));
 			n.put("assumptions", assumptionRepository.findByResultIdOrderByCreatedAtAsc(r.getId()).stream()
 					.map(this::toAssumptionView).toList());
 			nodes.add(n);
@@ -1001,7 +1001,11 @@ public class LogframeService {
 				displayName(result.getManager()), result.getStartDate(), result.getEndDate(),
 				result.getStatus().name(), result.getVerificationSources(),
 				result.getActivities().stream().map(ProjectActivity::getId).collect(Collectors.toSet()),
-				result.getIndicatorIds(), result.getRiskIds(),
+				// Copies défensives : open-in-view=false, la sérialisation Jackson a lieu
+				// après la fermeture de la transaction. Exposer directement les
+				// collections @ElementCollection paresseuses provoquerait une
+				// LazyInitializationException (500).
+				Set.copyOf(result.getIndicatorIds()), Set.copyOf(result.getRiskIds()),
 				result.getObjectives().stream().map(ProjectObjective::getId).collect(Collectors.toSet()),
 				assumptions);
 	}
