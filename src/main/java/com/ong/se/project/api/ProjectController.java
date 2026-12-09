@@ -148,6 +148,18 @@ public class ProjectController {
 		return ResponseEntity.ok(responseFactory.ok(projectService.update(principal, projectId, request, ifMatch, ClientInfo.ip(http), ClientInfo.userAgent(http))));
 	}
 
+	@DeleteMapping("/{projectId}")
+	@PreAuthorize("hasAuthority('project:delete')")
+	@Operation(summary = "Supprimer logiquement un projet",
+			description = "Suppression logique reservee a un projet en preparation jamais soumis. "
+					+ "Retourne 409 si le projet a deja ete soumis ou s'il est un programme rattache. "
+					+ "Droit requis : `project:delete`.")
+	public ResponseEntity<Void> delete(@PathVariable UUID projectId,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		projectService.delete(principal, projectId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.noContent().build();
+	}
+
 	@GetMapping("/{projectId}/history")
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Historique projet", description = "Versions/événements projet. Droit: project:read.")

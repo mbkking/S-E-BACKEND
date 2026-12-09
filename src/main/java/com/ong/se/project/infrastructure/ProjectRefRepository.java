@@ -15,7 +15,13 @@ public interface ProjectRefRepository extends JpaRepository<ProjectRef, UUID>, J
 
 	List<ProjectRef> findByOrganizationId(UUID organizationId);
 
+	List<ProjectRef> findByOrganizationIdAndDeletedAtIsNull(UUID organizationId);
+
+	Optional<ProjectRef> findByIdAndDeletedAtIsNull(UUID id);
+
 	Optional<ProjectRef> findByOrganizationIdAndCode(UUID organizationId, String code);
+
+	boolean existsByProgram_IdAndDeletedAtIsNull(UUID programId);
 
 	long countByDonor_Id(UUID donorId);
 

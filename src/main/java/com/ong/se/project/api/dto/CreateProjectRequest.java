@@ -27,7 +27,11 @@ public record CreateProjectRequest(
 		List<UUID> regionIds,
 		List<@Valid ProjectZoneInput> zones,
 		UUID managerId,
-		List<@Valid ObjectiveInput> objectives
+		List<@Valid ObjectiveInput> objectives,
+		String kind,
+		UUID programId,
+		List<UUID> sectorIds,
+		List<@Valid ProjectFundingInput> fundings
 ) {
 	public record ObjectiveInput(@NotBlank String type, @NotBlank @Size(max = 5000) String text) {}
 }

@@ -647,7 +647,7 @@ public class ExecutionService {
             else if (a.getOrganization() != null) orgIds.add(a.getOrganization().getId());
         }
         for (UUID orgId : orgIds) {
-            for (ProjectRef p : projectRepository.findByOrganizationId(orgId)) projectIds.add(p.getId());
+            for (ProjectRef p : projectRepository.findByOrganizationIdAndDeletedAtIsNull(orgId)) projectIds.add(p.getId());
         }
         return projectIds;
     }

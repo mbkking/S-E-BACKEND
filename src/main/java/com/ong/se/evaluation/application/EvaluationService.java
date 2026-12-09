@@ -1147,7 +1147,7 @@ public class EvaluationService {
             }
         }
         for (UUID organizationId : organizationIds) {
-            for (ProjectRef project : projectRepository.findByOrganizationId(organizationId)) {
+            for (ProjectRef project : projectRepository.findByOrganizationIdAndDeletedAtIsNull(organizationId)) {
                 projectIds.add(project.getId());
             }
         }

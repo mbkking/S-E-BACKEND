@@ -4,6 +4,7 @@ package com.ong.se.project.api.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,6 +24,10 @@ public class UpdateProjectRequest {
 	private Integer directHouseholdsTarget;
 	private Integer beneficiariesTarget;
 	private UUID managerId;
+	private String kind;
+	private UUID programId;
+	private List<UUID> sectorIds;
+	private List<ProjectFundingInput> fundings;
 	@JsonIgnore
 	private final Set<String> provided = new HashSet<>();
 	@JsonIgnore
@@ -55,6 +60,14 @@ public class UpdateProjectRequest {
 	public void setBeneficiariesTarget(Integer beneficiariesTarget) { provided.add("beneficiariesTarget"); this.beneficiariesTarget = beneficiariesTarget; }
 	public UUID getManagerId() { return managerId; }
 	public void setManagerId(UUID managerId) { provided.add("managerId"); this.managerId = managerId; }
+	public String getKind() { return kind; }
+	public void setKind(String kind) { provided.add("kind"); this.kind = kind; }
+	public UUID getProgramId() { return programId; }
+	public void setProgramId(UUID programId) { provided.add("programId"); this.programId = programId; }
+	public List<UUID> getSectorIds() { return sectorIds; }
+	public void setSectorIds(List<UUID> sectorIds) { provided.add("sectorIds"); this.sectorIds = sectorIds; }
+	public List<ProjectFundingInput> getFundings() { return fundings; }
+	public void setFundings(List<ProjectFundingInput> fundings) { provided.add("fundings"); this.fundings = fundings; }
 	public Set<String> getProvided() { return provided; }
 	public Set<String> getUnknown() { return unknown; }
 }

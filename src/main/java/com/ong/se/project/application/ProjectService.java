@@ -55,6 +55,8 @@ import com.ong.se.project.api.dto.CreateProjectRequest;
 import com.ong.se.project.api.dto.CreateSubcomponentRequest;
 import com.ong.se.project.api.dto.ObjectiveView;
 import com.ong.se.project.api.dto.ProjectDetail;
+import com.ong.se.project.api.dto.ProjectFundingInput;
+import com.ong.se.project.api.dto.ProjectFundingView;
 import com.ong.se.project.api.dto.ProjectHistoryView;
 import com.ong.se.project.api.dto.ProjectListItem;
 import com.ong.se.project.api.dto.ProjectPartnerView;
@@ -84,9 +86,13 @@ import com.ong.se.project.domain.ProjectActivity;
 import com.ong.se.project.domain.ProjectActivityAssignment;
 import com.ong.se.project.domain.ProjectCalendarItem;
 import com.ong.se.project.domain.ProjectComponent;
+import com.ong.se.project.domain.ProjectFunding;
+import com.ong.se.project.domain.ProjectKind;
+import com.ong.se.project.domain.ProjectSector;
 import com.ong.se.project.domain.ProjectSubcomponent;
 import com.ong.se.project.domain.ProjectTeamAssignment;
 import com.ong.se.project.domain.ProjectZone;
+import com.ong.se.project.domain.Sector;
 import com.ong.se.project.infrastructure.DonorRepository;
 import com.ong.se.project.infrastructure.BudgetLineRepository;
 import com.ong.se.project.infrastructure.ProjectActivityAssignmentRepository;
@@ -94,13 +100,16 @@ import com.ong.se.project.infrastructure.ProjectActivityRepository;
 import com.ong.se.project.infrastructure.ProjectAxisRepository;
 import com.ong.se.project.infrastructure.ProjectCalendarItemRepository;
 import com.ong.se.project.infrastructure.ProjectComponentRepository;
+import com.ong.se.project.infrastructure.ProjectFundingRepository;
 import com.ong.se.project.infrastructure.ProjectHistoryRepository;
 import com.ong.se.project.infrastructure.ProjectObjectiveRepository;
 import com.ong.se.project.infrastructure.ProjectPartnerRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
+import com.ong.se.project.infrastructure.ProjectSectorRepository;
 import com.ong.se.project.infrastructure.ProjectSubcomponentRepository;
 import com.ong.se.project.infrastructure.ProjectTeamAssignmentRepository;
 import com.ong.se.project.infrastructure.ProjectZoneRepository;
+import com.ong.se.project.infrastructure.SectorRepository;
 import com.ong.se.execution.application.ProgressTotals;
 import com.ong.se.execution.domain.ActivityProgress;
 import com.ong.se.execution.infrastructure.ActivityProgressRepository;
@@ -154,6 +163,9 @@ public class ProjectService {
 	private final ActivityProgressRepository activityProgressRepository;
 	private final ProjectPartnerRepository projectPartnerRepository;
 	private final BudgetLineRepository budgetLineRepository;
+	private final ProjectFundingRepository projectFundingRepository;
+	private final ProjectSectorRepository projectSectorRepository;
+	private final SectorRepository sectorRepository;
 	private final RegionRepository regionRepository;
 	private final DepartmentRepository departmentRepository;
 	private final CommuneRepository communeRepository;
@@ -174,6 +186,8 @@ public class ProjectService {
 			ActivityProgressRepository activityProgressRepository,
 			ProjectPartnerRepository projectPartnerRepository,
 			BudgetLineRepository budgetLineRepository,
+			ProjectFundingRepository projectFundingRepository, ProjectSectorRepository projectSectorRepository,
+			SectorRepository sectorRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
 			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard,
 			PermissionEvaluator permissionEvaluator, AuditService auditService) {
@@ -196,6 +210,9 @@ public class ProjectService {
 		this.activityProgressRepository = activityProgressRepository;
 		this.projectPartnerRepository = projectPartnerRepository;
 		this.budgetLineRepository = budgetLineRepository;
+		this.projectFundingRepository = projectFundingRepository;
+		this.projectSectorRepository = projectSectorRepository;
+		this.sectorRepository = sectorRepository;
 		this.regionRepository = regionRepository;
 		this.departmentRepository = departmentRepository;
 		this.communeRepository = communeRepository;
@@ -214,7 +231,7 @@ public class ProjectService {
 	public List<com.ong.se.project.api.dto.ProjectMetadataView> listMetadata(AuthenticatedUser actor) {
 		User actorUser = requireActor(actor);
 		scopeGuard.requireOrganization(actor.userId(), actorUser.getOrganization().getId());
-		return projectRepository.findByOrganizationId(actorUser.getOrganization().getId()).stream()
+		return projectRepository.findByOrganizationIdAndDeletedAtIsNull(actorUser.getOrganization().getId()).stream()
 				.sorted(Comparator.comparing(ProjectRef::getCode, Comparator.nullsLast(String::compareToIgnoreCase)))
 				.map(com.ong.se.project.api.dto.ProjectMetadataView::from)
 				.toList();
@@ -238,7 +255,8 @@ public class ProjectService {
 			List<jakarta.persistence.criteria.Predicate> parts = new java.util.ArrayList<>();
 			if (!orgWide.isEmpty()) parts.add(root.get("organization").get("id").in(orgWide));
 			if (!scopedProjects.isEmpty()) parts.add(root.get("id").in(scopedProjects));
-			return cb.or(parts.toArray(new jakarta.persistence.criteria.Predicate[0]));
+			return cb.and(cb.or(parts.toArray(new jakarta.persistence.criteria.Predicate[0])),
+					cb.isNull(root.get("deletedAt")));
 		};
 		if (q != null && !q.isBlank()) {
 			String pattern = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
@@ -345,6 +363,13 @@ public class ProjectService {
 		project.setBeneficiariesTarget(request.beneficiariesTarget());
 		project.setStatus(ProjectStatus.EN_PREPARATION);
 		project.setCreatedBy(actorUser);
+		project.setKind(parseKind(request.kind()));
+		if (request.programId() != null) {
+			if (project.getKind() == ProjectKind.PROGRAM) {
+				throw new ValidationException("programId", "un programme ne peut pas dependre d'un autre programme");
+			}
+			project.setProgram(requireProgram(request.programId(), organization.getId(), null));
+		}
 		if (request.donorId() != null) {
 			project.setDonor(requireDonor(request.donorId(), organization.getId()));
 		}
@@ -352,6 +377,9 @@ public class ProjectService {
 			project.setManager(requireUserInOrganization(request.managerId(), organization.getId(), "managerId"));
 		}
 		projectRepository.save(project);
+
+		replaceSectors(project, request.sectorIds());
+		replaceFundings(project, request.fundings());
 
 		List<ProjectZoneInput> zoneInputs = new ArrayList<>();
 		if (request.zones() != null && !request.zones().isEmpty()) {
@@ -452,6 +480,26 @@ public class ProjectService {
 			project.setManager(request.getManagerId() == null ? null
 					: requireUserInOrganization(request.getManagerId(), project.getOrganization().getId(), "managerId"));
 		}
+		if (provided.contains("kind")) {
+			project.setKind(parseKind(request.getKind()));
+			if (project.getKind() == ProjectKind.PROJECT
+					&& projectRepository.existsByProgram_IdAndDeletedAtIsNull(project.getId())) {
+				throw new ConflictException("Un programme rattache encore des projets : le type ne peut pas etre change.");
+			}
+		}
+		if (provided.contains("programId")) {
+			project.setProgram(request.getProgramId() == null ? null
+					: requireProgram(request.getProgramId(), project.getOrganization().getId(), project.getId()));
+		}
+		if (provided.contains("kind") || provided.contains("programId")) {
+			validateProgramLink(project);
+		}
+		if (provided.contains("sectorIds")) {
+			replaceSectors(project, request.getSectorIds());
+		}
+		if (provided.contains("fundings")) {
+			replaceFundings(project, request.getFundings());
+		}
 		validateDates(project.getStartDate(), project.getEndDate());
 		syncGeneralObjective(project);
 
@@ -460,6 +508,26 @@ public class ProjectService {
 		recordHistory(project, "PROJECT_UPDATED", project.getStatus().name(), project.getStatus().name(), actorUser, null);
 		audit(actor.userId(), "PROJECT_UPDATED", null, fieldsJson(provided), project.getId().toString(), ip, userAgent);
 		return toDetail(actor, project);
+	}
+
+	@Transactional
+	public void delete(AuthenticatedUser actor, UUID projectId, String ip, String userAgent) {
+		ProjectRef project = requireProject(actor, projectId);
+		if (project.getStatus() != ProjectStatus.EN_PREPARATION || project.getSubmittedAt() != null) {
+			throw new ConflictException("Seul un projet en preparation jamais soumis peut etre supprime.");
+		}
+		if (project.getKind() == ProjectKind.PROGRAM
+				&& projectRepository.existsByProgram_IdAndDeletedAtIsNull(project.getId())) {
+			throw new ConflictException("Impossible de supprimer un programme rattache a des projets.");
+		}
+		User actorUser = requireActor(actor);
+		project.setDeletedAt(Instant.now());
+		project.setDeletedBy(actorUser);
+		projectRepository.save(project);
+		recordHistory(project, "PROJECT_DELETED", project.getStatus().name(), project.getStatus().name(), actorUser,
+				null);
+		audit(actor.userId(), "PROJECT_DELETED", null, "{\"code\":\"" + escape(project.getCode()) + "\"}",
+				project.getId().toString(), ip, userAgent);
 	}
 
 	@Transactional(readOnly = true)
@@ -587,7 +655,8 @@ public class ProjectService {
 
 	private ProjectRef requireProject(AuthenticatedUser actor, UUID projectId) {
 		scopeGuard.requireProject(actor.userId(), projectId);
-		return projectRepository.findById(projectId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		return projectRepository.findByIdAndDeletedAtIsNull(projectId)
+				.orElseThrow(() -> new NotFoundException(NOT_FOUND));
 	}
 
 	private User requireActor(AuthenticatedUser actor) {
@@ -614,6 +683,101 @@ public class ProjectService {
 		if (!donor.getOrganization().getId().equals(organizationId)) throw new ValidationException("donorId", "bailleur hors organisation");
 		if (!donor.isActive()) throw new ValidationException("donorId", "bailleur archivé");
 		return donor;
+	}
+
+	private static ProjectKind parseKind(String value) {
+		if (value == null || value.isBlank()) {
+			return ProjectKind.PROJECT;
+		}
+		try {
+			return ProjectKind.valueOf(value.trim().toUpperCase(Locale.ROOT));
+		}
+		catch (IllegalArgumentException exception) {
+			throw new ValidationException("kind", "valeur attendue PROJECT ou PROGRAM");
+		}
+	}
+
+	private ProjectRef requireProgram(UUID programId, UUID organizationId, UUID selfId) {
+		ProjectRef program = projectRepository.findByIdAndDeletedAtIsNull(programId)
+				.orElseThrow(() -> new ValidationException("programId", "programme introuvable"));
+		if (!program.getOrganization().getId().equals(organizationId)) {
+			throw new ValidationException("programId", "programme hors organisation");
+		}
+		if (program.getKind() != ProjectKind.PROGRAM) {
+			throw new ValidationException("programId", "le projet cible n'est pas un programme");
+		}
+		if (selfId != null && program.getId().equals(selfId)) {
+			throw new ValidationException("programId", "un projet ne peut pas etre son propre programme");
+		}
+		return program;
+	}
+
+	private static void validateProgramLink(ProjectRef project) {
+		if (project.getKind() == ProjectKind.PROGRAM && project.getProgram() != null) {
+			throw new ValidationException("programId", "un programme ne peut pas dependre d'un autre programme");
+		}
+	}
+
+	/** Remplace la liste des secteurs d'un projet en conservant les liens inchanges. */
+	private void replaceSectors(ProjectRef project, List<UUID> sectorIds) {
+		List<ProjectSector> existing = projectSectorRepository.findByProject_IdOrderByCreatedAtAsc(project.getId());
+		LinkedHashSet<UUID> requested = new LinkedHashSet<>();
+		if (sectorIds != null) {
+			for (UUID sectorId : sectorIds) {
+				if (sectorId != null) {
+					requested.add(sectorId);
+				}
+			}
+		}
+		UUID organizationId = project.getOrganization().getId();
+		Map<UUID, Sector> found = sectorRepository.findByOrganizationIdAndIdIn(organizationId, requested).stream()
+				.collect(Collectors.toMap(Sector::getId, sector -> sector));
+		if (found.size() != requested.size()) {
+			throw new ValidationException("sectorIds", "secteur introuvable ou hors organisation");
+		}
+		for (UUID sectorId : requested) {
+			if (!found.get(sectorId).isActive()) {
+				throw new ValidationException("sectorIds", "secteur archive : " + found.get(sectorId).getCode());
+			}
+		}
+		Set<UUID> existingIds = existing.stream().map(link -> link.getSector().getId())
+				.collect(Collectors.toSet());
+		for (ProjectSector link : existing) {
+			if (!requested.contains(link.getSector().getId())) {
+				projectSectorRepository.delete(link);
+			}
+		}
+		for (UUID sectorId : requested) {
+			if (!existingIds.contains(sectorId)) {
+				projectSectorRepository.save(new ProjectSector(project, found.get(sectorId)));
+			}
+		}
+	}
+
+	/** Remplace les sources de financement du projet ; le bailleur principal reste intact. */
+	private void replaceFundings(ProjectRef project, List<ProjectFundingInput> fundings) {
+		projectFundingRepository.deleteAll(projectFundingRepository.findByProject_IdOrderByCreatedAtAscIdAsc(project.getId()));
+		if (fundings == null) {
+			return;
+		}
+		UUID organizationId = project.getOrganization().getId();
+		for (ProjectFundingInput input : fundings) {
+			if (input == null || input.donorId() == null) {
+				throw new ValidationException("fundings", "bailleur requis pour chaque financement");
+			}
+			Donor donor = requireDonor(input.donorId(), organizationId);
+			if (input.amount() != null && input.amount().signum() < 0) {
+				throw new ValidationException("fundings", "le montant doit etre positif ou nul");
+			}
+			validateDates(input.startDate(), input.endDate());
+			ProjectFunding funding = new ProjectFunding(project, donor);
+			funding.setLabel(trimToNull(input.label()));
+			funding.setAmount(input.amount());
+			funding.setCurrency(normalizeCurrency(input.currency()));
+			funding.setStartDate(input.startDate());
+			funding.setEndDate(input.endDate());
+			projectFundingRepository.save(funding);
+		}
 	}
 
 	private void recordHistory(ProjectRef project, String action, String from, String to, User actor, String comment) {
@@ -660,6 +824,10 @@ public class ProjectService {
 				&& permissionEvaluator.hasPermission(actor.userId(), "budget:read")
 				? budgetLineRepository.findByProjectIdOrderByCodeAsc(p.getId()).stream().map(this::toBudgetLineView).toList()
 				: null;
+		List<UUID> sectorIds = projectSectorRepository.findByProject_IdOrderByCreatedAtAsc(p.getId()).stream()
+				.map(link -> link.getSector().getId()).toList();
+		List<ProjectFundingView> fundings = projectFundingRepository.findByProject_IdOrderByCreatedAtAscIdAsc(p.getId())
+				.stream().map(this::toFundingView).toList();
 		return new ProjectDetail(p.getId(), p.getCode(), p.getName(), p.getDescription(), p.getStatus().name(),
 				p.getOrganization().getId(), p.getOrganization().getName(),
 				p.getDonor() == null ? null : p.getDonor().getId(), p.getDonor() == null ? null : p.getDonor().getName(),
@@ -670,7 +838,15 @@ public class ProjectService {
 				p.getStartedAt(), p.getSubmittedAt(), p.getApprovedAt(), p.getSuspendedAt(), p.getClosedAt(),
 				p.getSuspensionReason(), p.getClosureNote(),
 				p.getCreatedAt(), p.getUpdatedAt(), p.getVersion(),
-				zones, partners, structure, team, budgetLines);
+				zones, partners, structure, team, budgetLines,
+				(p.getKind() == null ? ProjectKind.PROJECT : p.getKind()).name(),
+				p.getProgram() == null ? null : p.getProgram().getId(), sectorIds, fundings);
+	}
+
+	private ProjectFundingView toFundingView(ProjectFunding funding) {
+		return new ProjectFundingView(funding.getId(), funding.getDonor().getId(), funding.getDonor().getName(),
+				funding.getLabel(), funding.getAmount(), funding.getCurrency(), funding.getStartDate(),
+				funding.getEndDate());
 	}
 
 	private List<ProjectStructureNodeView> loadStructure(UUID projectId) {

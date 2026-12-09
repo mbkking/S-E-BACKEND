@@ -859,7 +859,7 @@ public class DashboardService {
 			} else if (assignment.getRegion() != null) {
 				ids.addAll(queryRepository.projectIdsForZone(assignment.getRegion().getId(), null, null, null));
 			} else if (assignment.getOrganization() != null) {
-				ids.addAll(projectRepository.findByOrganizationId(assignment.getOrganization().getId()).stream()
+				ids.addAll(projectRepository.findByOrganizationIdAndDeletedAtIsNull(assignment.getOrganization().getId()).stream()
 						.map(ProjectRef::getId).toList());
 			}
 		}

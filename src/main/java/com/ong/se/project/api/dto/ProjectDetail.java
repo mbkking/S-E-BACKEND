@@ -20,7 +20,8 @@ public record ProjectDetail(
 		Instant startedAt, Instant submittedAt, Instant approvedAt, Instant suspendedAt, Instant closedAt,
 		String suspensionReason, String closureNote, Instant createdAt, Instant updatedAt, long version,
 		List<ProjectZoneView> zones, List<ProjectPartnerView> partners,
-		List<ProjectStructureNodeView> structure, List<ProjectTeamView> team, List<BudgetLineView> budgetLines
+		List<ProjectStructureNodeView> structure, List<ProjectTeamView> team, List<BudgetLineView> budgetLines,
+		String kind, UUID programId, List<UUID> sectorIds, List<ProjectFundingView> fundings
 ) {
 	public record ProjectObjectiveView(UUID id, String type, String text, int sortOrder) {}
 }

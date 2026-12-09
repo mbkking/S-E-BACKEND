@@ -33,6 +33,14 @@ public class ProjectRef {
 	@JoinColumn(name = "organization_id", nullable = false)
 	private Organization organization;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private ProjectKind kind = ProjectKind.PROJECT;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "program_id")
+	private ProjectRef program;
+
 	@Column(nullable = false, length = 50)
 	private String code;
 
@@ -106,6 +114,13 @@ public class ProjectRef {
 	@Column(nullable = false)
 	private boolean active = true;
 
+	@Column(name = "deleted_at")
+	private Instant deletedAt;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "deleted_by")
+	private User deletedBy;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -150,6 +165,10 @@ public class ProjectRef {
 	public UUID getId() { return id; }
 	public Organization getOrganization() { return organization; }
 	public void setOrganization(Organization organization) { this.organization = organization; }
+	public ProjectKind getKind() { return kind; }
+	public void setKind(ProjectKind kind) { this.kind = kind; }
+	public ProjectRef getProgram() { return program; }
+	public void setProgram(ProjectRef program) { this.program = program; }
 	public String getCode() { return code; }
 	public void setCode(String code) { this.code = code; }
 	public String getName() { return name; }
@@ -197,6 +216,10 @@ public class ProjectRef {
 	public void setClosureNote(String closureNote) { this.closureNote = closureNote; }
 	public boolean isActive() { return active; }
 	public void setActive(boolean active) { this.active = active; }
+	public Instant getDeletedAt() { return deletedAt; }
+	public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+	public User getDeletedBy() { return deletedBy; }
+	public void setDeletedBy(User deletedBy) { this.deletedBy = deletedBy; }
 	public Instant getCreatedAt() { return createdAt; }
 	public Instant getUpdatedAt() { return updatedAt; }
 	public long getVersion() { return version; }
