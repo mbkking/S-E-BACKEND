@@ -9,6 +9,7 @@ public interface ProjectComponentRepository extends JpaRepository<ProjectCompone
  List<ProjectComponent> findByProjectIdOrderBySortOrderAscCreatedAtAsc(UUID projectId);
  List<ProjectComponent> findByProjectIdInOrderBySortOrderAscCreatedAtAsc(Collection<UUID> projectIds);
  Optional<ProjectComponent> findByIdAndProjectId(UUID id, UUID projectId);
+ boolean existsByAxisId(UUID axisId);
 
  @Query("select distinct c.project.id from ProjectComponent c where c.id in :componentIds")
  List<UUID> findProjectIdsByComponentIdIn(@Param("componentIds") Collection<UUID> componentIds);

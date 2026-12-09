@@ -42,11 +42,13 @@ import com.ong.se.project.api.dto.ActivityAssignmentView;
 import com.ong.se.project.api.dto.ActivityView;
 import com.ong.se.project.api.dto.AssignActivityRequest;
 import com.ong.se.project.api.dto.AssignProjectTeamRequest;
+import com.ong.se.project.api.dto.AxisView;
 import com.ong.se.project.api.dto.BudgetLineView;
 import com.ong.se.project.api.dto.CalendarItemView;
 import com.ong.se.project.api.dto.CloseProjectRequest;
 import com.ong.se.project.api.dto.ComponentView;
 import com.ong.se.project.api.dto.CreateActivityRequest;
+import com.ong.se.project.api.dto.CreateAxisRequest;
 import com.ong.se.project.api.dto.CreateComponentRequest;
 import com.ong.se.project.api.dto.CreateObjectiveRequest;
 import com.ong.se.project.api.dto.CreateProjectRequest;
@@ -66,11 +68,13 @@ import com.ong.se.project.api.dto.ReplaceProjectZonesRequest;
 import com.ong.se.project.api.dto.SubcomponentView;
 import com.ong.se.project.api.dto.SuspendProjectRequest;
 import com.ong.se.project.api.dto.UpdateActivityRequest;
+import com.ong.se.project.api.dto.UpdateAxisRequest;
 import com.ong.se.project.api.dto.UpdateComponentRequest;
 import com.ong.se.project.api.dto.UpdateObjectiveRequest;
 import com.ong.se.project.api.dto.UpdateProjectRequest;
 import com.ong.se.project.api.dto.UpdateSubcomponentRequest;
 import com.ong.se.project.domain.Donor;
+import com.ong.se.project.domain.ProjectAxis;
 import com.ong.se.project.domain.ProjectHistory;
 import com.ong.se.project.domain.ProjectObjective;
 import com.ong.se.project.domain.ProjectObjectiveType;
@@ -87,6 +91,7 @@ import com.ong.se.project.infrastructure.DonorRepository;
 import com.ong.se.project.infrastructure.BudgetLineRepository;
 import com.ong.se.project.infrastructure.ProjectActivityAssignmentRepository;
 import com.ong.se.project.infrastructure.ProjectActivityRepository;
+import com.ong.se.project.infrastructure.ProjectAxisRepository;
 import com.ong.se.project.infrastructure.ProjectCalendarItemRepository;
 import com.ong.se.project.infrastructure.ProjectComponentRepository;
 import com.ong.se.project.infrastructure.ProjectHistoryRepository;
@@ -140,6 +145,7 @@ public class ProjectService {
 	private final ProjectTeamAssignmentRepository teamAssignmentRepository;
 	private final ProjectComponentRepository componentRepository;
 	private final ProjectSubcomponentRepository subcomponentRepository;
+	private final ProjectAxisRepository axisRepository;
 	private final ProjectActivityRepository activityRepository;
 	private final ProjectActivityAssignmentRepository activityAssignmentRepository;
 	private final ProjectCalendarItemRepository calendarItemRepository;
@@ -161,6 +167,7 @@ public class ProjectService {
 			UserRoleAssignmentRepository assignmentRepository, ProjectObjectiveRepository objectiveRepository,
 			ProjectZoneRepository zoneRepository, ProjectTeamAssignmentRepository teamAssignmentRepository,
 			ProjectComponentRepository componentRepository, ProjectSubcomponentRepository subcomponentRepository,
+			ProjectAxisRepository axisRepository,
 			ProjectActivityRepository activityRepository, ProjectActivityAssignmentRepository activityAssignmentRepository,
 			ProjectCalendarItemRepository calendarItemRepository, ProjectHistoryRepository historyRepository,
 			ActivityMilestoneRepository milestoneRepository,
@@ -180,6 +187,7 @@ public class ProjectService {
 		this.teamAssignmentRepository = teamAssignmentRepository;
 		this.componentRepository = componentRepository;
 		this.subcomponentRepository = subcomponentRepository;
+		this.axisRepository = axisRepository;
 		this.activityRepository = activityRepository;
 		this.activityAssignmentRepository = activityAssignmentRepository;
 		this.calendarItemRepository = calendarItemRepository;
@@ -427,6 +435,9 @@ public class ProjectService {
 			validateBudget(provided.contains("budget") ? request.getBudget() : project.getBudgetAmount(), request.getCurrency());
 			project.setCurrency(normalizeCurrency(request.getCurrency()));
 		}
+		if (provided.contains("budget") || provided.contains("currency")) {
+			requireProjectBudgetCoversComponents(project);
+		}
 		if (provided.contains("startDate")) project.setStartDate(request.getStartDate());
 		if (provided.contains("endDate")) project.setEndDate(request.getEndDate());
 		if (provided.contains("directHouseholdsTarget")) {
@@ -664,15 +675,20 @@ public class ProjectService {
 
 	private List<ProjectStructureNodeView> loadStructure(UUID projectId) {
 		List<ProjectStructureNodeView> nodes = new ArrayList<>();
+		for (ProjectAxis axis : axisRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId)) {
+			nodes.add(new ProjectStructureNodeView(axis.getId(), "AXIS", null, axis.getCode(), axis.getName(),
+					axis.getDescription(), axis.getSortOrder(), BigDecimal.ZERO));
+		}
 		for (ProjectComponent component : componentRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId)) {
-			nodes.add(new ProjectStructureNodeView(component.getId(), "COMPONENT", null, component.getCode(),
-					component.getName(), component.getDescription(), component.getSortOrder()));
+			nodes.add(new ProjectStructureNodeView(component.getId(), "COMPONENT",
+					component.getAxis() == null ? null : component.getAxis().getId(), component.getCode(),
+					component.getName(), component.getDescription(), component.getSortOrder(), budgetOf(component)));
 		}
 		for (ProjectSubcomponent subcomponent : subcomponentRepository
 				.findByComponentProjectIdOrderBySortOrderAscCreatedAtAsc(projectId)) {
 			nodes.add(new ProjectStructureNodeView(subcomponent.getId(), "SUBCOMPONENT",
 					subcomponent.getComponent().getId(), subcomponent.getCode(), subcomponent.getName(),
-					subcomponent.getDescription(), subcomponent.getSortOrder()));
+					subcomponent.getDescription(), subcomponent.getSortOrder(), budgetOf(subcomponent)));
 		}
 		return nodes;
 	}
@@ -985,6 +1001,61 @@ public class ProjectService {
 
 
 	@Transactional(readOnly = true)
+	public List<ProjectStructureNodeView> structure(AuthenticatedUser actor, UUID projectId) {
+		requireProject(actor, projectId);
+		return loadStructure(projectId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<AxisView> listAxes(AuthenticatedUser actor, UUID projectId) {
+		requireProject(actor, projectId);
+		return axisRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId).stream()
+				.map(this::toAxisView).toList();
+	}
+
+	@Transactional
+	public AxisView createAxis(AuthenticatedUser actor, UUID projectId, CreateAxisRequest request, String ip, String userAgent) {
+		ProjectRef project = requireProject(actor, projectId);
+		requireNotClosed(project);
+		ProjectAxis axis = new ProjectAxis(project, requireNonBlank(request.name(), "name"));
+		axis.setCode(trimToNull(request.code()));
+		axis.setDescription(trimToNull(request.description()));
+		axis.setSortOrder(request.sortOrder() == null ? 0 : request.sortOrder());
+		axisRepository.save(axis);
+		audit(actor.userId(), "PROJECT_AXIS_CREATED", null, "{\"axisId\":\"" + axis.getId() + "\"}",
+				project.getId().toString(), ip, userAgent);
+		return toAxisView(axis);
+	}
+
+	@Transactional
+	public AxisView updateAxis(AuthenticatedUser actor, UUID axisId, UpdateAxisRequest request, String ip, String userAgent) {
+		ProjectAxis axis = axisRepository.findById(axisId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, axis.getProject().getId());
+		requireNotClosed(project);
+		if (request.name() != null) axis.setName(requireNonBlank(request.name(), "name"));
+		if (request.code() != null) axis.setCode(trimToNull(request.code()));
+		if (request.description() != null) axis.setDescription(trimToNull(request.description()));
+		if (request.sortOrder() != null) axis.setSortOrder(request.sortOrder());
+		axisRepository.save(axis);
+		audit(actor.userId(), "PROJECT_AXIS_UPDATED", null, "{\"axisId\":\"" + axis.getId() + "\"}",
+				project.getId().toString(), ip, userAgent);
+		return toAxisView(axis);
+	}
+
+	@Transactional
+	public void deleteAxis(AuthenticatedUser actor, UUID axisId, String ip, String userAgent) {
+		ProjectAxis axis = axisRepository.findById(axisId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, axis.getProject().getId());
+		requireNotClosed(project);
+		if (componentRepository.existsByAxisId(axisId)) {
+			throw new ConflictException("Impossible de supprimer un axe contenant des composantes.");
+		}
+		axisRepository.delete(axis);
+		audit(actor.userId(), "PROJECT_AXIS_DELETED", null, "{\"axisId\":\"" + axisId + "\"}",
+				project.getId().toString(), ip, userAgent);
+	}
+
+	@Transactional(readOnly = true)
 	public List<ComponentView> listComponents(AuthenticatedUser actor, UUID projectId) {
 		requireProject(actor, projectId);
 		return componentRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId).stream().map(this::toComponentView).toList();
@@ -996,7 +1067,12 @@ public class ProjectService {
 		requireNotClosed(project);
 		ProjectComponent c = new ProjectComponent(project, requireNonBlank(request.name(), "name"));
 		c.setCode(trimToNull(request.code())); c.setDescription(trimToNull(request.description())); c.setSortOrder(request.sortOrder() == null ? 0 : request.sortOrder());
+		c.setBudget(requireBudget(request.budget(), "budget"));
+		if (request.axisId() != null) {
+			c.setAxis(requireAxisInProject(request.axisId(), projectId));
+		}
 		componentRepository.save(c);
+		requireProjectBudgetCoversComponents(project);
 		recordHistory(project, "PROJECT_COMPONENT_CREATED", project.getStatus().name(), project.getStatus().name(), requireActor(actor), null);
 		audit(actor.userId(), "PROJECT_COMPONENT_CREATED", null, "{\"componentId\":\""+c.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toComponentView(c);
@@ -1011,7 +1087,11 @@ public class ProjectService {
 		if (request.code() != null) c.setCode(trimToNull(request.code()));
 		if (request.description() != null) c.setDescription(trimToNull(request.description()));
 		if (request.sortOrder() != null) c.setSortOrder(request.sortOrder());
+		if (request.budget() != null) c.setBudget(requireBudget(request.budget(), "budget"));
+		if (request.axisId() != null) c.setAxis(requireAxisInProject(request.axisId(), project.getId()));
 		componentRepository.save(c);
+		requireComponentBudgetCoversSubcomponents(c);
+		requireProjectBudgetCoversComponents(project);
 		audit(actor.userId(), "PROJECT_COMPONENT_UPDATED", null, "{\"componentId\":\""+c.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toComponentView(c);
 	}
@@ -1023,7 +1103,9 @@ public class ProjectService {
 		requireNotClosed(project);
 		ProjectSubcomponent s = new ProjectSubcomponent(c, requireNonBlank(request.name(), "name"));
 		s.setCode(trimToNull(request.code())); s.setDescription(trimToNull(request.description())); s.setSortOrder(request.sortOrder() == null ? 0 : request.sortOrder());
+		s.setBudget(requireBudget(request.budget(), "budget"));
 		subcomponentRepository.save(s);
+		requireComponentBudgetCoversSubcomponents(c);
 		audit(actor.userId(), "PROJECT_SUBCOMPONENT_CREATED", null, "{\"subcomponentId\":\""+s.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toSubcomponentView(s);
 	}
@@ -1044,7 +1126,9 @@ public class ProjectService {
 		if (request.code() != null) s.setCode(trimToNull(request.code()));
 		if (request.description() != null) s.setDescription(trimToNull(request.description()));
 		if (request.sortOrder() != null) s.setSortOrder(request.sortOrder());
+		if (request.budget() != null) s.setBudget(requireBudget(request.budget(), "budget"));
 		subcomponentRepository.save(s);
+		requireComponentBudgetCoversSubcomponents(s.getComponent());
 		audit(actor.userId(), "PROJECT_SUBCOMPONENT_UPDATED", null, "{\"subcomponentId\":\""+s.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toSubcomponentView(s);
 	}
@@ -1275,8 +1359,60 @@ public class ProjectService {
 		if (project.getStatus() == ProjectStatus.CLOTURE) throw new ConflictException("Projet clôturé : modification non autorisée.");
 	}
 
-	private ComponentView toComponentView(ProjectComponent c) { return new ComponentView(c.getId(), c.getProject().getId(), c.getCode(), c.getName(), c.getDescription(), c.getSortOrder()); }
-	private SubcomponentView toSubcomponentView(ProjectSubcomponent s) { return new SubcomponentView(s.getId(), s.getComponent().getId(), s.getCode(), s.getName(), s.getDescription(), s.getSortOrder()); }
+	private ComponentView toComponentView(ProjectComponent c) { return new ComponentView(c.getId(), c.getProject().getId(), c.getCode(), c.getName(), c.getDescription(), c.getSortOrder(), c.getAxis() == null ? null : c.getAxis().getId(), budgetOf(c)); }
+	private SubcomponentView toSubcomponentView(ProjectSubcomponent s) { return new SubcomponentView(s.getId(), s.getComponent().getId(), s.getCode(), s.getName(), s.getDescription(), s.getSortOrder(), budgetOf(s)); }
+
+	private static BigDecimal budgetOf(ProjectComponent component) { return component.getBudget() == null ? BigDecimal.ZERO : component.getBudget(); }
+	private static BigDecimal budgetOf(ProjectSubcomponent subcomponent) { return subcomponent.getBudget() == null ? BigDecimal.ZERO : subcomponent.getBudget(); }
+
+	private static BigDecimal requireBudget(BigDecimal budget, String field) {
+		if (budget == null) {
+			return BigDecimal.ZERO;
+		}
+		if (budget.signum() < 0) {
+			throw new ValidationException(field, "le budget doit etre positif ou nul");
+		}
+		return budget;
+	}
+
+	private AxisView toAxisView(ProjectAxis axis) {
+		return new AxisView(axis.getId(), axis.getProject().getId(), axis.getCode(), axis.getName(),
+				axis.getDescription(), axis.getSortOrder());
+	}
+
+	private ProjectAxis requireAxisInProject(UUID axisId, UUID projectId) {
+		return axisRepository.findByIdAndProjectId(axisId, projectId)
+				.orElseThrow(() -> new NotFoundException("Axe introuvable."));
+	}
+
+	/** Somme des budgets des composantes du projet, axes inclus (les axes n'en portent pas). */
+	private BigDecimal allocatedComponentBudget(UUID projectId) {
+		return componentRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId).stream()
+				.map(ProjectService::budgetOf).reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
+
+	/**
+	 * Verifie que la somme des budgets de composantes ne depasse pas le budget du
+	 * projet (B24). Levee d'une 422 BUDGET_OVERFLOW, bloquante cote formulaire.
+	 */
+	private void requireProjectBudgetCoversComponents(ProjectRef project) {
+		BigDecimal allocated = allocatedComponentBudget(project.getId());
+		BigDecimal available = project.getBudgetAmount() == null ? BigDecimal.ZERO : project.getBudgetAmount();
+		if (allocated.compareTo(available) > 0) {
+			throw new ApiException(ErrorCode.BUDGET_OVERFLOW, "Les budgets des composantes (" + allocated
+					+ ") depassent le budget du projet (" + available + ").");
+		}
+	}
+
+	/** Verifie que la somme des budgets de sous-composantes ne depasse pas la composante. */
+	private void requireComponentBudgetCoversSubcomponents(ProjectComponent component) {
+		BigDecimal allocated = subcomponentRepository.findByComponentIdOrderBySortOrderAscCreatedAtAsc(component.getId())
+				.stream().map(ProjectService::budgetOf).reduce(BigDecimal.ZERO, BigDecimal::add);
+		if (allocated.compareTo(budgetOf(component)) > 0) {
+			throw new ApiException(ErrorCode.BUDGET_OVERFLOW, "Les budgets des sous-composantes (" + allocated
+					+ ") depassent le budget de la composante (" + budgetOf(component) + ").");
+		}
+	}
 
 	@Transactional
 	public ActivityView completeActivity(AuthenticatedUser actor, UUID activityId, ActivityLifecycleRequest request, String ip, String userAgent) {

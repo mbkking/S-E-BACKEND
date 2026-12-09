@@ -47,6 +47,7 @@ import com.ong.se.project.api.dto.ObjectiveView;
 import com.ong.se.project.api.dto.ProjectDetail;
 import com.ong.se.project.api.dto.ProjectHistoryView;
 import com.ong.se.project.api.dto.ProjectListItem;
+import com.ong.se.project.api.dto.ProjectStructureNodeView;
 import com.ong.se.project.api.dto.ProjectSummaryView;
 import com.ong.se.project.api.dto.ProjectTeamView;
 import com.ong.se.project.api.dto.ProjectZoneView;
@@ -273,6 +274,16 @@ public class ProjectController {
 		return ResponseEntity.ok(responseFactory.ok(null));
 	}
 
+
+	@GetMapping("/{projectId}/structure")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lire la structure budgétaire", description = "Retourne la structure plate du projet (axes, composantes, sous-composantes) "
+			+ "avec le budget prévu de chaque nœud. Les niveaux sont AXIS, COMPONENT et SUBCOMPONENT ; "
+			+ "le budget des axes est nul. Droit requis : `project:read`.")
+	public ResponseEntity<ApiResponse<List<ProjectStructureNodeView>>> structure(@PathVariable UUID projectId,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(projectService.structure(principal, projectId)));
+	}
 
 	@GetMapping("/{projectId}/components")
 	@PreAuthorize("hasAuthority('project:read')")

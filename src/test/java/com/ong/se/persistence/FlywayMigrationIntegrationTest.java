@@ -21,11 +21,11 @@ class FlywayMigrationIntegrationTest extends PostgresIntegrationTest {
 	private JdbcTemplate jdbcTemplate;
 
 	@Test
-	void appliesAllMigrationsUpToV69() {
+	void appliesAllMigrationsUpToV70() {
 		MigrationInfo current = flyway.info().current();
 		assertNotNull(current);
-		assertEquals("69", current.getVersion().getVersion());
-		assertEquals(69, flyway.info().applied().length);
+		assertEquals("70", current.getVersion().getVersion());
+		assertEquals(70, flyway.info().applied().length);
 	}
 
 	@Test

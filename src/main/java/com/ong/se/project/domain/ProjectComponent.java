@@ -1,6 +1,7 @@
 // Entite JPA ProjectComponent du module M1 Projets et programmes.
 package com.ong.se.project.domain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -29,6 +30,11 @@ public class ProjectComponent {
 	private String name;
 	@Column(columnDefinition = "TEXT")
 	private String description;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "axis_id")
+	private ProjectAxis axis;
+	@Column(nullable = false, precision = 19, scale = 2)
+	private BigDecimal budget = BigDecimal.ZERO;
 	@Column(name = "sort_order", nullable = false)
 	private int sortOrder;
 	@Column(name = "created_at", nullable = false)
@@ -52,6 +58,10 @@ public class ProjectComponent {
 	public void setName(String name) { this.name = name; }
 	public String getDescription() { return description; }
 	public void setDescription(String description) { this.description = description; }
+	public ProjectAxis getAxis() { return axis; }
+	public void setAxis(ProjectAxis axis) { this.axis = axis; }
+	public BigDecimal getBudget() { return budget; }
+	public void setBudget(BigDecimal budget) { this.budget = budget; }
 	public int getSortOrder() { return sortOrder; }
 	public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
 	public Instant getCreatedAt() { return createdAt; }

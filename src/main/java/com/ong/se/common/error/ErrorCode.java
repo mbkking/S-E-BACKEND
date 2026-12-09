@@ -16,6 +16,7 @@ public enum ErrorCode {
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Accès refusé"),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "Ressource introuvable"),
 	CONFLICT(HttpStatus.CONFLICT, "Conflit"),
+	BUDGET_OVERFLOW(HttpStatus.UNPROCESSABLE_ENTITY, "Budget dépassé"),
 	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Méthode non autorisée"),
 	NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "Format de réponse non acceptable"),
 	PAYLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "Charge utile trop volumineuse"),
