@@ -47,6 +47,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     @Autowired private RegionRepository regionRepository;
 
     private String token;
+    private String validatorToken;
     private AuthTestSupport support;
     private Organization org;
 
@@ -56,6 +57,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
         var admin = support.newOperationalUser();
         org = admin.getOrganization();
         token = login(admin.getEmail());
+        validatorToken = login(support.newUserInOrganization(org, "SUP").getEmail());
         donorRepository.save(new Donor(org, "D-" + UUID.randomUUID().toString().substring(0, 6), "Donor"));
         regionRepository.save(new Region("R-" + UUID.randomUUID().toString().substring(0, 4), "Region"));
     }
@@ -88,7 +90,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.data.status").value("SUBMITTED"));
 
         mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", "Bearer " + validatorToken)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Valide\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("VALIDATED"))
@@ -187,7 +189,27 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + validatorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("VALIDATED"));
+    }
+
+    @Test
+    void declarantCannotValidateOwnProgress() throws Exception {
+        String projectId = createProject("PRJ-M5-SELF");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Self");
+        String progressId = createProgress(activityId, "4");
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
                 .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                .header("Authorization", "Bearer " + validatorToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("VALIDATED"));
     }
@@ -441,6 +463,42 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void validatedCorrectiveReplacesOriginalInTotals() throws Exception {
+        String projectId = createProject("PRJ-M5-CORR-TOT");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Act CORR TOT");
+        String progressId = createProgress(activityId, "4");
+        submitAndValidate(progressId);
+
+        String corrective = mockMvc.perform(post("/api/v1/progress/" + progressId + "/corrective")
+                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"quantityCompleted\":3,\"unit\":\"sessions\",\"reportedAt\":\"2026-12-02\",\"comment\":\"correctif\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String correctiveId = JsonPath.parse(corrective).read("$.data.id", String.class);
+        submitAndValidate(correctiveId);
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/execution")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activities[0].completedQuantity").value(3.0))
+                .andExpect(jsonPath("$.data.activities[0].executionRate").value(30.0));
+    }
+
+    @Test
+    void activityViewExposesValidatedRemainingAndCompletionRate() throws Exception {
+        String projectId = createProject("PRJ-M5-ACTVIEW");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "View");
+        String progressId = createProgress(activityId, "4");
+        submitAndValidate(progressId);
+
+        mockMvc.perform(get("/api/v1/projects/" + projectId + "/activities")
+                .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].validatedQuantity").value(4.0))
+                .andExpect(jsonPath("$.data.content[0].remainingQuantity").value(6.0))
+                .andExpect(jsonPath("$.data.content[0].completionRate").value(40.0));
+    }
+
+    @Test
     void executionReadRequiresPermission() throws Exception {
         String noPermToken = login(support.newUserInOrganization(support.newOrganization(), null).getEmail());
         mockMvc.perform(get("/api/v1/activities/overdue").header("Authorization", "Bearer " + noPermToken))
@@ -508,7 +566,7 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
         mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
                 .header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
-                .header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+                .header("Authorization", "Bearer " + validatorToken)).andExpect(status().isOk());
     }
 
     private String createCorrectiveAction(String projectId, String activityId) throws Exception {

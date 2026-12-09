@@ -255,6 +255,8 @@ public class ExecutionService {
         ActivityProgress p = requireProgress(actor, progressId);
         if (p.getStatus() != ProgressStatus.SUBMITTED)
             throw new ConflictException("Seul un avancement soumis peut être validé.");
+        if (p.getReportedBy() != null && p.getReportedBy().getId().equals(actor.userId()))
+            throw new ConflictException("Le déclarant ne peut pas valider sa propre déclaration.");
         p.setStatus(ProgressStatus.VALIDATED);
         p.setValidatedBy(userRepository.findById(actor.userId()).orElse(null));
         p.setValidatedAt(Instant.now());
@@ -672,11 +674,7 @@ public class ExecutionService {
     }
 
     private BigDecimal sumValidated(List<ActivityProgress> progresses) {
-        BigDecimal sum = BigDecimal.ZERO;
-        for (ActivityProgress p : progresses)
-            if (p.getStatus() == ProgressStatus.VALIDATED && p.getQuantityCompleted() != null)
-                sum = sum.add(p.getQuantityCompleted());
-        return sum;
+        return ProgressTotals.validatedQuantity(progresses);
     }
 
     private BigDecimal computeRate(BigDecimal planned, BigDecimal completed) {
@@ -744,8 +742,9 @@ public class ExecutionService {
 
     private LocalDate latestReportedAt(UUID activityId) {
         List<ActivityProgress> progresses = progressRepository.findByActivityIdOrderByReportedAtDescCreatedAtDesc(activityId);
-        return progresses.stream().filter(p -> p.getStatus() == ProgressStatus.VALIDATED)
-                .map(ActivityProgress::getReportedAt).max(Comparator.naturalOrder()).orElse(LocalDate.now());
+        return ProgressTotals.activeValidated(progresses).stream()
+                .map(ActivityProgress::getReportedAt).filter(java.util.Objects::nonNull)
+                .max(Comparator.naturalOrder()).orElse(LocalDate.now());
     }
 
     private ProgressView toProgressView(ActivityProgress p) {
