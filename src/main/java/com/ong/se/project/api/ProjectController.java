@@ -128,10 +128,13 @@ public class ProjectController {
 
 	@GetMapping("/{projectId}")
 	@PreAuthorize("hasAuthority('project:read')")
-	@Operation(summary = "Obtenir un projet", description = "Détail projet + objectifs. Hors périmètre/inconnu: 404. Droit: project:read.")
+	@Operation(summary = "Obtenir un projet", description = "Détail projet + objectifs. Le paramètre expand "
+			+ "(zones,partners,structure,team,budgetLines) ajoute les collections demandées ; les champs non demandés "
+			+ "valent null. Hors périmètre/inconnu: 404. Droit: project:read.")
 	public ResponseEntity<ApiResponse<ProjectDetail>> get(@PathVariable UUID projectId,
+			@RequestParam(required = false) String expand,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
-		return ResponseEntity.ok(responseFactory.ok(projectService.get(principal, projectId)));
+		return ResponseEntity.ok(responseFactory.ok(projectService.get(principal, projectId, expand)));
 	}
 
 	@PatchMapping("/{projectId}")

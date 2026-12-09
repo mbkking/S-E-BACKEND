@@ -20,7 +20,7 @@ public enum PartnerType {
 				.replace('-', '_')
 				.replace(' ', '_');
 		return switch (normalized) {
-			case "IMPLEMENTATION", "MISE_EN_OEUVRE", "OPERATIONNEL" -> IMPLEMENTATION;
+			case "IMPLEMENTATION", "MISE_EN_OEUVRE", "OPERATIONNEL", "ONG", "NGO" -> IMPLEMENTATION;
 			case "INSTITUTIONAL", "INSTITUTIONNEL" -> INSTITUTIONAL;
 			case "OTHER", "AUTRE", "PARTIE_PRENANTE" -> OTHER;
 			default -> throw new IllegalArgumentException("Type de partenaire invalide: " + value);

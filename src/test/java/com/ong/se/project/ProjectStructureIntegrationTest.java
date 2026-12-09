@@ -233,6 +233,79 @@ class ProjectStructureIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.data.length()").value(0));
 	}
 
+	@Test
+	void componentAndSubcomponentDeletionRespectsChildren() throws Exception {
+		String projectId = createProject("PRJ-B5");
+		String compResp = mockMvc.perform(post(PROJECTS + "/" + projectId + "/components")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"code\":\"C1\",\"name\":\"Composante\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String componentId = JsonPath.parse(compResp).read("$.data.id", String.class);
+		String subResp = mockMvc.perform(post("/api/v1/components/" + componentId + "/subcomponents")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"code\":\"SC1\",\"name\":\"Sous composante\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String subcomponentId = JsonPath.parse(subResp).read("$.data.id", String.class);
+
+		mockMvc.perform(delete("/api/v1/components/" + componentId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isConflict());
+
+		mockMvc.perform(delete("/api/v1/subcomponents/" + subcomponentId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(delete("/api/v1/components/" + componentId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get(PROJECTS + "/" + projectId + "/components").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.length()").value(0));
+	}
+
+	@Test
+	void subcomponentWithActivityCannotBeDeleted() throws Exception {
+		String projectId = createProject("PRJ-B5-ACT");
+		String compResp = mockMvc.perform(post(PROJECTS + "/" + projectId + "/components")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"code\":\"C1\",\"name\":\"Composante\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String componentId = JsonPath.parse(compResp).read("$.data.id", String.class);
+		String subResp = mockMvc.perform(post("/api/v1/components/" + componentId + "/subcomponents")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"code\":\"SC1\",\"name\":\"Sous composante\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String subcomponentId = JsonPath.parse(subResp).read("$.data.id", String.class);
+		mockMvc.perform(post("/api/v1/activities").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"projectId\":\"" + projectId + "\",\"subcomponentId\":\"" + subcomponentId + "\",\"name\":\"Activité\"}"))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(delete("/api/v1/subcomponents/" + subcomponentId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isConflict());
+	}
+
+	@Test
+	void detailExpandStructureIsFlatAndParented() throws Exception {
+		String projectId = createProject("PRJ-B3-STRUCT");
+		String compResp = mockMvc.perform(post(PROJECTS + "/" + projectId + "/components")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"code\":\"C1\",\"name\":\"Composante\"}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String componentId = JsonPath.parse(compResp).read("$.data.id", String.class);
+		mockMvc.perform(post("/api/v1/components/" + componentId + "/subcomponents")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"code\":\"SC1\",\"name\":\"Sous composante\"}"))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(get(PROJECTS + "/" + projectId).param("expand", "structure")
+				.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.structure.length()").value(2))
+				.andExpect(jsonPath("$.data.structure[0].level").value("COMPONENT"))
+				.andExpect(jsonPath("$.data.structure[0].parentId").doesNotExist())
+				.andExpect(jsonPath("$.data.structure[1].level").value("SUBCOMPONENT"))
+				.andExpect(jsonPath("$.data.structure[1].parentId").value(componentId));
+	}
+
 	private String zoneJson(UUID regionId, UUID departmentId, UUID communeId, UUID villageId) {
 		return "\"regionId\":\"" + regionId + "\",\"departmentId\":\"" + departmentId + "\","
 				+ "\"communeId\":\"" + communeId + "\",\"villageId\":\"" + villageId + "\"";

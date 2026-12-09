@@ -59,6 +59,22 @@ public class DonorController {
 		this.responseFactory = responseFactory;
 	}
 
+	@GetMapping("/types")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lister les types de bailleurs autorisés",
+			description = "Valeurs acceptées par le champ type (code stable + libellé d'affichage).")
+	public ResponseEntity<ApiResponse<List<com.ong.se.project.api.dto.TypeOptionView>>> types() {
+		return ResponseEntity.ok(responseFactory.ok(List.of(
+				new com.ong.se.project.api.dto.TypeOptionView("BILATERAL", "Bilatéral"),
+				new com.ong.se.project.api.dto.TypeOptionView("MULTILATERAL", "Multilatéral"),
+				new com.ong.se.project.api.dto.TypeOptionView("FOUNDATION", "Fondation"),
+				new com.ong.se.project.api.dto.TypeOptionView("PRIVATE", "Privé"),
+				new com.ong.se.project.api.dto.TypeOptionView("NGO", "ONG"),
+				new com.ong.se.project.api.dto.TypeOptionView("GOVERNMENT", "Gouvernement"),
+				new com.ong.se.project.api.dto.TypeOptionView("INDIVIDUAL", "Individu"),
+				new com.ong.se.project.api.dto.TypeOptionView("OTHER", "Autre"))));
+	}
+
 	@GetMapping
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Lister les bailleurs", description = "Recherche et filtres dans l'organisation de l'appelant.")

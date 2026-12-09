@@ -2,6 +2,7 @@
 package com.ong.se.project.application;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -10,8 +11,10 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +41,7 @@ import com.ong.se.project.api.dto.ActivityAssignmentView;
 import com.ong.se.project.api.dto.ActivityView;
 import com.ong.se.project.api.dto.AssignActivityRequest;
 import com.ong.se.project.api.dto.AssignProjectTeamRequest;
+import com.ong.se.project.api.dto.BudgetLineView;
 import com.ong.se.project.api.dto.CalendarItemView;
 import com.ong.se.project.api.dto.CloseProjectRequest;
 import com.ong.se.project.api.dto.ComponentView;
@@ -50,6 +54,8 @@ import com.ong.se.project.api.dto.ObjectiveView;
 import com.ong.se.project.api.dto.ProjectDetail;
 import com.ong.se.project.api.dto.ProjectHistoryView;
 import com.ong.se.project.api.dto.ProjectListItem;
+import com.ong.se.project.api.dto.ProjectPartnerView;
+import com.ong.se.project.api.dto.ProjectStructureNodeView;
 import com.ong.se.project.api.dto.ProjectSummaryView;
 import com.ong.se.project.api.dto.ProjectTeamView;
 import com.ong.se.project.api.dto.ProjectZoneInput;
@@ -77,18 +83,20 @@ import com.ong.se.project.domain.ProjectSubcomponent;
 import com.ong.se.project.domain.ProjectTeamAssignment;
 import com.ong.se.project.domain.ProjectZone;
 import com.ong.se.project.infrastructure.DonorRepository;
+import com.ong.se.project.infrastructure.BudgetLineRepository;
 import com.ong.se.project.infrastructure.ProjectActivityAssignmentRepository;
 import com.ong.se.project.infrastructure.ProjectActivityRepository;
 import com.ong.se.project.infrastructure.ProjectCalendarItemRepository;
 import com.ong.se.project.infrastructure.ProjectComponentRepository;
 import com.ong.se.project.infrastructure.ProjectHistoryRepository;
 import com.ong.se.project.infrastructure.ProjectObjectiveRepository;
+import com.ong.se.project.infrastructure.ProjectPartnerRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
 import com.ong.se.project.infrastructure.ProjectSubcomponentRepository;
 import com.ong.se.project.infrastructure.ProjectTeamAssignmentRepository;
 import com.ong.se.project.infrastructure.ProjectZoneRepository;
+import com.ong.se.execution.application.ProgressTotals;
 import com.ong.se.execution.domain.ActivityProgress;
-import com.ong.se.execution.domain.ProgressStatus;
 import com.ong.se.execution.infrastructure.ActivityProgressRepository;
 import com.ong.se.project.domain.ActivityMilestone;
 import com.ong.se.project.infrastructure.ActivityMilestoneRepository;
@@ -137,6 +145,8 @@ public class ProjectService {
 	private final ProjectHistoryRepository historyRepository;
 	private final ActivityMilestoneRepository milestoneRepository;
 	private final ActivityProgressRepository activityProgressRepository;
+	private final ProjectPartnerRepository projectPartnerRepository;
+	private final BudgetLineRepository budgetLineRepository;
 	private final RegionRepository regionRepository;
 	private final DepartmentRepository departmentRepository;
 	private final CommuneRepository communeRepository;
@@ -153,6 +163,8 @@ public class ProjectService {
 			ProjectCalendarItemRepository calendarItemRepository, ProjectHistoryRepository historyRepository,
 			ActivityMilestoneRepository milestoneRepository,
 			ActivityProgressRepository activityProgressRepository,
+			ProjectPartnerRepository projectPartnerRepository,
+			BudgetLineRepository budgetLineRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
 			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard, AuditService auditService) {
 		this.projectRepository = projectRepository;
@@ -171,6 +183,8 @@ public class ProjectService {
 		this.historyRepository = historyRepository;
 		this.milestoneRepository = milestoneRepository;
 		this.activityProgressRepository = activityProgressRepository;
+		this.projectPartnerRepository = projectPartnerRepository;
+		this.budgetLineRepository = budgetLineRepository;
 		this.regionRepository = regionRepository;
 		this.departmentRepository = departmentRepository;
 		this.communeRepository = communeRepository;
@@ -358,6 +372,7 @@ public class ProjectService {
 				projectRepository.save(project);
 			}
 		}
+		syncGeneralObjective(project);
 
 		recordHistory(project, "PROJECT_CREATED", null, ProjectStatus.EN_PREPARATION.name(), actorUser, null);
 		audit(actor.userId(), "PROJECT_CREATED", null, "{\"code\":\"" + escape(code) + "\"}", project.getId().toString(), ip, userAgent);
@@ -365,9 +380,9 @@ public class ProjectService {
 	}
 
 	@Transactional(readOnly = true)
-	public ProjectDetail get(AuthenticatedUser actor, UUID projectId) {
+	public ProjectDetail get(AuthenticatedUser actor, UUID projectId, String expand) {
 		ProjectRef project = requireProject(actor, projectId);
-		return toDetail(project);
+		return toDetail(project, parseExpand(expand));
 	}
 
 	@Transactional
@@ -423,6 +438,7 @@ public class ProjectService {
 					: requireUserInOrganization(request.getManagerId(), project.getOrganization().getId(), "managerId"));
 		}
 		validateDates(project.getStartDate(), project.getEndDate());
+		syncGeneralObjective(project);
 
 		projectRepository.save(project);
 		User actorUser = requireActor(actor);
@@ -441,6 +457,7 @@ public class ProjectService {
 	public ProjectDetail submit(AuthenticatedUser actor, UUID projectId, String ip, String userAgent) {
 		ProjectRef project = requireProject(actor, projectId);
 		requireStatus(project, ProjectStatus.EN_PREPARATION, "soumettre");
+		syncGeneralObjective(project);
 		requireSubmissionReady(project);
 		project.setSubmittedAt(Instant.now());
 		return transition(project, actor, ProjectStatus.SOUMIS, "PROJECT_SUBMITTED", null, ip, userAgent);
@@ -540,19 +557,8 @@ public class ProjectService {
 		if (project.getStartDate() == null) throw new ValidationException("startDate", "requis pour soumission");
 		if (project.getEndDate() == null) throw new ValidationException("endDate", "requis pour soumission");
 		if (project.getDonor() == null) throw new ValidationException("donorId", "requis pour soumission");
-		if (project.getGeneralObjective() == null || project.getGeneralObjective().isBlank()) {
-			String derived = objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(project.getId()).stream()
-					.filter(o -> o.getType() == ProjectObjectiveType.GENERAL)
-					.map(ProjectObjective::getText)
-					.filter(t -> t != null && !t.isBlank())
-					.findFirst().orElse(null);
-			if (derived == null) {
-				throw new ValidationException("generalObjective", "objectif général requis pour soumission");
-			}
-			project.setGeneralObjective(derived);
-		}
-		if (objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(project.getId()).isEmpty())
-			throw new ValidationException("objectives", "au moins un objectif requis pour soumission");
+		if (project.getGeneralObjective() == null || project.getGeneralObjective().isBlank())
+			throw new ValidationException("generalObjective", "objectif général requis pour soumission");
 		if (zoneRepository.findByProjectId(project.getId()).isEmpty())
 			throw new ValidationException("zones", "au moins une zone d'intervention requise pour soumission");
 		validateDates(project.getStartDate(), project.getEndDate());
@@ -616,8 +622,28 @@ public class ProjectService {
 	}
 
 	private ProjectDetail toDetail(ProjectRef p) {
+		return toDetail(p, Set.of());
+	}
+
+	private ProjectDetail toDetail(ProjectRef p, Set<String> expand) {
 		List<ProjectDetail.ProjectObjectiveView> objectives = objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(p.getId()).stream()
 				.map(o -> new ProjectDetail.ProjectObjectiveView(o.getId(), o.getType().name(), o.getText(), o.getSortOrder())).toList();
+		List<ProjectZoneView> zones = expand.contains("zones")
+				? zoneRepository.findByProjectId(p.getId()).stream().map(this::toZoneView).toList()
+				: null;
+		List<ProjectPartnerView> partners = expand.contains("partners")
+				? projectPartnerRepository.findByProjectIdAndActiveTrue(p.getId()).stream()
+						.map(pp -> new ProjectPartnerView(pp.getId(), p.getId(), pp.getPartner().getId(),
+								pp.getPartner().getName(), pp.getRole(), pp.getStartDate(), pp.getEndDate(), pp.isActive()))
+						.toList()
+				: null;
+		List<ProjectStructureNodeView> structure = expand.contains("structure") ? loadStructure(p.getId()) : null;
+		List<ProjectTeamView> team = expand.contains("team")
+				? teamAssignmentRepository.findByProjectId(p.getId()).stream().map(this::toTeamView).toList()
+				: null;
+		List<BudgetLineView> budgetLines = expand.contains("budgetLines")
+				? budgetLineRepository.findByProjectIdOrderByCodeAsc(p.getId()).stream().map(this::toBudgetLineView).toList()
+				: null;
 		return new ProjectDetail(p.getId(), p.getCode(), p.getName(), p.getDescription(), p.getStatus().name(),
 				p.getOrganization().getId(), p.getOrganization().getName(),
 				p.getDonor() == null ? null : p.getDonor().getId(), p.getDonor() == null ? null : p.getDonor().getName(),
@@ -627,7 +653,80 @@ public class ProjectService {
 				p.getManager() == null ? null : p.getManager().getId(), p.getManager() == null ? null : displayName(p.getManager()),
 				p.getStartedAt(), p.getSubmittedAt(), p.getApprovedAt(), p.getSuspendedAt(), p.getClosedAt(),
 				p.getSuspensionReason(), p.getClosureNote(),
-				p.getCreatedAt(), p.getUpdatedAt(), p.getVersion());
+				p.getCreatedAt(), p.getUpdatedAt(), p.getVersion(),
+				zones, partners, structure, team, budgetLines);
+	}
+
+	private List<ProjectStructureNodeView> loadStructure(UUID projectId) {
+		List<ProjectStructureNodeView> nodes = new ArrayList<>();
+		for (ProjectComponent component : componentRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(projectId)) {
+			nodes.add(new ProjectStructureNodeView(component.getId(), "COMPONENT", null, component.getCode(),
+					component.getName(), component.getDescription(), component.getSortOrder()));
+		}
+		for (ProjectSubcomponent subcomponent : subcomponentRepository
+				.findByComponentProjectIdOrderBySortOrderAscCreatedAtAsc(projectId)) {
+			nodes.add(new ProjectStructureNodeView(subcomponent.getId(), "SUBCOMPONENT",
+					subcomponent.getComponent().getId(), subcomponent.getCode(), subcomponent.getName(),
+					subcomponent.getDescription(), subcomponent.getSortOrder()));
+		}
+		return nodes;
+	}
+
+	private BudgetLineView toBudgetLineView(com.ong.se.project.domain.BudgetLine line) {
+		return new BudgetLineView(line.getId(), line.getProject().getId(), line.getCode(), line.getLabel(),
+				line.getPlannedAmount(), line.getCommittedAmount(), line.getActualAmount(), line.getCurrency(),
+				line.getPeriodLabel(), line.getCreatedAt(), line.getUpdatedAt());
+	}
+
+	private static Set<String> parseExpand(String expand) {
+		if (expand == null || expand.isBlank()) {
+			return Set.of();
+		}
+		Set<String> allowed = Set.of("zones", "partners", "structure", "team", "budgetLines");
+		Set<String> result = new LinkedHashSet<>();
+		for (String raw : expand.split(",")) {
+			String value = raw.trim();
+			if (value.isEmpty()) {
+				continue;
+			}
+			if (!allowed.contains(value)) {
+				throw new ValidationException("expand",
+						"valeur inconnue: " + value + " (zones|partners|structure|team|budgetLines)");
+			}
+			result.add(value);
+		}
+		return result;
+	}
+
+	/**
+	 * Garde une seule source de verite entre le champ texte
+	 * {@code generalObjective} et l'objectif de type GENERAL. Le texte porte
+	 * par le projet prime ; s'il est absent, il est derive de l'objectif.
+	 */
+	private void syncGeneralObjective(ProjectRef project) {
+		List<ProjectObjective> generals = objectiveRepository
+				.findByProjectIdAndTypeOrderBySortOrderAsc(project.getId(), ProjectObjectiveType.GENERAL);
+		String generalObjective = trimToNull(project.getGeneralObjective());
+		if (generalObjective == null) {
+			if (!generals.isEmpty()) {
+				project.setGeneralObjective(trimToNull(generals.get(0).getText()));
+				projectRepository.save(project);
+			}
+			return;
+		}
+		if (generals.isEmpty()) {
+			int nextOrder = objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(project.getId()).stream()
+					.mapToInt(ProjectObjective::getSortOrder).max().orElse(-1) + 1;
+			ProjectObjective objective = new ProjectObjective(project, ProjectObjectiveType.GENERAL, generalObjective);
+			objective.setSortOrder(nextOrder);
+			objectiveRepository.save(objective);
+			return;
+		}
+		ProjectObjective general = generals.get(0);
+		if (!generalObjective.equals(trimToNull(general.getText()))) {
+			general.setText(generalObjective);
+			objectiveRepository.save(general);
+		}
 	}
 
 	private static String displayName(User user) {
@@ -945,10 +1044,41 @@ public class ProjectService {
 		return toSubcomponentView(s);
 	}
 
+	@Transactional
+	public void deleteComponent(AuthenticatedUser actor, UUID componentId, String ip, String userAgent) {
+		ProjectComponent c = componentRepository.findById(componentId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, c.getProject().getId());
+		requireNotClosed(project);
+		if (subcomponentRepository.existsByComponentId(componentId)) {
+			throw new ConflictException("Impossible de supprimer une composante contenant des sous-composantes.");
+		}
+		componentRepository.delete(c);
+		audit(actor.userId(), "PROJECT_COMPONENT_DELETED", null, "{\"componentId\":\""+componentId+"\"}", project.getId().toString(), ip, userAgent);
+	}
+
+	@Transactional
+	public void deleteSubcomponent(AuthenticatedUser actor, UUID subcomponentId, String ip, String userAgent) {
+		ProjectSubcomponent s = subcomponentRepository.findById(subcomponentId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+		ProjectRef project = requireProject(actor, s.getComponent().getProject().getId());
+		requireNotClosed(project);
+		if (activityRepository.existsBySubcomponentId(subcomponentId)) {
+			throw new ConflictException("Impossible de supprimer une sous-composante contenant des activités.");
+		}
+		subcomponentRepository.delete(s);
+		audit(actor.userId(), "PROJECT_SUBCOMPONENT_DELETED", null, "{\"subcomponentId\":\""+subcomponentId+"\"}", project.getId().toString(), ip, userAgent);
+	}
+
 	@Transactional(readOnly = true)
 	public Page<ActivityView> listActivities(AuthenticatedUser actor, UUID projectId, Pageable pageable) {
 		requireProject(actor, projectId);
-		return activityRepository.findByProjectId(projectId, pageable).map(this::toActivityView);
+		Page<ProjectActivity> page = activityRepository.findByProjectId(projectId, pageable);
+		List<UUID> activityIds = page.getContent().stream().map(ProjectActivity::getId).toList();
+		Map<UUID, List<ActivityProgress>> progressesByActivity = activityIds.isEmpty()
+				? Map.of()
+				: activityProgressRepository.findByActivityIdInOrderByReportedAtDescCreatedAtDesc(activityIds).stream()
+						.collect(Collectors.groupingBy(progress -> progress.getActivity().getId()));
+		return page.map(activity -> toActivityView(activity,
+				progressesByActivity.getOrDefault(activity.getId(), List.of())));
 	}
 
 	@Transactional
@@ -1074,9 +1204,29 @@ public class ProjectService {
 	public ObjectiveView createObjective(AuthenticatedUser actor, UUID projectId, CreateObjectiveRequest request, String ip, String userAgent) {
 		ProjectRef project = requireProject(actor, projectId);
 		requireNotClosed(project);
-		ProjectObjective o = new ProjectObjective(project, parseObjectiveType(request.type()), requireNonBlank(request.text(), "text"));
+		ProjectObjectiveType type = parseObjectiveType(request.type());
+		String text = requireNonBlank(request.text(), "text");
+		if (type == ProjectObjectiveType.GENERAL) {
+			ProjectObjective existing = objectiveRepository
+					.findByProjectIdAndTypeOrderBySortOrderAsc(projectId, ProjectObjectiveType.GENERAL).stream()
+					.findFirst().orElse(null);
+			if (existing != null) {
+				existing.setText(text);
+				if (request.sortOrder() != null) existing.setSortOrder(request.sortOrder());
+				objectiveRepository.save(existing);
+				project.setGeneralObjective(text);
+				projectRepository.save(project);
+				audit(actor.userId(), "PROJECT_OBJECTIVE_UPDATED", null, "{\"objectiveId\":\""+existing.getId()+"\"}", project.getId().toString(), ip, userAgent);
+				return toObjectiveView(existing);
+			}
+		}
+		ProjectObjective o = new ProjectObjective(project, type, text);
 		o.setSortOrder(request.sortOrder() == null ? 0 : request.sortOrder());
 		objectiveRepository.save(o);
+		if (type == ProjectObjectiveType.GENERAL) {
+			project.setGeneralObjective(text);
+			projectRepository.save(project);
+		}
 		audit(actor.userId(), "PROJECT_OBJECTIVE_CREATED", null, "{\"objectiveId\":\""+o.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toObjectiveView(o);
 	}
@@ -1090,6 +1240,10 @@ public class ProjectService {
 		if (request.text() != null) o.setText(requireNonBlank(request.text(), "text"));
 		if (request.sortOrder() != null) o.setSortOrder(request.sortOrder());
 		objectiveRepository.save(o);
+		if (o.getType() == ProjectObjectiveType.GENERAL) {
+			project.setGeneralObjective(trimToNull(o.getText()));
+			projectRepository.save(project);
+		}
 		audit(actor.userId(), "PROJECT_OBJECTIVE_UPDATED", null, "{\"objectiveId\":\""+o.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toObjectiveView(o);
 	}
@@ -1278,11 +1432,8 @@ public class ProjectService {
 		boolean pendingMilestone = milestones.stream().anyMatch(m -> m.getCompletedAt() == null);
 		if (pendingMilestone) throw new ConflictException("Tous les jalons de l'activité doivent être terminés.");
 		if (a.getQuantity() != null && a.getQuantity().compareTo(java.math.BigDecimal.ZERO) > 0) {
-			java.math.BigDecimal validated = activityProgressRepository
-					.findByActivityIdOrderByReportedAtDescCreatedAtDesc(a.getId()).stream()
-					.filter(p -> p.getStatus() == ProgressStatus.VALIDATED && p.getQuantityCompleted() != null)
-					.map(ActivityProgress::getQuantityCompleted)
-					.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+			java.math.BigDecimal validated = ProgressTotals.validatedQuantity(
+					activityProgressRepository.findByActivityIdOrderByReportedAtDescCreatedAtDesc(a.getId()));
 			if (validated.compareTo(a.getQuantity()) < 0) {
 				throw new ConflictException("Quantité validée insuffisante (" + validated.stripTrailingZeros().toPlainString()
 						+ " / " + a.getQuantity().stripTrailingZeros().toPlainString() + ").");
@@ -1290,7 +1441,25 @@ public class ProjectService {
 		}
 	}
 
-	private ActivityView toActivityView(ProjectActivity a) { return new ActivityView(a.getId(), a.getProject().getId(), a.getSubcomponent().getId(), a.getCode(), a.getName(), a.getDescription(), a.getStatus(), a.getStartDate(), a.getEndDate(), a.getActualStartDate(), a.getActualEndDate(), a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId(), a.getZone() == null ? null : a.getZone().getId(), a.getWeight(), a.getCompletedAt(), a.getCancelledReason(), parseJsonIds(a.getEvidenceDocumentIds()), a.isBlocked(), a.getBlockedReason()); }
+	private ActivityView toActivityView(ProjectActivity a) {
+		return toActivityView(a, activityProgressRepository
+				.findByActivityIdOrderByReportedAtDescCreatedAtDesc(a.getId()));
+	}
+
+	private ActivityView toActivityView(ProjectActivity a, List<ActivityProgress> progresses) {
+		BigDecimal validated = ProgressTotals.validatedQuantity(progresses);
+		BigDecimal remaining = a.getQuantity() == null ? null
+				: a.getQuantity().subtract(validated).max(BigDecimal.ZERO);
+		BigDecimal completionRate = a.getQuantity() == null
+				|| a.getQuantity().compareTo(BigDecimal.ZERO) <= 0 ? null
+				: validated.multiply(BigDecimal.valueOf(100)).divide(a.getQuantity(), 2, RoundingMode.HALF_UP);
+		return new ActivityView(a.getId(), a.getProject().getId(), a.getSubcomponent().getId(), a.getCode(), a.getName(), a.getDescription(),
+				a.getStatus(), a.getStartDate(), a.getEndDate(), a.getActualStartDate(), a.getActualEndDate(),
+				a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId(),
+				a.getZone() == null ? null : a.getZone().getId(), a.getWeight(), a.getCompletedAt(),
+				a.getCancelledReason(), parseJsonIds(a.getEvidenceDocumentIds()), a.isBlocked(), a.getBlockedReason(),
+				validated, remaining, completionRate);
+	}
 	private ActivityAssignmentView toActivityAssignmentView(ProjectActivityAssignment a) {
 		User user = a.getUser();
 		return new ActivityAssignmentView(a.getId(), a.getActivity().getId(), user.getId(), user.getEmail(),

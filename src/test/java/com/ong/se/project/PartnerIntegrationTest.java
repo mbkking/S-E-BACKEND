@@ -257,6 +257,25 @@ class PartnerIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void partnerTypeAliasesAndTypeOptionsAreExposed() throws Exception {
+        mockMvc.perform(get("/api/v1/partners/types").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.code == 'IMPLEMENTATION')]").isNotEmpty());
+
+        mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"ONG Partenaire\",\"type\":\"ONG\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.type").value("IMPLEMENTATION"));
+
+        mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"NGO Partenaire\",\"type\":\"NGO\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.type").value("IMPLEMENTATION"));
+    }
+
     private String createPartner() throws Exception {
         String created = mockMvc.perform(post("/api/v1/partners").header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)

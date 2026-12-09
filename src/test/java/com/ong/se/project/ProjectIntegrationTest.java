@@ -152,6 +152,70 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
+	@Test
+	void generalObjectiveIsSynchronizedWithGeneralObjectiveItem() throws Exception {
+		String body = """
+				{"code":"PRJ-B2","name":"Projet B2","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","generalObjective":"Objectif général B2","zones":[{"regionId":"%s"}]}
+				""".formatted(donor.getId(), region.getId());
+		String created = mockMvc.perform(post(PROJECTS).header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.generalObjective").value("Objectif général B2"))
+				.andExpect(jsonPath("$.data.objectives.length()").value(1))
+				.andExpect(jsonPath("$.data.objectives[0].type").value("GENERAL"))
+				.andExpect(jsonPath("$.data.objectives[0].text").value("Objectif général B2"))
+				.andReturn().getResponse().getContentAsString();
+		String id = JsonPath.parse(created).read("$.data.id", String.class);
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.status").value("SOUMIS"));
+	}
+
+	@Test
+	void generalObjectiveIsDerivedFromGeneralObjectiveItem() throws Exception {
+		String body = """
+				{"code":"PRJ-B2B","name":"Projet B2 bis","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","zones":[{"regionId":"%s"}],"objectives":[{"type":"GENERAL","text":"Objectif dérivé"}]}
+				""".formatted(donor.getId(), region.getId());
+		String created = mockMvc.perform(post(PROJECTS).header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.generalObjective").value("Objectif dérivé"))
+				.andReturn().getResponse().getContentAsString();
+		String id = JsonPath.parse(created).read("$.data.id", String.class);
+
+		mockMvc.perform(post(PROJECTS + "/" + id + "/submit").header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.objectives[0].type").value("GENERAL"));
+	}
+
+	@Test
+	void detailExpandAddsRequestedCollectionsOnly() throws Exception {
+		String id = createReadyProject("PRJ-B3");
+
+		mockMvc.perform(get(PROJECTS + "/" + id).header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.zones").doesNotExist())
+				.andExpect(jsonPath("$.data.partners").doesNotExist())
+				.andExpect(jsonPath("$.data.structure").doesNotExist())
+				.andExpect(jsonPath("$.data.team").doesNotExist())
+				.andExpect(jsonPath("$.data.budgetLines").doesNotExist());
+
+		mockMvc.perform(get(PROJECTS + "/" + id).param("expand", "zones,structure")
+				.header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.zones.length()").value(1))
+				.andExpect(jsonPath("$.data.structure.length()").value(0))
+				.andExpect(jsonPath("$.data.partners").doesNotExist())
+				.andExpect(jsonPath("$.data.team").doesNotExist())
+				.andExpect(jsonPath("$.data.budgetLines").doesNotExist());
+
+		mockMvc.perform(get(PROJECTS + "/" + id).param("expand", "unknown")
+				.header("Authorization", "Bearer " + adminToken))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+	}
+
 	private String createReadyProject(String code) throws Exception {
 		String body = """
 				{"code":"%s","name":"Projet prêt","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","generalObjective":"Objectif général","zones":[{"regionId":"%s"}],"objectives":[{"type":"GENERAL","text":"Obj"}]}

@@ -64,6 +64,17 @@ public class PartnerController {
 		this.responseFactory = responseFactory;
 	}
 
+	@GetMapping("/partners/types")
+	@PreAuthorize("hasAuthority('project:read')")
+	@Operation(summary = "Lister les types de partenaires autorisés",
+			description = "Valeurs acceptées par le champ type (code stable + libellé d'affichage). Les alias ONG/NGO sont acceptés et mappés sur IMPLEMENTATION.")
+	public ResponseEntity<ApiResponse<List<com.ong.se.project.api.dto.TypeOptionView>>> types() {
+		return ResponseEntity.ok(responseFactory.ok(List.of(
+				new com.ong.se.project.api.dto.TypeOptionView("IMPLEMENTATION", "Mise en œuvre / ONG"),
+				new com.ong.se.project.api.dto.TypeOptionView("INSTITUTIONAL", "Institutionnel"),
+				new com.ong.se.project.api.dto.TypeOptionView("OTHER", "Autre"))));
+	}
+
 	@GetMapping("/partners")
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Lister les partenaires", description = "Recherche et filtres dans l'organisation de l'appelant.")

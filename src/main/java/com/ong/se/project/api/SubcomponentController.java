@@ -14,4 +14,9 @@ public class SubcomponentController {
  public ResponseEntity<ApiResponse<SubcomponentView>> update(@PathVariable("id") UUID subcomponentId, @Valid @RequestBody UpdateSubcomponentRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){
   return ResponseEntity.ok(responseFactory.ok(projectService.updateSubcomponent(principal, subcomponentId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
  }
+ @DeleteMapping("/{id}") @PreAuthorize("hasAuthority('project:manage_structure')") @Operation(summary="Supprimer sous-composante", description="Refusé (409) si des activités y sont rattachées.")
+ public ResponseEntity<Void> delete(@PathVariable("id") UUID subcomponentId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){
+  projectService.deleteSubcomponent(principal, subcomponentId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+  return ResponseEntity.noContent().build();
+ }
 }

@@ -8,4 +8,5 @@ public interface ProjectActivityRepository extends JpaRepository<ProjectActivity
  Page<ProjectActivity> findByProjectId(UUID projectId, Pageable pageable);
  List<ProjectActivity> findByProjectId(UUID projectId);
  Optional<ProjectActivity> findByIdAndProjectId(UUID id, UUID projectId);
+ boolean existsBySubcomponentId(UUID subcomponentId);
 }

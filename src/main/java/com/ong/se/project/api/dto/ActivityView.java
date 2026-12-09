@@ -10,5 +10,6 @@ import java.util.UUID;
 public record ActivityView(UUID id, UUID projectId, UUID subcomponentId, String code, String name, String description,
 		String status, LocalDate startDate, LocalDate endDate, LocalDate actualStartDate, LocalDate actualEndDate,
 		BigDecimal quantity, String unit, UUID responsibleId, UUID zoneId, BigDecimal weight, Instant completedAt,
-		String cancelledReason, List<UUID> evidenceDocumentIds, boolean blocked, String blockedReason) {
+		String cancelledReason, List<UUID> evidenceDocumentIds, boolean blocked, String blockedReason,
+		BigDecimal validatedQuantity, BigDecimal remainingQuantity, BigDecimal completionRate) {
 }

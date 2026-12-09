@@ -18,7 +18,9 @@ public record ProjectDetail(
 		String progressMethod,
 		UUID managerId, String managerName,
 		Instant startedAt, Instant submittedAt, Instant approvedAt, Instant suspendedAt, Instant closedAt,
-		String suspensionReason, String closureNote, Instant createdAt, Instant updatedAt, long version
+		String suspensionReason, String closureNote, Instant createdAt, Instant updatedAt, long version,
+		List<ProjectZoneView> zones, List<ProjectPartnerView> partners,
+		List<ProjectStructureNodeView> structure, List<ProjectTeamView> team, List<BudgetLineView> budgetLines
 ) {
 	public record ProjectObjectiveView(UUID id, String type, String text, int sortOrder) {}
 }

@@ -23,4 +23,9 @@ public class ComponentController {
  public ResponseEntity<ApiResponse<List<SubcomponentView>>> listSubcomponents(@PathVariable UUID componentId, @AuthenticationPrincipal AuthenticatedUser principal){
   return ResponseEntity.ok(responseFactory.ok(projectService.listSubcomponents(principal, componentId)));
  }
+ @DeleteMapping("/{componentId}") @PreAuthorize("hasAuthority('project:manage_structure')") @Operation(summary="Supprimer composante", description="Refusé (409) si des sous-composantes y sont rattachées.")
+ public ResponseEntity<Void> delete(@PathVariable UUID componentId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){
+  projectService.deleteComponent(principal, componentId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+  return ResponseEntity.noContent().build();
+ }
 }

@@ -138,6 +138,14 @@ class DonorIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
+	@Test
+	void donorTypeOptionsAreExposed() throws Exception {
+		mockMvc.perform(get(DONORS + "/types").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data[?(@.code == 'MULTILATERAL')]").isNotEmpty())
+				.andExpect(jsonPath("$.data[?(@.code == 'NGO')]").isNotEmpty());
+	}
+
 	private String login(String email) throws Exception {
 		String body = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"" + email + "\",\"password\":\"" + AuthTestSupport.PASSWORD + "\"}"))
