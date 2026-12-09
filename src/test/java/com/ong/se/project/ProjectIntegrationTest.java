@@ -216,6 +216,28 @@ class ProjectIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 	}
 
+	@Test
+	void budgetLinesExpansionIsFilteredByBudgetRead() throws Exception {
+		String id = createReadyProject("PRJ-B12");
+		mockMvc.perform(post(PROJECTS + "/" + id + "/budget-lines").header("Authorization", "Bearer " + adminToken)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"code\":\"BL-1\",\"label\":\"Ligne budget\",\"plannedAmount\":100.00}"))
+				.andExpect(status().isCreated());
+
+		String coordToken = login(support.newUserInOrganization(org, "COORD").getEmail());
+		String agentToken = login(support.newUserInOrganization(org, "AGENT").getEmail());
+
+		mockMvc.perform(get(PROJECTS + "/" + id).param("expand", "budgetLines")
+						.header("Authorization", "Bearer " + coordToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.budgetLines.length()").value(1));
+
+		mockMvc.perform(get(PROJECTS + "/" + id).param("expand", "budgetLines")
+						.header("Authorization", "Bearer " + agentToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.budgetLines").doesNotExist());
+	}
+
 	private String createReadyProject(String code) throws Exception {
 		String body = """
 				{"code":"%s","name":"Projet prêt","donorId":"%s","budget":500.00,"currency":"XOF","startDate":"2027-01-01","endDate":"2027-06-30","generalObjective":"Objectif général","zones":[{"regionId":"%s"}],"objectives":[{"type":"GENERAL","text":"Obj"}]}

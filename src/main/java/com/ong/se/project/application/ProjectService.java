@@ -29,6 +29,7 @@ import com.ong.se.common.error.ErrorCode;
 import com.ong.se.common.error.NotFoundException;
 import com.ong.se.common.error.ValidationException;
 import com.ong.se.common.security.AuthenticatedUser;
+import com.ong.se.common.security.PermissionEvaluator;
 import com.ong.se.common.security.ScopeGuard;
 import com.ong.se.common.web.SortWhitelist;
 import com.ong.se.identity.domain.User;
@@ -152,6 +153,7 @@ public class ProjectService {
 	private final CommuneRepository communeRepository;
 	private final VillageRepository villageRepository;
 	private final ScopeGuard scopeGuard;
+	private final PermissionEvaluator permissionEvaluator;
 	private final AuditService auditService;
 
 	public ProjectService(ProjectRefRepository projectRepository, OrganizationRepository organizationRepository,
@@ -166,7 +168,8 @@ public class ProjectService {
 			ProjectPartnerRepository projectPartnerRepository,
 			BudgetLineRepository budgetLineRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
-			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard, AuditService auditService) {
+			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard,
+			PermissionEvaluator permissionEvaluator, AuditService auditService) {
 		this.projectRepository = projectRepository;
 		this.organizationRepository = organizationRepository;
 		this.donorRepository = donorRepository;
@@ -190,6 +193,7 @@ public class ProjectService {
 		this.communeRepository = communeRepository;
 		this.villageRepository = villageRepository;
 		this.scopeGuard = scopeGuard;
+		this.permissionEvaluator = permissionEvaluator;
 		this.auditService = auditService;
 	}
 
@@ -376,13 +380,13 @@ public class ProjectService {
 
 		recordHistory(project, "PROJECT_CREATED", null, ProjectStatus.EN_PREPARATION.name(), actorUser, null);
 		audit(actor.userId(), "PROJECT_CREATED", null, "{\"code\":\"" + escape(code) + "\"}", project.getId().toString(), ip, userAgent);
-		return toDetail(project);
+		return toDetail(actor, project);
 	}
 
 	@Transactional(readOnly = true)
 	public ProjectDetail get(AuthenticatedUser actor, UUID projectId, String expand) {
 		ProjectRef project = requireProject(actor, projectId);
-		return toDetail(project, parseExpand(expand));
+		return toDetail(actor, project, parseExpand(expand));
 	}
 
 	@Transactional
@@ -444,7 +448,7 @@ public class ProjectService {
 		User actorUser = requireActor(actor);
 		recordHistory(project, "PROJECT_UPDATED", project.getStatus().name(), project.getStatus().name(), actorUser, null);
 		audit(actor.userId(), "PROJECT_UPDATED", null, fieldsJson(provided), project.getId().toString(), ip, userAgent);
-		return toDetail(project);
+		return toDetail(actor, project);
 	}
 
 	@Transactional(readOnly = true)
@@ -547,7 +551,7 @@ public class ProjectService {
 		User actorUser = requireActor(actor);
 		recordHistory(project, action, from.name(), target.name(), actorUser, comment);
 		audit(actor.userId(), action, "{\"status\":\"" + from.name() + "\"}", "{\"status\":\"" + target.name() + "\"}", project.getId().toString(), ip, userAgent);
-		return toDetail(project);
+		return toDetail(actor, project);
 	}
 
 	private void requireSubmissionReady(ProjectRef project) {
@@ -621,11 +625,11 @@ public class ProjectService {
 				p.getStartDate(), p.getEndDate(), p.getBeneficiariesTarget());
 	}
 
-	private ProjectDetail toDetail(ProjectRef p) {
-		return toDetail(p, Set.of());
+	private ProjectDetail toDetail(AuthenticatedUser actor, ProjectRef p) {
+		return toDetail(actor, p, Set.of());
 	}
 
-	private ProjectDetail toDetail(ProjectRef p, Set<String> expand) {
+	private ProjectDetail toDetail(AuthenticatedUser actor, ProjectRef p, Set<String> expand) {
 		List<ProjectDetail.ProjectObjectiveView> objectives = objectiveRepository.findByProjectIdOrderBySortOrderAscCreatedAtAsc(p.getId()).stream()
 				.map(o -> new ProjectDetail.ProjectObjectiveView(o.getId(), o.getType().name(), o.getText(), o.getSortOrder())).toList();
 		List<ProjectZoneView> zones = expand.contains("zones")
@@ -642,6 +646,7 @@ public class ProjectService {
 				? teamAssignmentRepository.findByProjectId(p.getId()).stream().map(this::toTeamView).toList()
 				: null;
 		List<BudgetLineView> budgetLines = expand.contains("budgetLines")
+				&& permissionEvaluator.hasPermission(actor.userId(), "budget:read")
 				? budgetLineRepository.findByProjectIdOrderByCodeAsc(p.getId()).stream().map(this::toBudgetLineView).toList()
 				: null;
 		return new ProjectDetail(p.getId(), p.getCode(), p.getName(), p.getDescription(), p.getStatus().name(),
@@ -1311,7 +1316,7 @@ public class ProjectService {
 		project.setProgressMethod(method);
 		projectRepository.save(project);
 		audit(actor.userId(), "PROJECT_PROGRESS_METHOD_UPDATED", null, "{\"progressMethod\":\""+method+"\"}", project.getId().toString(), ip, userAgent);
-		return toDetail(project);
+		return toDetail(actor, project);
 	}
 
 	@Transactional(readOnly = true)

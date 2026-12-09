@@ -97,6 +97,28 @@ class LogframeIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
+	void coordinationValidatesSubmittedLogframeWithoutWriteAccess() throws Exception {
+		String lfId = createLogframe("{\"title\":\"CL validation COORD\"}");
+		addReadyChain(lfId);
+
+		mockMvc.perform(post("/api/v1/logframes/" + lfId + "/submit").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.status").value("SUBMITTED"));
+
+		String coordToken = login(support
+				.newUserWithRolesInOrganization(admin.getOrganization(), "COORD").getEmail());
+
+		mockMvc.perform(patch("/api/v1/logframes/" + lfId).header("Authorization", "Bearer " + coordToken)
+						.contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Modification interdite\"}"))
+				.andExpect(status().isForbidden());
+
+		mockMvc.perform(post("/api/v1/logframes/" + lfId + "/validate")
+						.header("Authorization", "Bearer " + coordToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.status").value("VALIDATED"));
+	}
+
+	@Test
 	void fullLifecycleVersioningHistoryAndTheoryOfChange() throws Exception {
 		String theory = "{\"title\":\"CL 1\",\"description\":\"Description\",\"problemStatement\":\"Problème initial\","
 				+ "\"causes\":\"Causes identifiées\",\"expectedChanges\":\"Changements attendus\","

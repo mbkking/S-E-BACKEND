@@ -515,6 +515,34 @@ class ExecutionIntegrationTest extends PostgresIntegrationTest {
     // Helpers
     // ------------------------------------------------------------------
 
+    @Test
+    void coordinatorCanReportAndValidateProgressWithinScope() throws Exception {
+        String projectId = createProject("PRJ-M5-COORD");
+        String activityId = createActivity(projectId, createSubcomponent(createComponent(projectId, "C1"), "SC1"), "Coord");
+        String reporterToken = login(support.newUserInOrganization(org, "COORD").getEmail());
+        String validatorCoordToken = login(support.newUserInOrganization(org, "COORD").getEmail());
+
+        String created = mockMvc.perform(post("/api/v1/activities/" + activityId + "/progress")
+                        .header("Authorization", "Bearer " + reporterToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantityCompleted\":3,\"reportedAt\":\"2026-12-01\",\"comment\":\"Saisie coordination\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("DRAFT"))
+                .andReturn().getResponse().getContentAsString();
+        String progressId = JsonPath.parse(created).read("$.data.id", String.class);
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/submit")
+                        .header("Authorization", "Bearer " + reporterToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("SUBMITTED"));
+
+        mockMvc.perform(post("/api/v1/progress/" + progressId + "/validate")
+                        .header("Authorization", "Bearer " + validatorCoordToken)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"Valide coordination\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("VALIDATED"));
+    }
+
     private String createProject(String code) throws Exception {
         String body = "{\"code\":\"" + code + "\",\"name\":\"Projet M5\",\"budget\":100,\"currency\":\"XOF\","
                 + "\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"objectives\":[{\"type\":\"GENERAL\",\"text\":\"Obj\"}]}";

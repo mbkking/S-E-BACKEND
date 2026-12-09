@@ -67,6 +67,7 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 				"household:read", "household:read_nominative", "household:create", "household:update",
 				"document:create", "document:update", "document:delete", "document:read",
 				"document:read_sensitive", "document:download", "budget:read", "budget:manage",
+				"logframe:read", "logframe:validate", "progress:create", "progress:validate",
 				"indicator:read", "execution:read", "evaluation:read", "risk:read",
 				"dashboard:portfolio:read", "report:read");
 		assertTrue(adminPermissions.stream().noneMatch(forbidden::contains),
@@ -90,6 +91,25 @@ class RbacSeedInvariantsTest extends PostgresIntegrationTest {
 						+ bailPermissions.stream().filter(code -> code.startsWith("project:")).toList());
 	}
 
+
+	@Test
+	void pilotageRolesReadBudgetAndValidateWithoutBudgetOrLogframeWrite() {
+		Role director = roleRepository.findByCode("DIR").orElseThrow();
+		Set<String> directorPermissions = director.getPermissions().stream().map(Permission::getCode)
+				.collect(Collectors.toSet());
+		assertTrue(directorPermissions.contains("budget:read"));
+		assertTrue(directorPermissions.contains("logframe:validate"));
+		assertTrue(!directorPermissions.contains("budget:manage"));
+
+		Role coordinator = roleRepository.findByCode("COORD").orElseThrow();
+		Set<String> coordinatorPermissions = coordinator.getPermissions().stream().map(Permission::getCode)
+				.collect(Collectors.toSet());
+		assertTrue(coordinatorPermissions.contains("budget:read"));
+		assertTrue(coordinatorPermissions.contains("logframe:validate"));
+		assertTrue(coordinatorPermissions.contains("progress:create"));
+		assertTrue(coordinatorPermissions.contains("progress:validate"));
+		assertTrue(!coordinatorPermissions.contains("budget:manage"));
+	}
 
 	@Test
 	void agentHasLeastPrivilegeAndNoAdministrativeRight() {
