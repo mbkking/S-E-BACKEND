@@ -472,6 +472,44 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
+	void overallStatisticsDoNotDoubleCountDisaggregatedRows() throws Exception {
+		// B21 : des qu'une realisation globale existe, les lignes ventilees ne sont
+		// pas additionnees au total (sinon double comptage). Le detail par
+		// desagregation reste expose separement pour le frontend.
+		String indId = createIndicator("IND-B21", "%", "INCREASE", null);
+		String disaggregationId = createDisaggregation(indId, "sexe");
+		createTarget(indId, "2027-01-01", "2027-12-31", "100.0", null, null);
+		createTarget(indId, "2027-01-01", "2027-12-31", "40.0", disaggregationId, "F");
+		createTarget(indId, "2027-01-01", "2027-12-31", "60.0", disaggregationId, "H");
+
+		validate(createRealisation(indId, "50.0", "2027-01-01", "2027-12-31", null, null));
+		validate(createRealisation(indId, "30.0", "2027-01-01", "2027-12-31", disaggregationId, "F"));
+		validate(createRealisation(indId, "20.0", "2027-01-01", "2027-12-31", disaggregationId, "H"));
+
+		mockMvc.perform(get("/api/v1/indicators/" + indId + "/statistics").header("Authorization", "Bearer " + token)
+				.param("periodStart", "2027-01-01").param("periodEnd", "2027-12-31"))
+				.andExpect(status().isOk())
+				// Total global = 50, et non 50 + 30 + 20 = 100.
+				.andExpect(jsonPath("$.data.overall.validatedRealisation").value(50.0))
+				.andExpect(jsonPath("$.data.overall.achievementRate").value(50.0))
+				// Les mesures ventilees restent consultables individuellement. Les
+				// valeurs de ventilation sont normalisees (trim + minuscules) dans
+				// byDisaggregation, d'ou 'f' et 'h'.
+				.andExpect(jsonPath("$.data.byDisaggregation[?(@.value == 'f')].validatedRealisation")
+						.value(hasItem(30.0)))
+				.andExpect(jsonPath("$.data.byDisaggregation[?(@.value == 'h')].validatedRealisation")
+						.value(hasItem(20.0)));
+
+		// Filtre explicite sur une ventilation : la valeur ventilee est bien servie.
+		mockMvc.perform(get("/api/v1/indicators/" + indId + "/performance").header("Authorization", "Bearer " + token)
+				.param("periodStart", "2027-01-01").param("periodEnd", "2027-12-31")
+				.param("disaggregationId", disaggregationId).param("disaggregationValue", "F"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.validatedRealisation").value(30.0))
+				.andExpect(jsonPath("$.data.achievementRate").value(75.0));
+	}
+
+	@Test
 	void aggregateStatisticsRequireHomogeneousIndicators() throws Exception {
 		String first = createIndicator("IND-AGG1", "%", "INCREASE", null);
 		String second = createIndicator("IND-AGG2", "%", "INCREASE", null);
