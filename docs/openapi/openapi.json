@@ -5775,6 +5775,94 @@
                                                                                               ]
                                                                              }
                                                                 },
+                  "/api/v1/projects/{projectId}/axes":  {
+                                                            "get":  {
+                                                                        "tags":  [
+                                                                                     "Projets - Axes"
+                                                                                 ],
+                                                                        "summary":  "Lister les axes",
+                                                                        "description":  "Liste les axes strategiques du projet. Droit requis : `project:read`.",
+                                                                        "operationId":  "list_8",
+                                                                        "parameters":  [
+                                                                                           {
+                                                                                               "name":  "projectId",
+                                                                                               "in":  "path",
+                                                                                               "required":  true,
+                                                                                               "schema":  {
+                                                                                                              "type":  "string",
+                                                                                                              "format":  "uuid"
+                                                                                                          }
+                                                                                           }
+                                                                                       ],
+                                                                        "responses":  {
+                                                                                          "200":  {
+                                                                                                      "description":  "OK",
+                                                                                                      "content":  {
+                                                                                                                      "*/*":  {
+                                                                                                                                  "schema":  {
+                                                                                                                                                 "$ref":  "#/components/schemas/ApiResponseListAxisView"
+                                                                                                                                             }
+                                                                                                                              }
+                                                                                                                  }
+                                                                                                  }
+                                                                                      },
+                                                                        "security":  [
+                                                                                         {
+                                                                                             "bearerAuth":  [
+
+                                                                                                            ]
+                                                                                         }
+                                                                                     ]
+                                                                    },
+                                                            "post":  {
+                                                                         "tags":  [
+                                                                                      "Projets - Axes"
+                                                                                  ],
+                                                                         "summary":  "CrÃ©er un axe",
+                                                                         "description":  "Cree un axe strategique. Droit requis : `project:manage_structure`.",
+                                                                         "operationId":  "create_8",
+                                                                         "parameters":  [
+                                                                                            {
+                                                                                                "name":  "projectId",
+                                                                                                "in":  "path",
+                                                                                                "required":  true,
+                                                                                                "schema":  {
+                                                                                                               "type":  "string",
+                                                                                                               "format":  "uuid"
+                                                                                                           }
+                                                                                            }
+                                                                                        ],
+                                                                         "requestBody":  {
+                                                                                             "content":  {
+                                                                                                             "application/json":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/CreateAxisRequest"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                         },
+                                                                                             "required":  true
+                                                                                         },
+                                                                         "responses":  {
+                                                                                           "200":  {
+                                                                                                       "description":  "OK",
+                                                                                                       "content":  {
+                                                                                                                       "*/*":  {
+                                                                                                                                   "schema":  {
+                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseAxisView"
+                                                                                                                                              }
+                                                                                                                               }
+                                                                                                                   }
+                                                                                                   }
+                                                                                       },
+                                                                         "security":  [
+                                                                                          {
+                                                                                              "bearerAuth":  [
+
+                                                                                                             ]
+                                                                                          }
+                                                                                      ]
+                                                                     }
+                                                        },
                   "/api/v1/projects/{projectId}/approve":  {
                                                                "post":  {
                                                                             "tags":  [
@@ -6206,7 +6294,7 @@
                                                                                 ],
                                                                        "summary":  "Lister demandes d effacement",
                                                                        "description":  "Liste les demandes d effacement/anonymisation. Droit: user:manage.",
-                                                                       "operationId":  "list_8",
+                                                                       "operationId":  "list_9",
                                                                        "responses":  {
                                                                                          "200":  {
                                                                                                      "description":  "OK",
@@ -6233,7 +6321,7 @@
                                                                                  ],
                                                                         "summary":  "Creer demande d effacement",
                                                                         "description":  "Cree une demande d effacement/anonymisation. Droit: user:manage.",
-                                                                        "operationId":  "create_8",
+                                                                        "operationId":  "create_9",
                                                                         "requestBody":  {
                                                                                             "content":  {
                                                                                                             "application/json":  {
@@ -6352,7 +6440,7 @@
                                                                 ],
                                                        "summary":  "Lister les partenaires",
                                                        "description":  "Recherche et filtres dans l\u0027organisation de l\u0027appelant.",
-                                                       "operationId":  "list_9",
+                                                       "operationId":  "list_10",
                                                        "parameters":  [
                                                                           {
                                                                               "name":  "q",
@@ -6433,7 +6521,7 @@
                                                                      "Partenaires"
                                                                  ],
                                                         "summary":  "CrÃ©er un partenaire",
-                                                        "operationId":  "create_9",
+                                                        "operationId":  "create_10",
                                                         "requestBody":  {
                                                                             "content":  {
                                                                                             "application/json":  {
@@ -7270,7 +7358,7 @@
                                                                       "Indicateurs"
                                                                   ],
                                                          "summary":  "Lister indicateurs",
-                                                         "operationId":  "list_10",
+                                                         "operationId":  "list_11",
                                                          "parameters":  [
                                                                             {
                                                                                 "name":  "q",
@@ -7385,7 +7473,7 @@
                                                                        "Indicateurs"
                                                                    ],
                                                           "summary":  "CrÃ©er indicateur",
-                                                          "operationId":  "create_10",
+                                                          "operationId":  "create_11",
                                                           "requestBody":  {
                                                                               "content":  {
                                                                                               "application/json":  {
@@ -8718,7 +8806,7 @@
                                                                  "Formulaires"
                                                              ],
                                                     "summary":  "Lister formulaires",
-                                                    "operationId":  "list_11",
+                                                    "operationId":  "list_12",
                                                     "parameters":  [
                                                                        {
                                                                            "name":  "projectId",
@@ -8792,7 +8880,7 @@
                                                                   "Formulaires"
                                                               ],
                                                      "summary":  "CrÃ©er formulaire",
-                                                     "operationId":  "create_11",
+                                                     "operationId":  "create_12",
                                                      "requestBody":  {
                                                                          "content":  {
                                                                                          "application/json":  {
@@ -9188,7 +9276,7 @@
                                                                            "Missions terrain"
                                                                        ],
                                                               "summary":  "Creer mission terrain",
-                                                              "operationId":  "create_12",
+                                                              "operationId":  "create_13",
                                                               "requestBody":  {
                                                                                   "content":  {
                                                                                                   "application/json":  {
@@ -9323,7 +9411,7 @@
                                                                        "Evaluations"
                                                                    ],
                                                           "summary":  "Lister evaluations",
-                                                          "operationId":  "list_12",
+                                                          "operationId":  "list_13",
                                                           "parameters":  [
                                                                              {
                                                                                  "name":  "projectId",
@@ -9423,7 +9511,7 @@
                                                                         "Evaluations"
                                                                     ],
                                                            "summary":  "Creer evaluation",
-                                                           "operationId":  "create_13",
+                                                           "operationId":  "create_14",
                                                            "requestBody":  {
                                                                                "content":  {
                                                                                                "application/json":  {
@@ -10249,7 +10337,7 @@
                                                               ],
                                                      "summary":  "Lister les bailleurs",
                                                      "description":  "Recherche et filtres dans l\u0027organisation de l\u0027appelant.",
-                                                     "operationId":  "list_13",
+                                                     "operationId":  "list_14",
                                                      "parameters":  [
                                                                         {
                                                                             "name":  "q",
@@ -10330,7 +10418,7 @@
                                                                    "Bailleurs"
                                                                ],
                                                       "summary":  "CrÃ©er un bailleur",
-                                                      "operationId":  "create_14",
+                                                      "operationId":  "create_15",
                                                       "requestBody":  {
                                                                           "content":  {
                                                                                           "application/json":  {
@@ -10457,7 +10545,7 @@
                                                                  ],
                                                         "summary":  "Lister documents",
                                                         "description":  "Liste paginee des documents selon filtres projet/categorie/confidentialite/recherche. Droit: document:read.",
-                                                        "operationId":  "list_14",
+                                                        "operationId":  "list_15",
                                                         "parameters":  [
                                                                            {
                                                                                "name":  "projectId",
@@ -10578,7 +10666,7 @@
                                                                   ],
                                                          "summary":  "Creer document",
                                                          "description":  "Cree les metadonnees document et initialise la version 1. Droit: document:create.",
-                                                         "operationId":  "create_15",
+                                                         "operationId":  "create_16",
                                                          "requestBody":  {
                                                                              "content":  {
                                                                                              "application/json":  {
@@ -11223,7 +11311,7 @@
                                                                     ],
                                                            "summary":  "Creer delegation",
                                                            "description":  "Cree une delegation d approbation scopee projet/module.",
-                                                           "operationId":  "create_16",
+                                                           "operationId":  "create_17",
                                                            "requestBody":  {
                                                                                "content":  {
                                                                                                "application/json":  {
@@ -11299,7 +11387,7 @@
                                                                               "Actions correctives"
                                                                           ],
                                                                  "summary":  "Lister actions correctives",
-                                                                 "operationId":  "list_15",
+                                                                 "operationId":  "list_16",
                                                                  "parameters":  [
                                                                                     {
                                                                                         "name":  "projectId",
@@ -11468,7 +11556,7 @@
                                                                                "Actions correctives"
                                                                            ],
                                                                   "summary":  "Creer action corrective",
-                                                                  "operationId":  "create_17",
+                                                                  "operationId":  "create_18",
                                                                   "requestBody":  {
                                                                                       "content":  {
                                                                                                       "application/json":  {
@@ -13277,7 +13365,7 @@
                                                                        "Projets - Activites"
                                                                    ],
                                                           "summary":  "Creer activite",
-                                                          "operationId":  "create_18",
+                                                          "operationId":  "create_19",
                                                           "requestBody":  {
                                                                               "content":  {
                                                                                               "application/json":  {
@@ -17943,6 +18031,87 @@
                                                                                                                    ]
                                                                                                   }
                                                                                     },
+                  "/api/v1/axes/{axisId}":  {
+                                                "delete":  {
+                                                               "tags":  [
+                                                                            "Projets - Axes"
+                                                                        ],
+                                                               "summary":  "Supprimer un axe",
+                                                               "description":  "Supprime un axe sans composante rattachee (409 sinon). Droit requis : `project:manage_structure`.",
+                                                               "operationId":  "delete_3",
+                                                               "parameters":  [
+                                                                                  {
+                                                                                      "name":  "axisId",
+                                                                                      "in":  "path",
+                                                                                      "required":  true,
+                                                                                      "schema":  {
+                                                                                                     "type":  "string",
+                                                                                                     "format":  "uuid"
+                                                                                                 }
+                                                                                  }
+                                                                              ],
+                                                               "responses":  {
+                                                                                 "200":  {
+                                                                                             "description":  "OK"
+                                                                                         }
+                                                                             },
+                                                               "security":  [
+                                                                                {
+                                                                                    "bearerAuth":  [
+
+                                                                                                   ]
+                                                                                }
+                                                                            ]
+                                                           },
+                                                "patch":  {
+                                                              "tags":  [
+                                                                           "Projets - Axes"
+                                                                       ],
+                                                              "summary":  "Modifier un axe",
+                                                              "description":  "Modifie un axe strategique. Droit requis : `project:manage_structure`.",
+                                                              "operationId":  "update_19",
+                                                              "parameters":  [
+                                                                                 {
+                                                                                     "name":  "axisId",
+                                                                                     "in":  "path",
+                                                                                     "required":  true,
+                                                                                     "schema":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "uuid"
+                                                                                                }
+                                                                                 }
+                                                                             ],
+                                                              "requestBody":  {
+                                                                                  "content":  {
+                                                                                                  "application/json":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/UpdateAxisRequest"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                              },
+                                                                                  "required":  true
+                                                                              },
+                                                              "responses":  {
+                                                                                "200":  {
+                                                                                            "description":  "OK",
+                                                                                            "content":  {
+                                                                                                            "*/*":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ApiResponseAxisView"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                        }
+                                                                                        }
+                                                                            },
+                                                              "security":  [
+                                                                               {
+                                                                                   "bearerAuth":  [
+
+                                                                                                  ]
+                                                                               }
+                                                                           ]
+                                                          }
+                                            },
                   "/api/v1/auth/me":  {
                                           "get":  {
                                                       "tags":  [
@@ -18045,7 +18214,7 @@
                                                                                "Cadre logique - HypothÃ¨ses"
                                                                            ],
                                                                   "summary":  "Supprimer hypothÃ¨se",
-                                                                  "operationId":  "delete_3",
+                                                                  "operationId":  "delete_4",
                                                                   "parameters":  [
                                                                                      {
                                                                                          "name":  "id",
@@ -18082,7 +18251,7 @@
                                                                               "Cadre logique - HypothÃ¨ses"
                                                                           ],
                                                                  "summary":  "Modifier hypothÃ¨se",
-                                                                 "operationId":  "update_19",
+                                                                 "operationId":  "update_20",
                                                                  "parameters":  [
                                                                                     {
                                                                                         "name":  "id",
@@ -18168,7 +18337,7 @@
                                                                                      "Projets - Activites"
                                                                                  ],
                                                                         "summary":  "Modifier activite",
-                                                                        "operationId":  "update_20",
+                                                                        "operationId":  "update_21",
                                                                         "parameters":  [
                                                                                            {
                                                                                                "name":  "activityId",
@@ -18694,7 +18863,7 @@
                                                                ],
                                                       "summary":  "Lister rapports",
                                                       "description":  "Liste paginee des rapports. Droit: report:read.",
-                                                      "operationId":  "list_16",
+                                                      "operationId":  "list_17",
                                                       "parameters":  [
                                                                          {
                                                                              "name":  "page",
@@ -19133,6 +19302,46 @@
                                                                                         ]
                                                                        }
                                                            },
+                  "/api/v1/projects/{projectId}/structure":  {
+                                                                 "get":  {
+                                                                             "tags":  [
+                                                                                          "Projets"
+                                                                                      ],
+                                                                             "summary":  "Lire la structure budgÃ©taire",
+                                                                             "description":  "Retourne la structure plate du projet (axes, composantes, sous-composantes) avec le budget prÃ©vu de chaque nÅud. Les niveaux sont AXIS, COMPONENT et SUBCOMPONENT ; le budget des axes est nul. Droit requis : `project:read`.",
+                                                                             "operationId":  "structure",
+                                                                             "parameters":  [
+                                                                                                {
+                                                                                                    "name":  "projectId",
+                                                                                                    "in":  "path",
+                                                                                                    "required":  true,
+                                                                                                    "schema":  {
+                                                                                                                   "type":  "string",
+                                                                                                                   "format":  "uuid"
+                                                                                                               }
+                                                                                                }
+                                                                                            ],
+                                                                             "responses":  {
+                                                                                               "200":  {
+                                                                                                           "description":  "OK",
+                                                                                                           "content":  {
+                                                                                                                           "*/*":  {
+                                                                                                                                       "schema":  {
+                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseListProjectStructureNodeView"
+                                                                                                                                                  }
+                                                                                                                                   }
+                                                                                                                       }
+                                                                                                       }
+                                                                                           },
+                                                                             "security":  [
+                                                                                              {
+                                                                                                  "bearerAuth":  [
+
+                                                                                                                 ]
+                                                                                              }
+                                                                                          ]
+                                                                         }
+                                                             },
                   "/api/v1/projects/{projectId}/history":  {
                                                                "get":  {
                                                                            "tags":  [
@@ -19592,7 +19801,7 @@
                                                                    ],
                                                           "summary":  "Consulter le catalogue des permissions",
                                                           "description":  "Toutes les permissions du socle groupÃ©es par ressource et triÃ©es par code. RÃ©fÃ©rentiel en lecture seule : les permissions ne se crÃ©ent ni ne se modifient pas par API â uniquement par migration et par les rÃ´les. Droit requis : `permission:read`.",
-                                                          "operationId":  "list_17",
+                                                          "operationId":  "list_18",
                                                           "responses":  {
                                                                             "200":  {
                                                                                         "description":  "Catalogue groupÃ© par ressource",
@@ -21102,7 +21311,7 @@
                                                                                  ],
                                                                         "summary":  "Suppression logique document",
                                                                         "description":  "Marque le document comme supprime logiquement. Droit: document:delete.",
-                                                                        "operationId":  "delete_4",
+                                                                        "operationId":  "delete_5",
                                                                         "parameters":  [
                                                                                            {
                                                                                                "name":  "documentId",
@@ -23085,7 +23294,7 @@
                                                              ],
                                                     "summary":  "Consulter le journal d\u0027audit",
                                                     "description":  "Page des Ã©vÃ©nements d\u0027audit (authentification, administration), triÃ©e par date dÃ©croissante par dÃ©faut. Filtres optionnels : `actorId`, `action`, `entityType`, `outcome`, plage `from`/`to` sur l\u0027horodatage. Droit requis : `audit:read`. Pagination via `page`/`size`/`sort`. Aucun secret ni donnÃ©e personnelle superflue dans la rÃ©ponse (D-05).",
-                                                    "operationId":  "list_18",
+                                                    "operationId":  "list_19",
                                                     "parameters":  [
                                                                        {
                                                                            "name":  "actorId",
@@ -23404,7 +23613,7 @@
                                                                                          "PiÃ¨ces jointes"
                                                                                      ],
                                                                             "summary":  "Supprimer une piÃ¨ce jointe",
-                                                                            "operationId":  "delete_5",
+                                                                            "operationId":  "delete_6",
                                                                             "parameters":  [
                                                                                                {
                                                                                                    "name":  "attachmentId",
@@ -26989,7 +27198,10 @@
                                                                                            "sortOrder":  {
                                                                                                              "type":  "integer",
                                                                                                              "format":  "int32"
-                                                                                                         }
+                                                                                                         },
+                                                                                           "budget":  {
+                                                                                                          "type":  "number"
+                                                                                                      }
                                                                                        }
                                                                     },
                                        "ProjectTeamView":  {
@@ -27460,7 +27672,14 @@
                                                                                          "sortOrder":  {
                                                                                                            "type":  "integer",
                                                                                                            "format":  "int32"
-                                                                                                       }
+                                                                                                       },
+                                                                                         "axisId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
+                                                                                         "budget":  {
+                                                                                                        "type":  "number"
+                                                                                                    }
                                                                                      },
                                                                       "required":  [
                                                                                        "name"
@@ -27500,7 +27719,14 @@
                                                                                 "sortOrder":  {
                                                                                                   "type":  "integer",
                                                                                                   "format":  "int32"
-                                                                                              }
+                                                                                              },
+                                                                                "axisId":  {
+                                                                                               "type":  "string",
+                                                                                               "format":  "uuid"
+                                                                                           },
+                                                                                "budget":  {
+                                                                                               "type":  "number"
+                                                                                           }
                                                                             }
                                                          },
                                        "CloseProjectRequest":  {
@@ -27550,6 +27776,70 @@
                                                                                                      }
                                                                                         }
                                                                      },
+                                       "CreateAxisRequest":  {
+                                                                 "type":  "object",
+                                                                 "properties":  {
+                                                                                    "code":  {
+                                                                                                 "type":  "string",
+                                                                                                 "maxLength":  50,
+                                                                                                 "minLength":  0
+                                                                                             },
+                                                                                    "name":  {
+                                                                                                 "type":  "string",
+                                                                                                 "maxLength":  200,
+                                                                                                 "minLength":  0
+                                                                                             },
+                                                                                    "description":  {
+                                                                                                        "type":  "string",
+                                                                                                        "maxLength":  5000,
+                                                                                                        "minLength":  0
+                                                                                                    },
+                                                                                    "sortOrder":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "format":  "int32"
+                                                                                                  }
+                                                                                },
+                                                                 "required":  [
+                                                                                  "name"
+                                                                              ]
+                                                             },
+                                       "ApiResponseAxisView":  {
+                                                                   "type":  "object",
+                                                                   "properties":  {
+                                                                                      "data":  {
+                                                                                                   "$ref":  "#/components/schemas/AxisView"
+                                                                                               },
+                                                                                      "meta":  {
+                                                                                                   "$ref":  "#/components/schemas/Meta"
+                                                                                               }
+                                                                                  }
+                                                               },
+                                       "AxisView":  {
+                                                        "type":  "object",
+                                                        "properties":  {
+                                                                           "id":  {
+                                                                                      "type":  "string",
+                                                                                      "format":  "uuid"
+                                                                                  },
+                                                                           "projectId":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "uuid"
+                                                                                         },
+                                                                           "code":  {
+                                                                                        "type":  "string"
+                                                                                    },
+                                                                           "name":  {
+                                                                                        "type":  "string"
+                                                                                    },
+                                                                           "description":  {
+                                                                                               "type":  "string"
+                                                                                           },
+                                                                           "sortOrder":  {
+                                                                                             "type":  "integer",
+                                                                                             "format":  "int32"
+                                                                                         }
+                                                                       }
+                                                    },
                                        "ProgressDecisionRequest":  {
                                                                        "type":  "object",
                                                                        "properties":  {
@@ -30802,7 +31092,10 @@
                                                                                             "sortOrder":  {
                                                                                                               "type":  "integer",
                                                                                                               "format":  "int32"
-                                                                                                          }
+                                                                                                          },
+                                                                                            "budget":  {
+                                                                                                           "type":  "number"
+                                                                                                       }
                                                                                         },
                                                                          "required":  [
                                                                                           "name"
@@ -30842,7 +31135,10 @@
                                                                                    "sortOrder":  {
                                                                                                      "type":  "integer",
                                                                                                      "format":  "int32"
-                                                                                                 }
+                                                                                                 },
+                                                                                   "budget":  {
+                                                                                                  "type":  "number"
+                                                                                              }
                                                                                }
                                                             },
                                        "CreateBeneficiaryRequest":  {
@@ -32065,7 +32361,10 @@
                                                                                             "sortOrder":  {
                                                                                                               "type":  "integer",
                                                                                                               "format":  "int32"
-                                                                                                          }
+                                                                                                          },
+                                                                                            "budget":  {
+                                                                                                           "type":  "number"
+                                                                                                       }
                                                                                         }
                                                                      },
                                        "SettingsPatchRequest":  {
@@ -32764,7 +33063,14 @@
                                                                                          "sortOrder":  {
                                                                                                            "type":  "integer",
                                                                                                            "format":  "int32"
-                                                                                                       }
+                                                                                                       },
+                                                                                         "axisId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
+                                                                                         "budget":  {
+                                                                                                        "type":  "number"
+                                                                                                    }
                                                                                      }
                                                                   },
                                        "UpdateBeneficiaryRequest":  {
@@ -32840,6 +33146,30 @@
                                                                                                             }
                                                                                               }
                                                                            },
+                                       "UpdateAxisRequest":  {
+                                                                 "type":  "object",
+                                                                 "properties":  {
+                                                                                    "code":  {
+                                                                                                 "type":  "string",
+                                                                                                 "maxLength":  50,
+                                                                                                 "minLength":  0
+                                                                                             },
+                                                                                    "name":  {
+                                                                                                 "type":  "string",
+                                                                                                 "maxLength":  200,
+                                                                                                 "minLength":  0
+                                                                                             },
+                                                                                    "description":  {
+                                                                                                        "type":  "string",
+                                                                                                        "maxLength":  5000,
+                                                                                                        "minLength":  0
+                                                                                                    },
+                                                                                    "sortOrder":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "format":  "int32"
+                                                                                                  }
+                                                                                }
+                                                             },
                                        "UpdateProfileRequest":  {
                                                                     "type":  "object",
                                                                     "properties":  {
@@ -34016,6 +34346,20 @@
                                                                                                     }
                                                                                  }
                                                               },
+                                       "ApiResponseListProjectStructureNodeView":  {
+                                                                                       "type":  "object",
+                                                                                       "properties":  {
+                                                                                                          "data":  {
+                                                                                                                       "type":  "array",
+                                                                                                                       "items":  {
+                                                                                                                                     "$ref":  "#/components/schemas/ProjectStructureNodeView"
+                                                                                                                                 }
+                                                                                                                   },
+                                                                                                          "meta":  {
+                                                                                                                       "$ref":  "#/components/schemas/Meta"
+                                                                                                                   }
+                                                                                                      }
+                                                                                   },
                                        "ApiResponseListProjectShareView":  {
                                                                                "type":  "object",
                                                                                "properties":  {
@@ -34521,6 +34865,20 @@
                                                                                                          }
                                                                                             }
                                                                          },
+                                       "ApiResponseListAxisView":  {
+                                                                       "type":  "object",
+                                                                       "properties":  {
+                                                                                          "data":  {
+                                                                                                       "type":  "array",
+                                                                                                       "items":  {
+                                                                                                                     "$ref":  "#/components/schemas/AxisView"
+                                                                                                                 }
+                                                                                                   },
+                                                                                          "meta":  {
+                                                                                                       "$ref":  "#/components/schemas/Meta"
+                                                                                                   }
+                                                                                      }
+                                                                   },
                                        "ApiResponsePageResponseActivityView":  {
                                                                                    "type":  "object",
                                                                                    "properties":  {
