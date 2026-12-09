@@ -14230,7 +14230,7 @@
                                                                     "Settings"
                                                                 ],
                                                        "summary":  "Lire parametres",
-                                                       "description":  "Retourne les parametres non secrets autorises. Droit: setting:read.",
+                                                       "description":  "Retourne les parametres non secrets autorises a tout utilisateur authentifie (nom et preferences d\u0027affichage de l\u0027organisation). La modification reste reservee a setting:update.",
                                                        "operationId":  "getSettings",
                                                        "responses":  {
                                                                          "200":  {
@@ -14245,16 +14245,6 @@
                                                                                  },
                                                                          "401":  {
                                                                                      "description":  "Non authentifie",
-                                                                                     "content":  {
-                                                                                                     "*/*":  {
-                                                                                                                 "schema":  {
-                                                                                                                                "$ref":  "#/components/schemas/ApiResponseListSettingView"
-                                                                                                                            }
-                                                                                                             }
-                                                                                                 }
-                                                                                 },
-                                                                         "403":  {
-                                                                                     "description":  "Acces refuse",
                                                                                      "content":  {
                                                                                                      "*/*":  {
                                                                                                                  "schema":  {
@@ -18325,6 +18315,105 @@
                                                                                                               ]
                                                                                              }
                                                                                },
+                  "/api/v1/users/directory":  {
+                                                  "get":  {
+                                                              "tags":  [
+                                                                           "Administration des utilisateurs"
+                                                                       ],
+                                                              "summary":  "Annuaire des membres de l\u0027organisation",
+                                                              "description":  "Annuaire minimal (identifiant, prenom, nom, email, compte actif) limite a l\u0027organisation de l\u0027appelant, destine aux selecteurs d\u0027equipe projet. Aucune donnee d\u0027administration des comptes n\u0027est exposee. Droit requis : `project:manage_team` ou `user:read`.",
+                                                              "operationId":  "directory",
+                                                              "parameters":  [
+                                                                                 {
+                                                                                     "name":  "q",
+                                                                                     "in":  "query",
+                                                                                     "description":  "Recherche insensible a la casse sur email, prenom ou nom",
+                                                                                     "required":  false,
+                                                                                     "schema":  {
+                                                                                                    "type":  "string"
+                                                                                                }
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "page",
+                                                                                     "in":  "query",
+                                                                                     "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
+                                                                                     "required":  false,
+                                                                                     "schema":  {
+                                                                                                    "type":  "integer",
+                                                                                                    "format":  "int32"
+                                                                                                }
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "size",
+                                                                                     "in":  "query",
+                                                                                     "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
+                                                                                     "required":  false,
+                                                                                     "schema":  {
+                                                                                                    "type":  "integer",
+                                                                                                    "format":  "int32"
+                                                                                                }
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "sort",
+                                                                                     "in":  "query",
+                                                                                     "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
+                                                                                     "required":  false,
+                                                                                     "schema":  {
+                                                                                                    "type":  "string"
+                                                                                                }
+                                                                                 }
+                                                                             ],
+                                                              "responses":  {
+                                                                                "200":  {
+                                                                                            "description":  "Page des membres de l\u0027organisation (page debutant a 0)",
+                                                                                            "content":  {
+                                                                                                            "*/*":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ApiResponsePageResponseUserDirectoryEntry"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                        }
+                                                                                        },
+                                                                                "400":  {
+                                                                                            "description":  "Parametre invalide (VALIDATION_ERROR : page, size ou sort)",
+                                                                                            "content":  {
+                                                                                                            "*/*":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ApiResponsePageResponseUserDirectoryEntry"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                        }
+                                                                                        },
+                                                                                "401":  {
+                                                                                            "description":  "Access token absent ou invalide (UNAUTHENTICATED)",
+                                                                                            "content":  {
+                                                                                                            "*/*":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ApiResponsePageResponseUserDirectoryEntry"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                        }
+                                                                                        },
+                                                                                "403":  {
+                                                                                            "description":  "Droits project:manage_team et user:read absents (ACCESS_DENIED)",
+                                                                                            "content":  {
+                                                                                                            "*/*":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ApiResponsePageResponseUserDirectoryEntry"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                        }
+                                                                                        }
+                                                                            },
+                                                              "security":  [
+                                                                               {
+                                                                                   "bearerAuth":  [
+
+                                                                                                  ]
+                                                                               }
+                                                                           ]
+                                                          }
+                                              },
                   "/api/v1/sync/status":  {
                                               "get":  {
                                                           "tags":  [
@@ -18481,6 +18570,45 @@
                                                                                                   ]
                                                                                  }
                                                                      },
+                  "/api/v1/settings/schema":  {
+                                                  "get":  {
+                                                              "tags":  [
+                                                                           "Settings"
+                                                                       ],
+                                                              "summary":  "Schema des parametres",
+                                                              "description":  "Liste les cles de parametres reconnues avec leur type, leur valeur par defaut et leur usage (B16). Accessible a tout utilisateur authentifie.",
+                                                              "operationId":  "getSettingsSchema",
+                                                              "responses":  {
+                                                                                "200":  {
+                                                                                            "description":  "Schema des cles reconnues",
+                                                                                            "content":  {
+                                                                                                            "*/*":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ApiResponseListSettingSchemaView"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                        }
+                                                                                        },
+                                                                                "401":  {
+                                                                                            "description":  "Non authentifie",
+                                                                                            "content":  {
+                                                                                                            "*/*":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/ApiResponseListSettingSchemaView"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                        }
+                                                                                        }
+                                                                            },
+                                                              "security":  [
+                                                                               {
+                                                                                   "bearerAuth":  [
+
+                                                                                                  ]
+                                                                               }
+                                                                           ]
+                                                          }
+                                              },
                   "/api/v1/risks/{riskId}/history":  {
                                                          "get":  {
                                                                      "tags":  [
@@ -33027,6 +33155,55 @@
                                                                                                }
                                                                            }
                                                         },
+                                       "ApiResponsePageResponseUserDirectoryEntry":  {
+                                                                                         "type":  "object",
+                                                                                         "properties":  {
+                                                                                                            "data":  {
+                                                                                                                         "$ref":  "#/components/schemas/PageResponseUserDirectoryEntry"
+                                                                                                                     },
+                                                                                                            "meta":  {
+                                                                                                                         "$ref":  "#/components/schemas/Meta"
+                                                                                                                     }
+                                                                                                        }
+                                                                                     },
+                                       "PageResponseUserDirectoryEntry":  {
+                                                                              "type":  "object",
+                                                                              "properties":  {
+                                                                                                 "content":  {
+                                                                                                                 "type":  "array",
+                                                                                                                 "items":  {
+                                                                                                                               "$ref":  "#/components/schemas/UserDirectoryEntry"
+                                                                                                                           }
+                                                                                                             },
+                                                                                                 "page":  {
+                                                                                                              "$ref":  "#/components/schemas/PageMeta"
+                                                                                                          }
+                                                                                             }
+                                                                          },
+                                       "UserDirectoryEntry":  {
+                                                                  "type":  "object",
+                                                                  "properties":  {
+                                                                                     "id":  {
+                                                                                                "type":  "string",
+                                                                                                "format":  "uuid"
+                                                                                            },
+                                                                                     "firstName":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                     "lastName":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                     "fullName":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                     "email":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                     "active":  {
+                                                                                                    "type":  "boolean"
+                                                                                                }
+                                                                                 }
+                                                              },
                                        "ApiResponseListSyncStatusView":  {
                                                                              "type":  "object",
                                                                              "properties":  {
@@ -33187,6 +33364,37 @@
                                                                                                          }
                                                                                             }
                                                                          },
+                                       "ApiResponseListSettingSchemaView":  {
+                                                                                "type":  "object",
+                                                                                "properties":  {
+                                                                                                   "data":  {
+                                                                                                                "type":  "array",
+                                                                                                                "items":  {
+                                                                                                                              "$ref":  "#/components/schemas/SettingSchemaView"
+                                                                                                                          }
+                                                                                                            },
+                                                                                                   "meta":  {
+                                                                                                                "$ref":  "#/components/schemas/Meta"
+                                                                                                            }
+                                                                                               }
+                                                                            },
+                                       "SettingSchemaView":  {
+                                                                 "type":  "object",
+                                                                 "properties":  {
+                                                                                    "key":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                    "type":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                                    "description":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                    "defaultValue":  {
+
+                                                                                                     }
+                                                                                }
+                                                             },
                                        "ApiResponseListRoleListItem":  {
                                                                            "type":  "object",
                                                                            "properties":  {
