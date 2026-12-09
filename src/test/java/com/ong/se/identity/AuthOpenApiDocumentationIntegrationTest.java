@@ -72,4 +72,16 @@ class AuthOpenApiDocumentationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.paths['/api/v1/auth/logout'].post.security[0].bearerAuth").exists())
 				.andExpect(jsonPath("$.paths['/api/v1/auth/change-password'].post.security[0].bearerAuth").exists());
 	}
+
+	@Test
+	void paginationParametersAreDocumented() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.paths['/api/v1/projects'].get.parameters[?(@.name == 'page')].description")
+						.isNotEmpty())
+				.andExpect(jsonPath("$.paths['/api/v1/projects'].get.parameters[?(@.name == 'size')].description")
+						.isNotEmpty())
+				.andExpect(jsonPath("$.paths['/api/v1/projects'].get.parameters[?(@.name == 'sort')].description")
+						.isNotEmpty());
+	}
 }

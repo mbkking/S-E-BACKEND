@@ -1,4 +1,4 @@
-{
+﻿{
     "openapi":  "3.1.0",
     "info":  {
                  "title":  "API S-E-backend",
@@ -35,6 +35,10 @@
                  {
                      "name":  "Bailleurs",
                      "description":  "Gestion des bailleurs financiers M1."
+                 },
+                 {
+                     "name":  "Organisation",
+                     "description":  "Organisation courante du deploiement."
                  },
                  {
                      "name":  "RÃ©fÃ©rentiels",
@@ -969,7 +973,7 @@
                                                                        {
                                                                            "name":  "page",
                                                                            "in":  "query",
-                                                                           "description":  "NumÃ©ro de page, Ã  partir de 0",
+                                                                           "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -979,7 +983,7 @@
                                                                        {
                                                                            "name":  "size",
                                                                            "in":  "query",
-                                                                           "description":  "Taille de page, de 1 Ã  100",
+                                                                           "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -989,7 +993,7 @@
                                                                        {
                                                                            "name":  "sort",
                                                                            "in":  "query",
-                                                                           "description":  "Tri au format champ[,asc|desc] : email, firstName, lastName ou createdAt",
+                                                                           "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "string"
@@ -1563,6 +1567,7 @@
                                                                              {
                                                                                  "name":  "page",
                                                                                  "in":  "query",
+                                                                                 "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                  "required":  false,
                                                                                  "schema":  {
                                                                                                 "type":  "integer",
@@ -1572,6 +1577,7 @@
                                                                              {
                                                                                  "name":  "size",
                                                                                  "in":  "query",
+                                                                                 "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                  "required":  false,
                                                                                  "schema":  {
                                                                                                 "type":  "integer",
@@ -1581,6 +1587,7 @@
                                                                              {
                                                                                  "name":  "sort",
                                                                                  "in":  "query",
+                                                                                 "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                  "required":  false,
                                                                                  "schema":  {
                                                                                                 "type":  "string"
@@ -2095,6 +2102,7 @@
                                                                        {
                                                                            "name":  "page",
                                                                            "in":  "query",
+                                                                           "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -2104,6 +2112,7 @@
                                                                        {
                                                                            "name":  "size",
                                                                            "in":  "query",
+                                                                           "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -2113,6 +2122,7 @@
                                                                        {
                                                                            "name":  "sort",
                                                                            "in":  "query",
+                                                                           "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "string"
@@ -3589,6 +3599,7 @@
                                                                                        {
                                                                                            "name":  "page",
                                                                                            "in":  "query",
+                                                                                           "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                            "required":  false,
                                                                                            "schema":  {
                                                                                                           "type":  "integer",
@@ -3598,6 +3609,7 @@
                                                                                        {
                                                                                            "name":  "size",
                                                                                            "in":  "query",
+                                                                                           "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                            "required":  false,
                                                                                            "schema":  {
                                                                                                           "type":  "integer",
@@ -3607,6 +3619,7 @@
                                                                                        {
                                                                                            "name":  "sort",
                                                                                            "in":  "query",
+                                                                                           "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                            "required":  false,
                                                                                            "schema":  {
                                                                                                           "type":  "string"
@@ -3762,6 +3775,7 @@
                                                                                       {
                                                                                           "name":  "page",
                                                                                           "in":  "query",
+                                                                                          "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                           "required":  false,
                                                                                           "schema":  {
                                                                                                          "type":  "integer",
@@ -3771,6 +3785,7 @@
                                                                                       {
                                                                                           "name":  "size",
                                                                                           "in":  "query",
+                                                                                          "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                           "required":  false,
                                                                                           "schema":  {
                                                                                                          "type":  "integer",
@@ -3780,6 +3795,7 @@
                                                                                       {
                                                                                           "name":  "sort",
                                                                                           "in":  "query",
+                                                                                          "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                           "required":  false,
                                                                                           "schema":  {
                                                                                                          "type":  "string"
@@ -3935,6 +3951,7 @@
                                                                                           {
                                                                                               "name":  "page",
                                                                                               "in":  "query",
+                                                                                              "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                               "required":  false,
                                                                                               "schema":  {
                                                                                                              "type":  "integer",
@@ -3944,6 +3961,7 @@
                                                                                           {
                                                                                               "name":  "size",
                                                                                               "in":  "query",
+                                                                                              "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                               "required":  false,
                                                                                               "schema":  {
                                                                                                              "type":  "integer",
@@ -3953,6 +3971,7 @@
                                                                                           {
                                                                                               "name":  "sort",
                                                                                               "in":  "query",
+                                                                                              "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                               "required":  false,
                                                                                               "schema":  {
                                                                                                              "type":  "string"
@@ -4118,6 +4137,7 @@
                                                                                        {
                                                                                            "name":  "page",
                                                                                            "in":  "query",
+                                                                                           "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                            "required":  false,
                                                                                            "schema":  {
                                                                                                           "type":  "integer",
@@ -4127,6 +4147,7 @@
                                                                                        {
                                                                                            "name":  "size",
                                                                                            "in":  "query",
+                                                                                           "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                            "required":  false,
                                                                                            "schema":  {
                                                                                                           "type":  "integer",
@@ -4136,6 +4157,7 @@
                                                                                        {
                                                                                            "name":  "sort",
                                                                                            "in":  "query",
+                                                                                           "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                            "required":  false,
                                                                                            "schema":  {
                                                                                                           "type":  "string"
@@ -4748,6 +4770,7 @@
                                                                           {
                                                                               "name":  "page",
                                                                               "in":  "query",
+                                                                              "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                               "required":  false,
                                                                               "schema":  {
                                                                                              "type":  "integer",
@@ -4757,6 +4780,7 @@
                                                                           {
                                                                               "name":  "size",
                                                                               "in":  "query",
+                                                                              "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                               "required":  false,
                                                                               "schema":  {
                                                                                              "type":  "integer",
@@ -4766,6 +4790,7 @@
                                                                           {
                                                                               "name":  "sort",
                                                                               "in":  "query",
+                                                                              "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                               "required":  false,
                                                                               "schema":  {
                                                                                              "type":  "string"
@@ -6356,6 +6381,7 @@
                                                                           {
                                                                               "name":  "page",
                                                                               "in":  "query",
+                                                                              "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                               "required":  false,
                                                                               "schema":  {
                                                                                              "type":  "integer",
@@ -6365,6 +6391,7 @@
                                                                           {
                                                                               "name":  "size",
                                                                               "in":  "query",
+                                                                              "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                               "required":  false,
                                                                               "schema":  {
                                                                                              "type":  "integer",
@@ -6374,6 +6401,7 @@
                                                                           {
                                                                               "name":  "sort",
                                                                               "in":  "query",
+                                                                              "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                               "required":  false,
                                                                               "schema":  {
                                                                                              "type":  "string"
@@ -7025,6 +7053,7 @@
                                                                                {
                                                                                    "name":  "page",
                                                                                    "in":  "query",
+                                                                                   "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                    "required":  false,
                                                                                    "schema":  {
                                                                                                   "type":  "integer",
@@ -7034,6 +7063,7 @@
                                                                                {
                                                                                    "name":  "size",
                                                                                    "in":  "query",
+                                                                                   "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                    "required":  false,
                                                                                    "schema":  {
                                                                                                   "type":  "integer",
@@ -7043,6 +7073,7 @@
                                                                                {
                                                                                    "name":  "sort",
                                                                                    "in":  "query",
+                                                                                   "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                    "required":  false,
                                                                                    "schema":  {
                                                                                                   "type":  "string"
@@ -7302,6 +7333,7 @@
                                                                             {
                                                                                 "name":  "page",
                                                                                 "in":  "query",
+                                                                                "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                 "required":  false,
                                                                                 "schema":  {
                                                                                                "type":  "integer",
@@ -7311,6 +7343,7 @@
                                                                             {
                                                                                 "name":  "size",
                                                                                 "in":  "query",
+                                                                                "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                 "required":  false,
                                                                                 "schema":  {
                                                                                                "type":  "integer",
@@ -7320,6 +7353,7 @@
                                                                             {
                                                                                 "name":  "sort",
                                                                                 "in":  "query",
+                                                                                "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                 "required":  false,
                                                                                 "schema":  {
                                                                                                "type":  "string"
@@ -7605,6 +7639,7 @@
                                                                                                        {
                                                                                                            "name":  "page",
                                                                                                            "in":  "query",
+                                                                                                           "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                                            "required":  false,
                                                                                                            "schema":  {
                                                                                                                           "type":  "integer",
@@ -7614,6 +7649,7 @@
                                                                                                        {
                                                                                                            "name":  "size",
                                                                                                            "in":  "query",
+                                                                                                           "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                                            "required":  false,
                                                                                                            "schema":  {
                                                                                                                           "type":  "integer",
@@ -7623,6 +7659,7 @@
                                                                                                        {
                                                                                                            "name":  "sort",
                                                                                                            "in":  "query",
+                                                                                                           "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                                            "required":  false,
                                                                                                            "schema":  {
                                                                                                                           "type":  "string"
@@ -8407,6 +8444,7 @@
                                                                             {
                                                                                 "name":  "page",
                                                                                 "in":  "query",
+                                                                                "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                 "required":  false,
                                                                                 "schema":  {
                                                                                                "type":  "integer",
@@ -8416,6 +8454,7 @@
                                                                             {
                                                                                 "name":  "size",
                                                                                 "in":  "query",
+                                                                                "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                 "required":  false,
                                                                                 "schema":  {
                                                                                                "type":  "integer",
@@ -8425,6 +8464,7 @@
                                                                             {
                                                                                 "name":  "sort",
                                                                                 "in":  "query",
+                                                                                "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                 "required":  false,
                                                                                 "schema":  {
                                                                                                "type":  "string"
@@ -8700,6 +8740,7 @@
                                                                        {
                                                                            "name":  "page",
                                                                            "in":  "query",
+                                                                           "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -8709,6 +8750,7 @@
                                                                        {
                                                                            "name":  "size",
                                                                            "in":  "query",
+                                                                           "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -8718,6 +8760,7 @@
                                                                        {
                                                                            "name":  "sort",
                                                                            "in":  "query",
+                                                                           "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "string"
@@ -9328,6 +9371,7 @@
                                                                              {
                                                                                  "name":  "page",
                                                                                  "in":  "query",
+                                                                                 "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                  "required":  false,
                                                                                  "schema":  {
                                                                                                 "type":  "integer",
@@ -9337,6 +9381,7 @@
                                                                              {
                                                                                  "name":  "size",
                                                                                  "in":  "query",
+                                                                                 "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                  "required":  false,
                                                                                  "schema":  {
                                                                                                 "type":  "integer",
@@ -9346,6 +9391,7 @@
                                                                              {
                                                                                  "name":  "sort",
                                                                                  "in":  "query",
+                                                                                 "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                  "required":  false,
                                                                                  "schema":  {
                                                                                                 "type":  "string"
@@ -10232,6 +10278,7 @@
                                                                         {
                                                                             "name":  "page",
                                                                             "in":  "query",
+                                                                            "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                             "required":  false,
                                                                             "schema":  {
                                                                                            "type":  "integer",
@@ -10241,6 +10288,7 @@
                                                                         {
                                                                             "name":  "size",
                                                                             "in":  "query",
+                                                                            "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                             "required":  false,
                                                                             "schema":  {
                                                                                            "type":  "integer",
@@ -10250,6 +10298,7 @@
                                                                         {
                                                                             "name":  "sort",
                                                                             "in":  "query",
+                                                                            "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                             "required":  false,
                                                                             "schema":  {
                                                                                            "type":  "string"
@@ -10446,6 +10495,7 @@
                                                                            {
                                                                                "name":  "page",
                                                                                "in":  "query",
+                                                                               "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                "required":  false,
                                                                                "schema":  {
                                                                                               "type":  "integer",
@@ -10455,6 +10505,7 @@
                                                                            {
                                                                                "name":  "size",
                                                                                "in":  "query",
+                                                                               "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                "required":  false,
                                                                                "schema":  {
                                                                                               "type":  "integer",
@@ -10464,6 +10515,7 @@
                                                                            {
                                                                                "name":  "sort",
                                                                                "in":  "query",
+                                                                               "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                "required":  false,
                                                                                "schema":  {
                                                                                               "type":  "string"
@@ -11314,6 +11366,7 @@
                                                                                     {
                                                                                         "name":  "page",
                                                                                         "in":  "query",
+                                                                                        "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                         "required":  false,
                                                                                         "schema":  {
                                                                                                        "type":  "integer",
@@ -11323,6 +11376,7 @@
                                                                                     {
                                                                                         "name":  "size",
                                                                                         "in":  "query",
+                                                                                        "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                         "required":  false,
                                                                                         "schema":  {
                                                                                                        "type":  "integer",
@@ -11332,6 +11386,7 @@
                                                                                     {
                                                                                         "name":  "sort",
                                                                                         "in":  "query",
+                                                                                        "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                         "required":  false,
                                                                                         "schema":  {
                                                                                                        "type":  "string"
@@ -12127,6 +12182,7 @@
                                                                                {
                                                                                    "name":  "page",
                                                                                    "in":  "query",
+                                                                                   "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                    "required":  false,
                                                                                    "schema":  {
                                                                                                   "type":  "integer",
@@ -12136,6 +12192,7 @@
                                                                                {
                                                                                    "name":  "size",
                                                                                    "in":  "query",
+                                                                                   "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                    "required":  false,
                                                                                    "schema":  {
                                                                                                   "type":  "integer",
@@ -12145,6 +12202,7 @@
                                                                                {
                                                                                    "name":  "sort",
                                                                                    "in":  "query",
+                                                                                   "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                    "required":  false,
                                                                                    "schema":  {
                                                                                                   "type":  "string"
@@ -14087,6 +14145,37 @@
                                                                              }
                                                                },
                   "/api/v1/subcomponents/{id}":  {
+                                                     "delete":  {
+                                                                    "tags":  [
+                                                                                 "Projets - Sous-composantes"
+                                                                             ],
+                                                                    "summary":  "Supprimer sous-composante",
+                                                                    "description":  "RefusÃ© (409) si des activitÃ©s y sont rattachÃ©es.",
+                                                                    "operationId":  "delete",
+                                                                    "parameters":  [
+                                                                                       {
+                                                                                           "name":  "id",
+                                                                                           "in":  "path",
+                                                                                           "required":  true,
+                                                                                           "schema":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      }
+                                                                                       }
+                                                                                   ],
+                                                                    "responses":  {
+                                                                                      "200":  {
+                                                                                                  "description":  "OK"
+                                                                                              }
+                                                                                  },
+                                                                    "security":  [
+                                                                                     {
+                                                                                         "bearerAuth":  [
+
+                                                                                                        ]
+                                                                                     }
+                                                                                 ]
+                                                                },
                                                      "patch":  {
                                                                    "tags":  [
                                                                                 "Projets - Sous-composantes"
@@ -14569,7 +14658,7 @@
                                                                                  "Cadre logique - RÃ©sultats"
                                                                              ],
                                                                     "summary":  "Supprimer rÃ©sultat brouillon",
-                                                                    "operationId":  "delete",
+                                                                    "operationId":  "delete_1",
                                                                     "parameters":  [
                                                                                        {
                                                                                            "name":  "resultId",
@@ -15459,7 +15548,7 @@
                                                                                 "Projets"
                                                                             ],
                                                                    "summary":  "Obtenir un projet",
-                                                                   "description":  "DÃ©tail projet + objectifs. Hors pÃ©rimÃ¨tre/inconnu: 404. Droit: project:read.",
+                                                                   "description":  "DÃ©tail projet + objectifs. Le paramÃ¨tre expand (zones,partners,structure,team,budgetLines) ajoute les collections demandÃ©es ; les champs non demandÃ©s valent null. Hors pÃ©rimÃ¨tre/inconnu: 404. Droit: project:read.",
                                                                    "operationId":  "get_4",
                                                                    "parameters":  [
                                                                                       {
@@ -15469,6 +15558,14 @@
                                                                                           "schema":  {
                                                                                                          "type":  "string",
                                                                                                          "format":  "uuid"
+                                                                                                     }
+                                                                                      },
+                                                                                      {
+                                                                                          "name":  "expand",
+                                                                                          "in":  "query",
+                                                                                          "required":  false,
+                                                                                          "schema":  {
+                                                                                                         "type":  "string"
                                                                                                      }
                                                                                       }
                                                                                   ],
@@ -17544,6 +17641,37 @@
                                                                     }
                                                       },
                   "/api/v1/components/{componentId}":  {
+                                                           "delete":  {
+                                                                          "tags":  [
+                                                                                       "Projets - Composantes"
+                                                                                   ],
+                                                                          "summary":  "Supprimer composante",
+                                                                          "description":  "RefusÃ© (409) si des sous-composantes y sont rattachÃ©es.",
+                                                                          "operationId":  "delete_2",
+                                                                          "parameters":  [
+                                                                                             {
+                                                                                                 "name":  "componentId",
+                                                                                                 "in":  "path",
+                                                                                                 "required":  true,
+                                                                                                 "schema":  {
+                                                                                                                "type":  "string",
+                                                                                                                "format":  "uuid"
+                                                                                                            }
+                                                                                             }
+                                                                                         ],
+                                                                          "responses":  {
+                                                                                            "200":  {
+                                                                                                        "description":  "OK"
+                                                                                                    }
+                                                                                        },
+                                                                          "security":  [
+                                                                                           {
+                                                                                               "bearerAuth":  [
+
+                                                                                                              ]
+                                                                                           }
+                                                                                       ]
+                                                                      },
                                                            "patch":  {
                                                                          "tags":  [
                                                                                       "Projets - Composantes"
@@ -17825,13 +17953,109 @@
                                                                                                                    ]
                                                                                                   }
                                                                                     },
+                  "/api/v1/auth/me":  {
+                                          "get":  {
+                                                      "tags":  [
+                                                                   "Authentification"
+                                                               ],
+                                                      "summary":  "Obtenir le profil courant",
+                                                      "description":  "Profil, rÃ´les avec leur pÃ©rimÃ¨tre d\u0027affectation et permissions issues des rÃ´les affectÃ©s. Aucun secret ni donnÃ©e de jeton n\u0027est exposÃ©. Le filtrage contextuel des permissions s\u0027applique Ã  partir de E5.",
+                                                      "operationId":  "me",
+                                                      "responses":  {
+                                                                        "200":  {
+                                                                                    "description":  "Profil de l\u0027utilisateur connectÃ©",
+                                                                                    "content":  {
+                                                                                                    "*/*":  {
+                                                                                                                "schema":  {
+                                                                                                                               "$ref":  "#/components/schemas/ApiResponseMeResponse"
+                                                                                                                           }
+                                                                                                            }
+                                                                                                }
+                                                                                },
+                                                                        "401":  {
+                                                                                    "description":  "Access token absent ou invalide (UNAUTHENTICATED)",
+                                                                                    "content":  {
+                                                                                                    "*/*":  {
+                                                                                                                "schema":  {
+                                                                                                                               "$ref":  "#/components/schemas/ApiResponseMeResponse"
+                                                                                                                           }
+                                                                                                            }
+                                                                                                }
+                                                                                }
+                                                                    },
+                                                      "security":  [
+                                                                       {
+                                                                           "bearerAuth":  [
+
+                                                                                          ]
+                                                                       }
+                                                                   ]
+                                                  },
+                                          "patch":  {
+                                                        "tags":  [
+                                                                     "Authentification"
+                                                                 ],
+                                                        "summary":  "Modifier mes coordonnÃ©es personnelles",
+                                                        "description":  "Met Ã  jour le prÃ©nom, le nom et le tÃ©lÃ©phone de l\u0027utilisateur courant. L\u0027email, le mot de passe et les habilitations ne sont pas modifiables par cet endpoint.",
+                                                        "operationId":  "updateMe",
+                                                        "requestBody":  {
+                                                                            "content":  {
+                                                                                            "application/json":  {
+                                                                                                                     "schema":  {
+                                                                                                                                    "$ref":  "#/components/schemas/UpdateProfileRequest"
+                                                                                                                                }
+                                                                                                                 }
+                                                                                        },
+                                                                            "required":  true
+                                                                        },
+                                                        "responses":  {
+                                                                          "200":  {
+                                                                                      "description":  "Profil mis Ã  jour",
+                                                                                      "content":  {
+                                                                                                      "*/*":  {
+                                                                                                                  "schema":  {
+                                                                                                                                 "$ref":  "#/components/schemas/ApiResponseMeResponse"
+                                                                                                                             }
+                                                                                                              }
+                                                                                                  }
+                                                                                  },
+                                                                          "400":  {
+                                                                                      "description":  "Validation des champs en Ã©chec (VALIDATION_ERROR)",
+                                                                                      "content":  {
+                                                                                                      "*/*":  {
+                                                                                                                  "schema":  {
+                                                                                                                                 "$ref":  "#/components/schemas/ApiResponseMeResponse"
+                                                                                                                             }
+                                                                                                              }
+                                                                                                  }
+                                                                                  },
+                                                                          "401":  {
+                                                                                      "description":  "Access token absent ou invalide (UNAUTHENTICATED)",
+                                                                                      "content":  {
+                                                                                                      "*/*":  {
+                                                                                                                  "schema":  {
+                                                                                                                                 "$ref":  "#/components/schemas/ApiResponseMeResponse"
+                                                                                                                             }
+                                                                                                              }
+                                                                                                  }
+                                                                                  }
+                                                                      },
+                                                        "security":  [
+                                                                         {
+                                                                             "bearerAuth":  [
+
+                                                                                            ]
+                                                                         }
+                                                                     ]
+                                                    }
+                                      },
                   "/api/v1/assumptions/{id}":  {
                                                    "delete":  {
                                                                   "tags":  [
                                                                                "Cadre logique - HypothÃ¨ses"
                                                                            ],
                                                                   "summary":  "Supprimer hypothÃ¨se",
-                                                                  "operationId":  "delete_1",
+                                                                  "operationId":  "delete_3",
                                                                   "parameters":  [
                                                                                      {
                                                                                          "name":  "id",
@@ -18347,6 +18571,7 @@
                                                                          {
                                                                              "name":  "page",
                                                                              "in":  "query",
+                                                                             "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                              "required":  false,
                                                                              "schema":  {
                                                                                             "type":  "integer",
@@ -18356,6 +18581,7 @@
                                                                          {
                                                                              "name":  "size",
                                                                              "in":  "query",
+                                                                             "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                              "required":  false,
                                                                              "schema":  {
                                                                                             "type":  "integer",
@@ -18365,6 +18591,7 @@
                                                                          {
                                                                              "name":  "sort",
                                                                              "in":  "query",
+                                                                             "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                              "required":  false,
                                                                              "schema":  {
                                                                                             "type":  "string"
@@ -18799,6 +19026,7 @@
                                                                                               {
                                                                                                   "name":  "page",
                                                                                                   "in":  "query",
+                                                                                                  "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                                   "required":  false,
                                                                                                   "schema":  {
                                                                                                                  "type":  "integer",
@@ -18808,6 +19036,7 @@
                                                                                               {
                                                                                                   "name":  "size",
                                                                                                   "in":  "query",
+                                                                                                  "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                                   "required":  false,
                                                                                                   "schema":  {
                                                                                                                  "type":  "integer",
@@ -18817,6 +19046,7 @@
                                                                                               {
                                                                                                   "name":  "sort",
                                                                                                   "in":  "query",
+                                                                                                  "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                                   "required":  false,
                                                                                                   "schema":  {
                                                                                                                  "type":  "string"
@@ -19082,6 +19312,7 @@
                                                                                                 {
                                                                                                     "name":  "page",
                                                                                                     "in":  "query",
+                                                                                                    "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                                     "required":  false,
                                                                                                     "schema":  {
                                                                                                                    "type":  "integer",
@@ -19091,6 +19322,7 @@
                                                                                                 {
                                                                                                     "name":  "size",
                                                                                                     "in":  "query",
+                                                                                                    "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                                     "required":  false,
                                                                                                     "schema":  {
                                                                                                                    "type":  "integer",
@@ -19100,6 +19332,7 @@
                                                                                                 {
                                                                                                     "name":  "sort",
                                                                                                     "in":  "query",
+                                                                                                    "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                                     "required":  false,
                                                                                                     "schema":  {
                                                                                                                    "type":  "string"
@@ -19147,6 +19380,7 @@
                                                                                                  {
                                                                                                      "name":  "page",
                                                                                                      "in":  "query",
+                                                                                                     "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                                      "required":  false,
                                                                                                      "schema":  {
                                                                                                                     "type":  "integer",
@@ -19156,6 +19390,7 @@
                                                                                                  {
                                                                                                      "name":  "size",
                                                                                                      "in":  "query",
+                                                                                                     "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                                      "required":  false,
                                                                                                      "schema":  {
                                                                                                                     "type":  "integer",
@@ -19165,6 +19400,7 @@
                                                                                                  {
                                                                                                      "name":  "sort",
                                                                                                      "in":  "query",
+                                                                                                     "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                                      "required":  false,
                                                                                                      "schema":  {
                                                                                                                     "type":  "string"
@@ -19270,6 +19506,93 @@
                                                                        ]
                                                       }
                                           },
+                  "/api/v1/partners/types":  {
+                                                 "get":  {
+                                                             "tags":  [
+                                                                          "Partenaires"
+                                                                      ],
+                                                             "summary":  "Lister les types de partenaires autorisÃ©s",
+                                                             "description":  "Valeurs acceptÃ©es par le champ type (code stable + libellÃ© d\u0027affichage). Les alias ONG/NGO sont acceptÃ©s et mappÃ©s sur IMPLEMENTATION.",
+                                                             "operationId":  "types",
+                                                             "responses":  {
+                                                                               "200":  {
+                                                                                           "description":  "OK",
+                                                                                           "content":  {
+                                                                                                           "*/*":  {
+                                                                                                                       "schema":  {
+                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseListTypeOptionView"
+                                                                                                                                  }
+                                                                                                                   }
+                                                                                                       }
+                                                                                       }
+                                                                           },
+                                                             "security":  [
+                                                                              {
+                                                                                  "bearerAuth":  [
+
+                                                                                                 ]
+                                                                              }
+                                                                          ]
+                                                         }
+                                             },
+                  "/api/v1/organization/current":  {
+                                                       "get":  {
+                                                                   "tags":  [
+                                                                                "Organisation"
+                                                                            ],
+                                                                   "summary":  "Obtenir l\u0027organisation courante",
+                                                                   "description":  "Retourne l\u0027organisation de l\u0027utilisateur authentifie (identifiant, code, nom).",
+                                                                   "operationId":  "current",
+                                                                   "responses":  {
+                                                                                     "200":  {
+                                                                                                 "description":  "OK",
+                                                                                                 "content":  {
+                                                                                                                 "*/*":  {
+                                                                                                                             "schema":  {
+                                                                                                                                            "$ref":  "#/components/schemas/ApiResponseOrganizationView"
+                                                                                                                                        }
+                                                                                                                         }
+                                                                                                             }
+                                                                                             }
+                                                                                 },
+                                                                   "security":  [
+                                                                                    {
+                                                                                        "bearerAuth":  [
+
+                                                                                                       ]
+                                                                                    }
+                                                                                ]
+                                                               }
+                                                   },
+                  "/api/v1/organization":  {
+                                               "get":  {
+                                                           "tags":  [
+                                                                        "Organisation"
+                                                                    ],
+                                                           "summary":  "Obtenir l\u0027organisation courante",
+                                                           "description":  "Retourne l\u0027organisation de l\u0027utilisateur authentifie (identifiant, code, nom).",
+                                                           "operationId":  "current_1",
+                                                           "responses":  {
+                                                                             "200":  {
+                                                                                         "description":  "OK",
+                                                                                         "content":  {
+                                                                                                         "*/*":  {
+                                                                                                                     "schema":  {
+                                                                                                                                    "$ref":  "#/components/schemas/ApiResponseOrganizationView"
+                                                                                                                                }
+                                                                                                                 }
+                                                                                                     }
+                                                                                     }
+                                                                         },
+                                                           "security":  [
+                                                                            {
+                                                                                "bearerAuth":  [
+
+                                                                                               ]
+                                                                            }
+                                                                        ]
+                                                       }
+                                           },
                   "/api/v1/logframes/{logframeId}/theory-of-change":  {
                                                                           "get":  {
                                                                                       "tags":  [
@@ -20547,6 +20870,35 @@
                                                                                              ]
                                                                             }
                                                                 },
+                  "/api/v1/donors/types":  {
+                                               "get":  {
+                                                           "tags":  [
+                                                                        "Bailleurs"
+                                                                    ],
+                                                           "summary":  "Lister les types de bailleurs autorisÃ©s",
+                                                           "description":  "Valeurs acceptÃ©es par le champ type (code stable + libellÃ© d\u0027affichage).",
+                                                           "operationId":  "types_1",
+                                                           "responses":  {
+                                                                             "200":  {
+                                                                                         "description":  "OK",
+                                                                                         "content":  {
+                                                                                                         "*/*":  {
+                                                                                                                     "schema":  {
+                                                                                                                                    "$ref":  "#/components/schemas/ApiResponseListTypeOptionView"
+                                                                                                                                }
+                                                                                                                 }
+                                                                                                     }
+                                                                                     }
+                                                                         },
+                                                           "security":  [
+                                                                            {
+                                                                                "bearerAuth":  [
+
+                                                                                               ]
+                                                                            }
+                                                                        ]
+                                                       }
+                                           },
                   "/api/v1/documents/{documentId}":  {
                                                          "get":  {
                                                                      "tags":  [
@@ -20622,7 +20974,7 @@
                                                                                  ],
                                                                         "summary":  "Suppression logique document",
                                                                         "description":  "Marque le document comme supprime logiquement. Droit: document:delete.",
-                                                                        "operationId":  "delete_2",
+                                                                        "operationId":  "delete_4",
                                                                         "parameters":  [
                                                                                            {
                                                                                                "name":  "documentId",
@@ -21229,6 +21581,7 @@
                                                                                   {
                                                                                       "name":  "page",
                                                                                       "in":  "query",
+                                                                                      "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                       "required":  false,
                                                                                       "schema":  {
                                                                                                      "type":  "integer",
@@ -21238,6 +21591,7 @@
                                                                                   {
                                                                                       "name":  "size",
                                                                                       "in":  "query",
+                                                                                      "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                       "required":  false,
                                                                                       "schema":  {
                                                                                                      "type":  "integer",
@@ -21247,6 +21601,7 @@
                                                                                   {
                                                                                       "name":  "sort",
                                                                                       "in":  "query",
+                                                                                      "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                       "required":  false,
                                                                                       "schema":  {
                                                                                                      "type":  "string"
@@ -21714,7 +22069,7 @@
                                                                          "Dashboards"
                                                                      ],
                                                             "summary":  "Profil et sections de tableau de bord accessibles",
-                                                            "operationId":  "me",
+                                                            "operationId":  "me_1",
                                                             "responses":  {
                                                                               "200":  {
                                                                                           "description":  "OK",
@@ -22430,6 +22785,7 @@
                                                                                           {
                                                                                               "name":  "page",
                                                                                               "in":  "query",
+                                                                                              "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                                               "required":  false,
                                                                                               "schema":  {
                                                                                                              "type":  "integer",
@@ -22439,6 +22795,7 @@
                                                                                           {
                                                                                               "name":  "size",
                                                                                               "in":  "query",
+                                                                                              "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                                               "required":  false,
                                                                                               "schema":  {
                                                                                                              "type":  "integer",
@@ -22448,6 +22805,7 @@
                                                                                           {
                                                                                               "name":  "sort",
                                                                                               "in":  "query",
+                                                                                              "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                                               "required":  false,
                                                                                               "schema":  {
                                                                                                              "type":  "string"
@@ -22592,45 +22950,6 @@
                                                                            ]
                                                           }
                                               },
-                  "/api/v1/auth/me":  {
-                                          "get":  {
-                                                      "tags":  [
-                                                                   "Authentification"
-                                                               ],
-                                                      "summary":  "Obtenir le profil courant",
-                                                      "description":  "Profil, rÃ´les avec leur pÃ©rimÃ¨tre d\u0027affectation et permissions issues des rÃ´les affectÃ©s. Aucun secret ni donnÃ©e de jeton n\u0027est exposÃ©. Le filtrage contextuel des permissions s\u0027applique Ã  partir de E5.",
-                                                      "operationId":  "me_1",
-                                                      "responses":  {
-                                                                        "200":  {
-                                                                                    "description":  "Profil de l\u0027utilisateur connectÃ©",
-                                                                                    "content":  {
-                                                                                                    "*/*":  {
-                                                                                                                "schema":  {
-                                                                                                                               "$ref":  "#/components/schemas/ApiResponseMeResponse"
-                                                                                                                           }
-                                                                                                            }
-                                                                                                }
-                                                                                },
-                                                                        "401":  {
-                                                                                    "description":  "Access token absent ou invalide (UNAUTHENTICATED)",
-                                                                                    "content":  {
-                                                                                                    "*/*":  {
-                                                                                                                "schema":  {
-                                                                                                                               "$ref":  "#/components/schemas/ApiResponseMeResponse"
-                                                                                                                           }
-                                                                                                            }
-                                                                                                }
-                                                                                }
-                                                                    },
-                                                      "security":  [
-                                                                       {
-                                                                           "bearerAuth":  [
-
-                                                                                          ]
-                                                                       }
-                                                                   ]
-                                                  }
-                                      },
                   "/api/v1/audit":  {
                                         "get":  {
                                                     "tags":  [
@@ -22700,7 +23019,7 @@
                                                                        {
                                                                            "name":  "page",
                                                                            "in":  "query",
-                                                                           "description":  "NumÃ©ro de page, Ã  partir de 0",
+                                                                           "description":  "NumÃ©ro de page, base 0 (dÃ©faut 0).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -22710,7 +23029,7 @@
                                                                        {
                                                                            "name":  "size",
                                                                            "in":  "query",
-                                                                           "description":  "Taille de page, de 1 Ã  100",
+                                                                           "description":  "Taille de page entre 1 et 100 (dÃ©faut 20). Une valeur supÃ©rieure Ã  100 est refusÃ©e.",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "integer",
@@ -22720,7 +23039,7 @@
                                                                        {
                                                                            "name":  "sort",
                                                                            "in":  "query",
-                                                                           "description":  "Tri au format champ[,asc|desc] : occurredAt, action, entityType ou outcome",
+                                                                           "description":  "Tri au format \u0027champ,direction\u0027 avec direction asc ou desc (ex. \u0027createdAt,desc\u0027).",
                                                                            "required":  false,
                                                                            "schema":  {
                                                                                           "type":  "string"
@@ -22957,7 +23276,7 @@
                                                                                          "PiÃ¨ces jointes"
                                                                                      ],
                                                                             "summary":  "Supprimer une piÃ¨ce jointe",
-                                                                            "operationId":  "delete_3",
+                                                                            "operationId":  "delete_5",
                                                                             "parameters":  [
                                                                                                {
                                                                                                    "name":  "attachmentId",
@@ -26311,6 +26630,48 @@
                                                                                                     }
                                                                                        }
                                                                     },
+                                       "BudgetLineView":  {
+                                                              "type":  "object",
+                                                              "properties":  {
+                                                                                 "id":  {
+                                                                                            "type":  "string",
+                                                                                            "format":  "uuid"
+                                                                                        },
+                                                                                 "projectId":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "uuid"
+                                                                                               },
+                                                                                 "code":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                 "label":  {
+                                                                                               "type":  "string"
+                                                                                           },
+                                                                                 "plannedAmount":  {
+                                                                                                       "type":  "number"
+                                                                                                   },
+                                                                                 "committedAmount":  {
+                                                                                                         "type":  "number"
+                                                                                                     },
+                                                                                 "actualAmount":  {
+                                                                                                      "type":  "number"
+                                                                                                  },
+                                                                                 "currency":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                 "periodLabel":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                 "createdAt":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "date-time"
+                                                                                               },
+                                                                                 "updatedAt":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "date-time"
+                                                                                               }
+                                                                             }
+                                                          },
                                        "ProjectDetail":  {
                                                              "type":  "object",
                                                              "properties":  {
@@ -26422,7 +26783,37 @@
                                                                                 "version":  {
                                                                                                 "type":  "integer",
                                                                                                 "format":  "int64"
-                                                                                            }
+                                                                                            },
+                                                                                "zones":  {
+                                                                                              "type":  "array",
+                                                                                              "items":  {
+                                                                                                            "$ref":  "#/components/schemas/ProjectZoneView"
+                                                                                                        }
+                                                                                          },
+                                                                                "partners":  {
+                                                                                                 "type":  "array",
+                                                                                                 "items":  {
+                                                                                                               "$ref":  "#/components/schemas/ProjectPartnerView"
+                                                                                                           }
+                                                                                             },
+                                                                                "structure":  {
+                                                                                                  "type":  "array",
+                                                                                                  "items":  {
+                                                                                                                "$ref":  "#/components/schemas/ProjectStructureNodeView"
+                                                                                                            }
+                                                                                              },
+                                                                                "team":  {
+                                                                                             "type":  "array",
+                                                                                             "items":  {
+                                                                                                           "$ref":  "#/components/schemas/ProjectTeamView"
+                                                                                                       }
+                                                                                         },
+                                                                                "budgetLines":  {
+                                                                                                    "type":  "array",
+                                                                                                    "items":  {
+                                                                                                                  "$ref":  "#/components/schemas/BudgetLineView"
+                                                                                                              }
+                                                                                                }
                                                                             }
                                                          },
                                        "ProjectObjectiveView":  {
@@ -26444,44 +26835,35 @@
                                                                                                      }
                                                                                    }
                                                                 },
-                                       "AssignProjectTeamRequest":  {
+                                       "ProjectStructureNodeView":  {
                                                                         "type":  "object",
                                                                         "properties":  {
-                                                                                           "userId":  {
-                                                                                                          "type":  "string",
-                                                                                                          "format":  "uuid"
-                                                                                                      },
-                                                                                           "roleLabel":  {
-                                                                                                             "type":  "string"
-                                                                                                         },
-                                                                                           "zoneId":  {
-                                                                                                          "type":  "string",
-                                                                                                          "format":  "uuid"
-                                                                                                      },
-                                                                                           "startDate":  {
-                                                                                                             "type":  "string",
-                                                                                                             "format":  "date"
-                                                                                                         },
-                                                                                           "endDate":  {
-                                                                                                           "type":  "string",
-                                                                                                           "format":  "date"
-                                                                                                       }
-                                                                                       },
-                                                                        "required":  [
-                                                                                         "userId"
-                                                                                     ]
+                                                                                           "id":  {
+                                                                                                      "type":  "string",
+                                                                                                      "format":  "uuid"
+                                                                                                  },
+                                                                                           "level":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                           "parentId":  {
+                                                                                                            "type":  "string",
+                                                                                                            "format":  "uuid"
+                                                                                                        },
+                                                                                           "code":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                           "name":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                           "description":  {
+                                                                                                               "type":  "string"
+                                                                                                           },
+                                                                                           "sortOrder":  {
+                                                                                                             "type":  "integer",
+                                                                                                             "format":  "int32"
+                                                                                                         }
+                                                                                       }
                                                                     },
-                                       "ApiResponseProjectTeamView":  {
-                                                                          "type":  "object",
-                                                                          "properties":  {
-                                                                                             "data":  {
-                                                                                                          "$ref":  "#/components/schemas/ProjectTeamView"
-                                                                                                      },
-                                                                                             "meta":  {
-                                                                                                          "$ref":  "#/components/schemas/Meta"
-                                                                                                      }
-                                                                                         }
-                                                                      },
                                        "ProjectTeamView":  {
                                                                "type":  "object",
                                                                "properties":  {
@@ -26522,6 +26904,44 @@
                                                                                              }
                                                                               }
                                                            },
+                                       "AssignProjectTeamRequest":  {
+                                                                        "type":  "object",
+                                                                        "properties":  {
+                                                                                           "userId":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      },
+                                                                                           "roleLabel":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                           "zoneId":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      },
+                                                                                           "startDate":  {
+                                                                                                             "type":  "string",
+                                                                                                             "format":  "date"
+                                                                                                         },
+                                                                                           "endDate":  {
+                                                                                                           "type":  "string",
+                                                                                                           "format":  "date"
+                                                                                                       }
+                                                                                       },
+                                                                        "required":  [
+                                                                                         "userId"
+                                                                                     ]
+                                                                    },
+                                       "ApiResponseProjectTeamView":  {
+                                                                          "type":  "object",
+                                                                          "properties":  {
+                                                                                             "data":  {
+                                                                                                          "$ref":  "#/components/schemas/ProjectTeamView"
+                                                                                                      },
+                                                                                             "meta":  {
+                                                                                                          "$ref":  "#/components/schemas/Meta"
+                                                                                                      }
+                                                                                         }
+                                                                      },
                                        "SuspendProjectRequest":  {
                                                                      "type":  "object",
                                                                      "properties":  {
@@ -27002,48 +27422,6 @@
                                                                                                      }
                                                                                         }
                                                                      },
-                                       "BudgetLineView":  {
-                                                              "type":  "object",
-                                                              "properties":  {
-                                                                                 "id":  {
-                                                                                            "type":  "string",
-                                                                                            "format":  "uuid"
-                                                                                        },
-                                                                                 "projectId":  {
-                                                                                                   "type":  "string",
-                                                                                                   "format":  "uuid"
-                                                                                               },
-                                                                                 "code":  {
-                                                                                              "type":  "string"
-                                                                                          },
-                                                                                 "label":  {
-                                                                                               "type":  "string"
-                                                                                           },
-                                                                                 "plannedAmount":  {
-                                                                                                       "type":  "number"
-                                                                                                   },
-                                                                                 "committedAmount":  {
-                                                                                                         "type":  "number"
-                                                                                                     },
-                                                                                 "actualAmount":  {
-                                                                                                      "type":  "number"
-                                                                                                  },
-                                                                                 "currency":  {
-                                                                                                  "type":  "string"
-                                                                                              },
-                                                                                 "periodLabel":  {
-                                                                                                     "type":  "string"
-                                                                                                 },
-                                                                                 "createdAt":  {
-                                                                                                   "type":  "string",
-                                                                                                   "format":  "date-time"
-                                                                                               },
-                                                                                 "updatedAt":  {
-                                                                                                   "type":  "string",
-                                                                                                   "format":  "date-time"
-                                                                                               }
-                                                                             }
-                                                          },
                                        "ProgressDecisionRequest":  {
                                                                        "type":  "object",
                                                                        "properties":  {
@@ -31294,7 +31672,16 @@
                                                                                            },
                                                                                "blockedReason":  {
                                                                                                      "type":  "string"
-                                                                                                 }
+                                                                                                 },
+                                                                               "validatedQuantity":  {
+                                                                                                         "type":  "number"
+                                                                                                     },
+                                                                               "remainingQuantity":  {
+                                                                                                         "type":  "number"
+                                                                                                     },
+                                                                               "completionRate":  {
+                                                                                                      "type":  "number"
+                                                                                                  }
                                                                            }
                                                         },
                                        "ApiResponseActivityView":  {
@@ -32325,6 +32712,141 @@
                                                                                                             }
                                                                                               }
                                                                            },
+                                       "UpdateProfileRequest":  {
+                                                                    "type":  "object",
+                                                                    "properties":  {
+                                                                                       "firstName":  {
+                                                                                                         "type":  "string",
+                                                                                                         "maxLength":  100,
+                                                                                                         "minLength":  0
+                                                                                                     },
+                                                                                       "lastName":  {
+                                                                                                        "type":  "string",
+                                                                                                        "maxLength":  100,
+                                                                                                        "minLength":  0
+                                                                                                    },
+                                                                                       "phone":  {
+                                                                                                     "type":  "string",
+                                                                                                     "maxLength":  30,
+                                                                                                     "minLength":  0
+                                                                                                 }
+                                                                                   }
+                                                                },
+                                       "ApiResponseMeResponse":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "data":  {
+                                                                                                     "$ref":  "#/components/schemas/MeResponse"
+                                                                                                 },
+                                                                                        "meta":  {
+                                                                                                     "$ref":  "#/components/schemas/Meta"
+                                                                                                 }
+                                                                                    }
+                                                                 },
+                                       "MeResponse":  {
+                                                          "type":  "object",
+                                                          "properties":  {
+                                                                             "id":  {
+                                                                                        "type":  "string",
+                                                                                        "format":  "uuid"
+                                                                                    },
+                                                                             "email":  {
+                                                                                           "type":  "string"
+                                                                                       },
+                                                                             "firstName":  {
+                                                                                               "type":  "string"
+                                                                                           },
+                                                                             "lastName":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                             "phone":  {
+                                                                                           "type":  "string"
+                                                                                       },
+                                                                             "active":  {
+                                                                                            "type":  "boolean"
+                                                                                        },
+                                                                             "mustChangePassword":  {
+                                                                                                        "type":  "boolean"
+                                                                                                    },
+                                                                             "lastLoginAt":  {
+                                                                                                 "type":  "string",
+                                                                                                 "format":  "date-time"
+                                                                                             },
+                                                                             "passwordChangedAt":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "date-time"
+                                                                                                   },
+                                                                             "organization":  {
+                                                                                                  "$ref":  "#/components/schemas/OrganizationView"
+                                                                                              },
+                                                                             "roles":  {
+                                                                                           "type":  "array",
+                                                                                           "items":  {
+                                                                                                         "$ref":  "#/components/schemas/RoleView"
+                                                                                                     }
+                                                                                       },
+                                                                             "permissions":  {
+                                                                                                 "type":  "array",
+                                                                                                 "items":  {
+                                                                                                               "type":  "string"
+                                                                                                           }
+                                                                                             }
+                                                                         }
+                                                      },
+                                       "OrganizationView":  {
+                                                                "type":  "object",
+                                                                "properties":  {
+                                                                                   "id":  {
+                                                                                              "type":  "string",
+                                                                                              "format":  "uuid"
+                                                                                          },
+                                                                                   "code":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                   "name":  {
+                                                                                                "type":  "string"
+                                                                                            }
+                                                                               }
+                                                            },
+                                       "RoleView":  {
+                                                        "type":  "object",
+                                                        "properties":  {
+                                                                           "code":  {
+                                                                                        "type":  "string"
+                                                                                    },
+                                                                           "name":  {
+                                                                                        "type":  "string"
+                                                                                    },
+                                                                           "organizationId":  {
+                                                                                                  "type":  "string",
+                                                                                                  "format":  "uuid"
+                                                                                              },
+                                                                           "projectId":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "uuid"
+                                                                                         },
+                                                                           "regionId":  {
+                                                                                            "type":  "string",
+                                                                                            "format":  "uuid"
+                                                                                        },
+                                                                           "departmentId":  {
+                                                                                                "type":  "string",
+                                                                                                "format":  "uuid"
+                                                                                            },
+                                                                           "communeId":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "uuid"
+                                                                                         },
+                                                                           "villageId":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "uuid"
+                                                                                         },
+                                                                           "assignedAt":  {
+                                                                                              "type":  "string",
+                                                                                              "format":  "date-time"
+                                                                                          }
+                                                                       }
+                                                    },
                                        "UpdateAssumptionRequest":  {
                                                                        "type":  "object",
                                                                        "properties":  {
@@ -33935,6 +34457,42 @@
                                                                                                    }
                                                                                       }
                                                                    },
+                                       "ApiResponseListTypeOptionView":  {
+                                                                             "type":  "object",
+                                                                             "properties":  {
+                                                                                                "data":  {
+                                                                                                             "type":  "array",
+                                                                                                             "items":  {
+                                                                                                                           "$ref":  "#/components/schemas/TypeOptionView"
+                                                                                                                       }
+                                                                                                         },
+                                                                                                "meta":  {
+                                                                                                             "$ref":  "#/components/schemas/Meta"
+                                                                                                         }
+                                                                                            }
+                                                                         },
+                                       "TypeOptionView":  {
+                                                              "type":  "object",
+                                                              "properties":  {
+                                                                                 "code":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                 "label":  {
+                                                                                               "type":  "string"
+                                                                                           }
+                                                                             }
+                                                          },
+                                       "ApiResponseOrganizationView":  {
+                                                                           "type":  "object",
+                                                                           "properties":  {
+                                                                                              "data":  {
+                                                                                                           "$ref":  "#/components/schemas/OrganizationView"
+                                                                                                       },
+                                                                                              "meta":  {
+                                                                                                           "$ref":  "#/components/schemas/Meta"
+                                                                                                       }
+                                                                                          }
+                                                                       },
                                        "ApiResponseTheoryOfChangeView":  {
                                                                              "type":  "object",
                                                                              "properties":  {
@@ -36034,103 +36592,6 @@
                                                                                           }
                                                                           }
                                                        },
-                                       "ApiResponseMeResponse":  {
-                                                                     "type":  "object",
-                                                                     "properties":  {
-                                                                                        "data":  {
-                                                                                                     "$ref":  "#/components/schemas/MeResponse"
-                                                                                                 },
-                                                                                        "meta":  {
-                                                                                                     "$ref":  "#/components/schemas/Meta"
-                                                                                                 }
-                                                                                    }
-                                                                 },
-                                       "MeResponse":  {
-                                                          "type":  "object",
-                                                          "properties":  {
-                                                                             "id":  {
-                                                                                        "type":  "string",
-                                                                                        "format":  "uuid"
-                                                                                    },
-                                                                             "email":  {
-                                                                                           "type":  "string"
-                                                                                       },
-                                                                             "firstName":  {
-                                                                                               "type":  "string"
-                                                                                           },
-                                                                             "lastName":  {
-                                                                                              "type":  "string"
-                                                                                          },
-                                                                             "phone":  {
-                                                                                           "type":  "string"
-                                                                                       },
-                                                                             "active":  {
-                                                                                            "type":  "boolean"
-                                                                                        },
-                                                                             "mustChangePassword":  {
-                                                                                                        "type":  "boolean"
-                                                                                                    },
-                                                                             "lastLoginAt":  {
-                                                                                                 "type":  "string",
-                                                                                                 "format":  "date-time"
-                                                                                             },
-                                                                             "passwordChangedAt":  {
-                                                                                                       "type":  "string",
-                                                                                                       "format":  "date-time"
-                                                                                                   },
-                                                                             "roles":  {
-                                                                                           "type":  "array",
-                                                                                           "items":  {
-                                                                                                         "$ref":  "#/components/schemas/RoleView"
-                                                                                                     }
-                                                                                       },
-                                                                             "permissions":  {
-                                                                                                 "type":  "array",
-                                                                                                 "items":  {
-                                                                                                               "type":  "string"
-                                                                                                           }
-                                                                                             }
-                                                                         }
-                                                      },
-                                       "RoleView":  {
-                                                        "type":  "object",
-                                                        "properties":  {
-                                                                           "code":  {
-                                                                                        "type":  "string"
-                                                                                    },
-                                                                           "name":  {
-                                                                                        "type":  "string"
-                                                                                    },
-                                                                           "organizationId":  {
-                                                                                                  "type":  "string",
-                                                                                                  "format":  "uuid"
-                                                                                              },
-                                                                           "projectId":  {
-                                                                                             "type":  "string",
-                                                                                             "format":  "uuid"
-                                                                                         },
-                                                                           "regionId":  {
-                                                                                            "type":  "string",
-                                                                                            "format":  "uuid"
-                                                                                        },
-                                                                           "departmentId":  {
-                                                                                                "type":  "string",
-                                                                                                "format":  "uuid"
-                                                                                            },
-                                                                           "communeId":  {
-                                                                                             "type":  "string",
-                                                                                             "format":  "uuid"
-                                                                                         },
-                                                                           "villageId":  {
-                                                                                             "type":  "string",
-                                                                                             "format":  "uuid"
-                                                                                         },
-                                                                           "assignedAt":  {
-                                                                                              "type":  "string",
-                                                                                              "format":  "date-time"
-                                                                                          }
-                                                                       }
-                                                    },
                                        "PageResponse":  {
                                                             "type":  "object",
                                                             "properties":  {

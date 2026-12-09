@@ -9,10 +9,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
@@ -55,6 +57,32 @@ public class OpenApiConfig {
 				}
 				operation.setSecurity(new ArrayList<>(List.of(new SecurityRequirement().addList("bearerAuth"))));
 			}));
+		};
+	}
+
+	/**
+	 * Documente la pagination commune a tous les endpoints qui l'exposent :
+	 * page base 0, taille par defaut 20 et plafonnee a 100, tri
+	 * {@code champ,direction}.
+	 */
+	@Bean
+	public OperationCustomizer paginationDocumentationCustomizer() {
+		return (operation, handlerMethod) -> {
+			if (operation.getParameters() == null) {
+				return operation;
+			}
+			for (Parameter parameter : operation.getParameters()) {
+				switch (parameter.getName()) {
+					case "page" -> parameter.setDescription("Numéro de page, base 0 (défaut 0).");
+					case "size" -> parameter.setDescription(
+							"Taille de page entre 1 et 100 (défaut 20). Une valeur supérieure à 100 est refusée.");
+					case "sort" -> parameter.setDescription(
+							"Tri au format 'champ,direction' avec direction asc ou desc (ex. 'createdAt,desc').");
+					default -> {
+					}
+				}
+			}
+			return operation;
 		};
 	}
 }

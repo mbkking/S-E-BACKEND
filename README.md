@@ -6,7 +6,7 @@ Backend de la plateforme de **Suivi & Évaluation (S&E)** pour ONG.
 
 - **Java** 21
 - **Spring Boot** 4.2.0 (Web MVC, Security, OAuth2 Resource Server/JWT, Data JPA, Validation, Actuator, Mail)
-- **PostgreSQL** 18.x (développement local validé avec PostgreSQL 18.4)
+- **PostgreSQL** ≥ 15 (développement local validé avec PostgreSQL 18.4)
 - **Flyway** (migrations SQL versionnées)
 - **Maven Wrapper** (`mvnw` / `mvnw.cmd`) inclus
 - **OpenAPI/Swagger** via springdoc
@@ -20,7 +20,7 @@ Installer les outils suivants avant d’ouvrir le projet :
 |---|---:|---|
 | JDK | 21 | Exemple Windows : `C:\Program Files\Microsoft\jdk-21.0.12.101-hotspot` |
 | Git | récent | Pour cloner le dépôt |
-| PostgreSQL | 18.x | Base locale pour le profil `local` |
+| PostgreSQL | ≥ 15 (18.x recommandé) | Base locale pour le profil `local` |
 | Docker Desktop | récent | **Requis** pour les tests d’intégration Testcontainers |
 | IDE (optionnel) | IntelliJ IDEA / VS Code / Eclipse | Support Java 21 + Maven |
 
@@ -32,7 +32,7 @@ Le projet peut être placé sur n’importe quel disque ou dossier (ex. `D:\Proj
 
 1. **Cloner ou copier** le dépôt dans le dossier cible.
 2. **Installer le JDK 21** et vérifier `JAVA_HOME`.
-3. **Installer PostgreSQL** et créer une base (par défaut `se`).
+3. **Installer PostgreSQL** (version minimale 15 ; 18.x recommandé) et créer une base (par défaut `se`).
 4. **Installer Docker Desktop** si vous voulez lancer les tests d’intégration.
 5. **Configurer les variables d’environnement** (voir ci-dessous) si votre DB/port/mot de passe diffère.
 6. Ouvrir un terminal **dans la racine du projet** (le dossier qui contient `pom.xml` et `mvnw.cmd`).
