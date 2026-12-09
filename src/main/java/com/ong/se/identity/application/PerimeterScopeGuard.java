@@ -168,6 +168,14 @@ public class PerimeterScopeGuard implements ScopeGuard {
 	}
 
 	private static boolean coversZone(UserRoleAssignment assignment, Map<GeoLevel, UUID> ancestors) {
+		boolean noZoneRestriction = assignment.getRegion() == null && assignment.getDepartment() == null
+				&& assignment.getCommune() == null && assignment.getVillage() == null;
+		if (noZoneRestriction) {
+			// Périmètre « organisation » (aucun projet ni zone) : couvre toutes les
+			// zones. Sans cette règle, un administrateur organisation ne pouvait pas
+			// affecter un rôle restreint à une région (404).
+			return assignment.getProject() == null;
+		}
 		if (assignment.getVillage() != null) {
 			return assignment.getVillage().getId().equals(ancestors.get(GeoLevel.VILLAGE));
 		}

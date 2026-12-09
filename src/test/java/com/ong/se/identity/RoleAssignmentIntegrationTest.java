@@ -212,31 +212,53 @@ class RoleAssignmentIntegrationTest extends PostgresIntegrationTest {
 	@Test
 	void assignRequiresZoneCoverageOfTheActor() throws Exception {
 		Region region = regionRepository.save(new Region("R-A-" + suffix(), "Région A"));
+		Region otherRegion = regionRepository.save(new Region("R-B-" + suffix(), "Région B"));
 		Organization own = support.newOrganization();
-		User target = support.newUserInOrganization(own, null);
 		Role agent = roleRepository.findByCode("AGENT").orElseThrow();
+		Role adminRole = roleRepository.findByCode("ADMIN").orElseThrow();
 
+		// B14 : un administrateur au périmètre « organisation » (affectation sans
+		// projet ni zone) couvre toutes les zones et peut affecter un rôle limité à
+		// une région.
+		User targetWide = support.newUserInOrganization(own, null);
 		User wideAdmin = support.newUserInOrganization(own, "ADMIN");
 		String wideToken = login(wideAdmin.getEmail());
-		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/roles")
+		mockMvc.perform(post(USERS_URL + "/" + targetWide.getId() + "/roles")
 						.header("Authorization", "Bearer " + wideToken)
 						.contentType(JSON)
 						.content("{\"roleId\":\"" + agent.getId() + "\",\"regionId\":\"" + region.getId() + "\"}"))
-				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.regionId").value(region.getId().toString()))
+				.andExpect(jsonPath("$.data.roleCode").value("AGENT"));
 
+		// Administrateur limité à la région : il couvre cette région.
+		User targetScoped = support.newUserInOrganization(own, null);
 		User scopedAdmin = support.newUserInOrganization(own, null);
-		assignmentRepository.save(new UserRoleAssignment(scopedAdmin,
-				roleRepository.findByCode("ADMIN").orElseThrow(), own, null, region, null, null, null, null));
+		assignmentRepository.save(new UserRoleAssignment(scopedAdmin, adminRole, own, null, region, null, null, null,
+				null));
 		String scopedToken = login(scopedAdmin.getEmail());
 
-		mockMvc.perform(post(USERS_URL + "/" + target.getId() + "/roles")
+		mockMvc.perform(post(USERS_URL + "/" + targetScoped.getId() + "/roles")
 						.header("Authorization", "Bearer " + scopedToken)
 						.contentType(JSON)
 						.content("{\"roleId\":\"" + agent.getId() + "\",\"regionId\":\"" + region.getId() + "\"}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.regionId").value(region.getId().toString()))
 				.andExpect(jsonPath("$.data.roleCode").value("AGENT"));
+
+		// Administrateur limité à une autre région : la zone reste hors périmètre.
+		User targetOut = support.newUserInOrganization(own, null);
+		User otherRegionAdmin = support.newUserInOrganization(own, null);
+		assignmentRepository.save(new UserRoleAssignment(otherRegionAdmin, adminRole, own, null, otherRegion, null,
+				null, null, null));
+		String otherRegionToken = login(otherRegionAdmin.getEmail());
+
+		mockMvc.perform(post(USERS_URL + "/" + targetOut.getId() + "/roles")
+						.header("Authorization", "Bearer " + otherRegionToken)
+						.contentType(JSON)
+						.content("{\"roleId\":\"" + agent.getId() + "\",\"regionId\":\"" + region.getId() + "\"}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
 	}
 
 	@Test

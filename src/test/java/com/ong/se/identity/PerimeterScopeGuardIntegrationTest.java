@@ -172,6 +172,14 @@ class PerimeterScopeGuardIntegrationTest extends PostgresIntegrationTest {
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireZone(villageUser.getId(), ZoneScope.commune(firstCommune.getId())));
 
+		// B14 : une affectation au périmètre « organisation » (sans projet ni zone)
+		// couvre toutes les zones.
+		User orgWideUser = userWithoutAssignment();
+		assign(orgWideUser, orgWideUser.getOrganization(), null, null, null, null, null);
+		assertDoesNotThrow(() -> scopeGuard.requireZone(orgWideUser.getId(), ZoneScope.region(firstRegion.getId())));
+		assertDoesNotThrow(() -> scopeGuard.requireZone(orgWideUser.getId(), ZoneScope.region(otherRegion.getId())));
+		assertDoesNotThrow(() -> scopeGuard.requireZone(orgWideUser.getId(), ZoneScope.village(firstVillage.getId())));
+
 		assertThrows(NotFoundException.class,
 				() -> scopeGuard.requireZone(regionUser.getId(), ZoneScope.village(UUID.randomUUID())));
 	}
