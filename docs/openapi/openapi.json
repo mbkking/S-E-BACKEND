@@ -5669,6 +5669,564 @@
                                                                                            ]
                                                                           }
                                                              },
+                  "/api/v1/projects/{projectId}/finances/reallocations":  {
+                                                                              "get":  {
+                                                                                          "tags":  [
+                                                                                                       "Finances"
+                                                                                                   ],
+                                                                                          "summary":  "Historique des reallocations",
+                                                                                          "description":  "Reallocations de budget entre lignes. Droit: budget:read.",
+                                                                                          "operationId":  "reallocations",
+                                                                                          "parameters":  [
+                                                                                                             {
+                                                                                                                 "name":  "projectId",
+                                                                                                                 "in":  "path",
+                                                                                                                 "required":  true,
+                                                                                                                 "schema":  {
+                                                                                                                                "type":  "string",
+                                                                                                                                "format":  "uuid"
+                                                                                                                            }
+                                                                                                             }
+                                                                                                         ],
+                                                                                          "responses":  {
+                                                                                                            "200":  {
+                                                                                                                        "description":  "OK",
+                                                                                                                        "content":  {
+                                                                                                                                        "*/*":  {
+                                                                                                                                                    "schema":  {
+                                                                                                                                                                   "$ref":  "#/components/schemas/ApiResponseListFinanceReallocationView"
+                                                                                                                                                               }
+                                                                                                                                                }
+                                                                                                                                    }
+                                                                                                                    }
+                                                                                                        },
+                                                                                          "security":  [
+                                                                                                           {
+                                                                                                               "bearerAuth":  [
+
+                                                                                                                              ]
+                                                                                                           }
+                                                                                                       ]
+                                                                                      },
+                                                                              "post":  {
+                                                                                           "tags":  [
+                                                                                                        "Finances"
+                                                                                                    ],
+                                                                                           "summary":  "Reallouer un budget",
+                                                                                           "description":  "Transfert de budget entre lignes de meme devise. Droit: budget:manage.",
+                                                                                           "operationId":  "createReallocation",
+                                                                                           "parameters":  [
+                                                                                                              {
+                                                                                                                  "name":  "projectId",
+                                                                                                                  "in":  "path",
+                                                                                                                  "required":  true,
+                                                                                                                  "schema":  {
+                                                                                                                                 "type":  "string",
+                                                                                                                                 "format":  "uuid"
+                                                                                                                             }
+                                                                                                              }
+                                                                                                          ],
+                                                                                           "requestBody":  {
+                                                                                                               "content":  {
+                                                                                                                               "application/json":  {
+                                                                                                                                                        "schema":  {
+                                                                                                                                                                       "$ref":  "#/components/schemas/FinanceReallocationRequest"
+                                                                                                                                                                   }
+                                                                                                                                                    }
+                                                                                                                           },
+                                                                                                               "required":  true
+                                                                                                           },
+                                                                                           "responses":  {
+                                                                                                             "200":  {
+                                                                                                                         "description":  "OK",
+                                                                                                                         "content":  {
+                                                                                                                                         "*/*":  {
+                                                                                                                                                     "schema":  {
+                                                                                                                                                                    "$ref":  "#/components/schemas/ApiResponseFinanceReallocationView"
+                                                                                                                                                                }
+                                                                                                                                                 }
+                                                                                                                                     }
+                                                                                                                     }
+                                                                                                         },
+                                                                                           "security":  [
+                                                                                                            {
+                                                                                                                "bearerAuth":  [
+
+                                                                                                                               ]
+                                                                                                            }
+                                                                                                        ]
+                                                                                       }
+                                                                          },
+                  "/api/v1/projects/{projectId}/finances/lines":  {
+                                                                      "get":  {
+                                                                                  "tags":  [
+                                                                                               "Finances"
+                                                                                           ],
+                                                                                  "summary":  "Lister les lignes budgetaires",
+                                                                                  "description":  "Lignes budgetaires enrichies (categorie, structure, bailleur, revision). Droit: budget:read.",
+                                                                                  "operationId":  "lines",
+                                                                                  "parameters":  [
+                                                                                                     {
+                                                                                                         "name":  "projectId",
+                                                                                                         "in":  "path",
+                                                                                                         "required":  true,
+                                                                                                         "schema":  {
+                                                                                                                        "type":  "string",
+                                                                                                                        "format":  "uuid"
+                                                                                                                    }
+                                                                                                     }
+                                                                                                 ],
+                                                                                  "responses":  {
+                                                                                                    "200":  {
+                                                                                                                "description":  "OK",
+                                                                                                                "content":  {
+                                                                                                                                "*/*":  {
+                                                                                                                                            "schema":  {
+                                                                                                                                                           "$ref":  "#/components/schemas/ApiResponseListFinanceBudgetLineView"
+                                                                                                                                                       }
+                                                                                                                                        }
+                                                                                                                            }
+                                                                                                            }
+                                                                                                },
+                                                                                  "security":  [
+                                                                                                   {
+                                                                                                       "bearerAuth":  [
+
+                                                                                                                      ]
+                                                                                                   }
+                                                                                               ]
+                                                                              },
+                                                                      "post":  {
+                                                                                   "tags":  [
+                                                                                                "Finances"
+                                                                                            ],
+                                                                                   "summary":  "Creer une ligne budgetaire",
+                                                                                   "description":  "Cree une ligne budgetaire enrichie. Droit: budget:manage.",
+                                                                                   "operationId":  "createLine",
+                                                                                   "parameters":  [
+                                                                                                      {
+                                                                                                          "name":  "projectId",
+                                                                                                          "in":  "path",
+                                                                                                          "required":  true,
+                                                                                                          "schema":  {
+                                                                                                                         "type":  "string",
+                                                                                                                         "format":  "uuid"
+                                                                                                                     }
+                                                                                                      }
+                                                                                                  ],
+                                                                                   "requestBody":  {
+                                                                                                       "content":  {
+                                                                                                                       "application/json":  {
+                                                                                                                                                "schema":  {
+                                                                                                                                                               "$ref":  "#/components/schemas/FinanceLineRequest"
+                                                                                                                                                           }
+                                                                                                                                            }
+                                                                                                                   },
+                                                                                                       "required":  true
+                                                                                                   },
+                                                                                   "responses":  {
+                                                                                                     "200":  {
+                                                                                                                 "description":  "OK",
+                                                                                                                 "content":  {
+                                                                                                                                 "*/*":  {
+                                                                                                                                             "schema":  {
+                                                                                                                                                            "$ref":  "#/components/schemas/ApiResponseFinanceBudgetLineView"
+                                                                                                                                                        }
+                                                                                                                                         }
+                                                                                                                             }
+                                                                                                             }
+                                                                                                 },
+                                                                                   "security":  [
+                                                                                                    {
+                                                                                                        "bearerAuth":  [
+
+                                                                                                                       ]
+                                                                                                    }
+                                                                                                ]
+                                                                               }
+                                                                  },
+                  "/api/v1/projects/{projectId}/finances/funders":  {
+                                                                        "get":  {
+                                                                                    "tags":  [
+                                                                                                 "Finances"
+                                                                                             ],
+                                                                                    "summary":  "Conventions de financement",
+                                                                                    "description":  "Conventions avec tranches par projet. Droit: budget:read.",
+                                                                                    "operationId":  "funders",
+                                                                                    "parameters":  [
+                                                                                                       {
+                                                                                                           "name":  "projectId",
+                                                                                                           "in":  "path",
+                                                                                                           "required":  true,
+                                                                                                           "schema":  {
+                                                                                                                          "type":  "string",
+                                                                                                                          "format":  "uuid"
+                                                                                                                      }
+                                                                                                       }
+                                                                                                   ],
+                                                                                    "responses":  {
+                                                                                                      "200":  {
+                                                                                                                  "description":  "OK",
+                                                                                                                  "content":  {
+                                                                                                                                  "*/*":  {
+                                                                                                                                              "schema":  {
+                                                                                                                                                             "$ref":  "#/components/schemas/ApiResponseListFinanceConventionView"
+                                                                                                                                                         }
+                                                                                                                                          }
+                                                                                                                              }
+                                                                                                              }
+                                                                                                  },
+                                                                                    "security":  [
+                                                                                                     {
+                                                                                                         "bearerAuth":  [
+
+                                                                                                                        ]
+                                                                                                     }
+                                                                                                 ]
+                                                                                },
+                                                                        "post":  {
+                                                                                     "tags":  [
+                                                                                                  "Finances"
+                                                                                              ],
+                                                                                     "summary":  "Creer une convention de financement",
+                                                                                     "description":  "Cree une convention avec tranches. Droit: budget:manage.",
+                                                                                     "operationId":  "createFunder",
+                                                                                     "parameters":  [
+                                                                                                        {
+                                                                                                            "name":  "projectId",
+                                                                                                            "in":  "path",
+                                                                                                            "required":  true,
+                                                                                                            "schema":  {
+                                                                                                                           "type":  "string",
+                                                                                                                           "format":  "uuid"
+                                                                                                                       }
+                                                                                                        }
+                                                                                                    ],
+                                                                                     "requestBody":  {
+                                                                                                         "content":  {
+                                                                                                                         "application/json":  {
+                                                                                                                                                  "schema":  {
+                                                                                                                                                                 "$ref":  "#/components/schemas/FinanceConventionRequest"
+                                                                                                                                                             }
+                                                                                                                                              }
+                                                                                                                     },
+                                                                                                         "required":  true
+                                                                                                     },
+                                                                                     "responses":  {
+                                                                                                       "200":  {
+                                                                                                                   "description":  "OK",
+                                                                                                                   "content":  {
+                                                                                                                                   "*/*":  {
+                                                                                                                                               "schema":  {
+                                                                                                                                                              "$ref":  "#/components/schemas/ApiResponseFinanceConventionView"
+                                                                                                                                                          }
+                                                                                                                                           }
+                                                                                                                               }
+                                                                                                               }
+                                                                                                   },
+                                                                                     "security":  [
+                                                                                                      {
+                                                                                                          "bearerAuth":  [
+
+                                                                                                                         ]
+                                                                                                      }
+                                                                                                  ]
+                                                                                 }
+                                                                    },
+                  "/api/v1/projects/{projectId}/finances/expenses":  {
+                                                                         "get":  {
+                                                                                     "tags":  [
+                                                                                                  "Finances"
+                                                                                              ],
+                                                                                     "summary":  "Lister les depenses",
+                                                                                     "description":  "Depenses justifiees par une piece avec decision. Droit: budget:read.",
+                                                                                     "operationId":  "expenses",
+                                                                                     "parameters":  [
+                                                                                                        {
+                                                                                                            "name":  "projectId",
+                                                                                                            "in":  "path",
+                                                                                                            "required":  true,
+                                                                                                            "schema":  {
+                                                                                                                           "type":  "string",
+                                                                                                                           "format":  "uuid"
+                                                                                                                       }
+                                                                                                        }
+                                                                                                    ],
+                                                                                     "responses":  {
+                                                                                                       "200":  {
+                                                                                                                   "description":  "OK",
+                                                                                                                   "content":  {
+                                                                                                                                   "*/*":  {
+                                                                                                                                               "schema":  {
+                                                                                                                                                              "$ref":  "#/components/schemas/ApiResponseListFinanceExpenseView"
+                                                                                                                                                          }
+                                                                                                                                           }
+                                                                                                                               }
+                                                                                                               }
+                                                                                                   },
+                                                                                     "security":  [
+                                                                                                      {
+                                                                                                          "bearerAuth":  [
+
+                                                                                                                         ]
+                                                                                                      }
+                                                                                                  ]
+                                                                                 },
+                                                                         "post":  {
+                                                                                      "tags":  [
+                                                                                                   "Finances"
+                                                                                               ],
+                                                                                      "summary":  "Enregistrer une depense",
+                                                                                      "description":  "Depense justifiee par une piece. Droit: budget:manage.",
+                                                                                      "operationId":  "createExpense",
+                                                                                      "parameters":  [
+                                                                                                         {
+                                                                                                             "name":  "projectId",
+                                                                                                             "in":  "path",
+                                                                                                             "required":  true,
+                                                                                                             "schema":  {
+                                                                                                                            "type":  "string",
+                                                                                                                            "format":  "uuid"
+                                                                                                                        }
+                                                                                                         }
+                                                                                                     ],
+                                                                                      "requestBody":  {
+                                                                                                          "content":  {
+                                                                                                                          "application/json":  {
+                                                                                                                                                   "schema":  {
+                                                                                                                                                                  "$ref":  "#/components/schemas/FinanceExpenseRequest"
+                                                                                                                                                              }
+                                                                                                                                               }
+                                                                                                                      },
+                                                                                                          "required":  true
+                                                                                                      },
+                                                                                      "responses":  {
+                                                                                                        "200":  {
+                                                                                                                    "description":  "OK",
+                                                                                                                    "content":  {
+                                                                                                                                    "*/*":  {
+                                                                                                                                                "schema":  {
+                                                                                                                                                               "$ref":  "#/components/schemas/ApiResponseFinanceExpenseView"
+                                                                                                                                                           }
+                                                                                                                                            }
+                                                                                                                                }
+                                                                                                                }
+                                                                                                    },
+                                                                                      "security":  [
+                                                                                                       {
+                                                                                                           "bearerAuth":  [
+
+                                                                                                                          ]
+                                                                                                       }
+                                                                                                   ]
+                                                                                  }
+                                                                     },
+                  "/api/v1/projects/{projectId}/finances/expenses/{expenseId}/decision":  {
+                                                                                              "post":  {
+                                                                                                           "tags":  [
+                                                                                                                        "Finances"
+                                                                                                                    ],
+                                                                                                           "summary":  "Valider ou rejeter une depense",
+                                                                                                           "description":  "Decision de validation/rejet par un acteur autre que l\u0027enregistreur. Droit: budget:validate.",
+                                                                                                           "operationId":  "decideExpense",
+                                                                                                           "parameters":  [
+                                                                                                                              {
+                                                                                                                                  "name":  "projectId",
+                                                                                                                                  "in":  "path",
+                                                                                                                                  "required":  true,
+                                                                                                                                  "schema":  {
+                                                                                                                                                 "type":  "string",
+                                                                                                                                                 "format":  "uuid"
+                                                                                                                                             }
+                                                                                                                              },
+                                                                                                                              {
+                                                                                                                                  "name":  "expenseId",
+                                                                                                                                  "in":  "path",
+                                                                                                                                  "required":  true,
+                                                                                                                                  "schema":  {
+                                                                                                                                                 "type":  "string",
+                                                                                                                                                 "format":  "uuid"
+                                                                                                                                             }
+                                                                                                                              }
+                                                                                                                          ],
+                                                                                                           "requestBody":  {
+                                                                                                                               "content":  {
+                                                                                                                                               "application/json":  {
+                                                                                                                                                                        "schema":  {
+                                                                                                                                                                                       "$ref":  "#/components/schemas/FinanceExpenseDecisionRequest"
+                                                                                                                                                                                   }
+                                                                                                                                                                    }
+                                                                                                                                           },
+                                                                                                                               "required":  true
+                                                                                                                           },
+                                                                                                           "responses":  {
+                                                                                                                             "200":  {
+                                                                                                                                         "description":  "OK",
+                                                                                                                                         "content":  {
+                                                                                                                                                         "*/*":  {
+                                                                                                                                                                     "schema":  {
+                                                                                                                                                                                    "$ref":  "#/components/schemas/ApiResponseFinanceExpenseView"
+                                                                                                                                                                                }
+                                                                                                                                                                 }
+                                                                                                                                                     }
+                                                                                                                                     }
+                                                                                                                         },
+                                                                                                           "security":  [
+                                                                                                                            {
+                                                                                                                                "bearerAuth":  [
+
+                                                                                                                                               ]
+                                                                                                                            }
+                                                                                                                        ]
+                                                                                                       }
+                                                                                          },
+                  "/api/v1/projects/{projectId}/finances/commitments":  {
+                                                                            "get":  {
+                                                                                        "tags":  [
+                                                                                                     "Finances"
+                                                                                                 ],
+                                                                                        "summary":  "Lister les engagements",
+                                                                                        "description":  "Engagements lies aux lignes budgetaires. Droit: budget:read.",
+                                                                                        "operationId":  "commitments",
+                                                                                        "parameters":  [
+                                                                                                           {
+                                                                                                               "name":  "projectId",
+                                                                                                               "in":  "path",
+                                                                                                               "required":  true,
+                                                                                                               "schema":  {
+                                                                                                                              "type":  "string",
+                                                                                                                              "format":  "uuid"
+                                                                                                                          }
+                                                                                                           }
+                                                                                                       ],
+                                                                                        "responses":  {
+                                                                                                          "200":  {
+                                                                                                                      "description":  "OK",
+                                                                                                                      "content":  {
+                                                                                                                                      "*/*":  {
+                                                                                                                                                  "schema":  {
+                                                                                                                                                                 "$ref":  "#/components/schemas/ApiResponseListFinanceCommitmentView"
+                                                                                                                                                             }
+                                                                                                                                              }
+                                                                                                                                  }
+                                                                                                                  }
+                                                                                                      },
+                                                                                        "security":  [
+                                                                                                         {
+                                                                                                             "bearerAuth":  [
+
+                                                                                                                            ]
+                                                                                                         }
+                                                                                                     ]
+                                                                                    },
+                                                                            "post":  {
+                                                                                         "tags":  [
+                                                                                                      "Finances"
+                                                                                                  ],
+                                                                                         "summary":  "Creer un engagement",
+                                                                                         "description":  "Enregistrement d un engagement sur une ligne. Droit: budget:manage.",
+                                                                                         "operationId":  "createCommitment",
+                                                                                         "parameters":  [
+                                                                                                            {
+                                                                                                                "name":  "projectId",
+                                                                                                                "in":  "path",
+                                                                                                                "required":  true,
+                                                                                                                "schema":  {
+                                                                                                                               "type":  "string",
+                                                                                                                               "format":  "uuid"
+                                                                                                                           }
+                                                                                                            }
+                                                                                                        ],
+                                                                                         "requestBody":  {
+                                                                                                             "content":  {
+                                                                                                                             "application/json":  {
+                                                                                                                                                      "schema":  {
+                                                                                                                                                                     "$ref":  "#/components/schemas/FinanceCommitmentRequest"
+                                                                                                                                                                 }
+                                                                                                                                                  }
+                                                                                                                         },
+                                                                                                             "required":  true
+                                                                                                         },
+                                                                                         "responses":  {
+                                                                                                           "200":  {
+                                                                                                                       "description":  "OK",
+                                                                                                                       "content":  {
+                                                                                                                                       "*/*":  {
+                                                                                                                                                   "schema":  {
+                                                                                                                                                                  "$ref":  "#/components/schemas/ApiResponseFinanceCommitmentView"
+                                                                                                                                                              }
+                                                                                                                                               }
+                                                                                                                                   }
+                                                                                                                   }
+                                                                                                       },
+                                                                                         "security":  [
+                                                                                                          {
+                                                                                                              "bearerAuth":  [
+
+                                                                                                                             ]
+                                                                                                          }
+                                                                                                      ]
+                                                                                     }
+                                                                        },
+                  "/api/v1/projects/{projectId}/finances/commitments/{commitmentId}/status":  {
+                                                                                                  "post":  {
+                                                                                                               "tags":  [
+                                                                                                                            "Finances"
+                                                                                                                        ],
+                                                                                                               "summary":  "Changer le statut d un engagement",
+                                                                                                               "description":  "Ouvert, solde ou annule. Droit: budget:manage.",
+                                                                                                               "operationId":  "updateCommitmentStatus",
+                                                                                                               "parameters":  [
+                                                                                                                                  {
+                                                                                                                                      "name":  "projectId",
+                                                                                                                                      "in":  "path",
+                                                                                                                                      "required":  true,
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "type":  "string",
+                                                                                                                                                     "format":  "uuid"
+                                                                                                                                                 }
+                                                                                                                                  },
+                                                                                                                                  {
+                                                                                                                                      "name":  "commitmentId",
+                                                                                                                                      "in":  "path",
+                                                                                                                                      "required":  true,
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "type":  "string",
+                                                                                                                                                     "format":  "uuid"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                                              ],
+                                                                                                               "requestBody":  {
+                                                                                                                                   "content":  {
+                                                                                                                                                   "application/json":  {
+                                                                                                                                                                            "schema":  {
+                                                                                                                                                                                           "$ref":  "#/components/schemas/FinanceCommitmentStatusRequest"
+                                                                                                                                                                                       }
+                                                                                                                                                                        }
+                                                                                                                                               },
+                                                                                                                                   "required":  true
+                                                                                                                               },
+                                                                                                               "responses":  {
+                                                                                                                                 "200":  {
+                                                                                                                                             "description":  "OK",
+                                                                                                                                             "content":  {
+                                                                                                                                                             "*/*":  {
+                                                                                                                                                                         "schema":  {
+                                                                                                                                                                                        "$ref":  "#/components/schemas/ApiResponseFinanceCommitmentView"
+                                                                                                                                                                                    }
+                                                                                                                                                                     }
+                                                                                                                                                         }
+                                                                                                                                         }
+                                                                                                                             },
+                                                                                                               "security":  [
+                                                                                                                                {
+                                                                                                                                    "bearerAuth":  [
+
+                                                                                                                                                   ]
+                                                                                                                                }
+                                                                                                                            ]
+                                                                                                           }
+                                                                                              },
                   "/api/v1/projects/{projectId}/components":  {
                                                                   "get":  {
                                                                               "tags":  [
@@ -16008,6 +16566,140 @@
                                                                                                   ]
                                                                                  }
                                                                    },
+                  "/api/v1/projects/{projectId}/finances/lines/{lineId}":  {
+                                                                               "patch":  {
+                                                                                             "tags":  [
+                                                                                                          "Finances"
+                                                                                                      ],
+                                                                                             "summary":  "Mettre a jour une ligne budgetaire",
+                                                                                             "description":  "Met a jour une ligne budgetaire enrichie. Droit: budget:manage.",
+                                                                                             "operationId":  "updateLine",
+                                                                                             "parameters":  [
+                                                                                                                {
+                                                                                                                    "name":  "projectId",
+                                                                                                                    "in":  "path",
+                                                                                                                    "required":  true,
+                                                                                                                    "schema":  {
+                                                                                                                                   "type":  "string",
+                                                                                                                                   "format":  "uuid"
+                                                                                                                               }
+                                                                                                                },
+                                                                                                                {
+                                                                                                                    "name":  "lineId",
+                                                                                                                    "in":  "path",
+                                                                                                                    "required":  true,
+                                                                                                                    "schema":  {
+                                                                                                                                   "type":  "string",
+                                                                                                                                   "format":  "uuid"
+                                                                                                                               }
+                                                                                                                },
+                                                                                                                {
+                                                                                                                    "name":  "If-Match",
+                                                                                                                    "in":  "header",
+                                                                                                                    "required":  false,
+                                                                                                                    "schema":  {
+                                                                                                                                   "type":  "string"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                            ],
+                                                                                             "requestBody":  {
+                                                                                                                 "content":  {
+                                                                                                                                 "application/json":  {
+                                                                                                                                                          "schema":  {
+                                                                                                                                                                         "$ref":  "#/components/schemas/FinanceLineRequest"
+                                                                                                                                                                     }
+                                                                                                                                                      }
+                                                                                                                             },
+                                                                                                                 "required":  true
+                                                                                                             },
+                                                                                             "responses":  {
+                                                                                                               "200":  {
+                                                                                                                           "description":  "OK",
+                                                                                                                           "content":  {
+                                                                                                                                           "*/*":  {
+                                                                                                                                                       "schema":  {
+                                                                                                                                                                      "$ref":  "#/components/schemas/ApiResponseFinanceBudgetLineView"
+                                                                                                                                                                  }
+                                                                                                                                                   }
+                                                                                                                                       }
+                                                                                                                       }
+                                                                                                           },
+                                                                                             "security":  [
+                                                                                                              {
+                                                                                                                  "bearerAuth":  [
+
+                                                                                                                                 ]
+                                                                                                              }
+                                                                                                          ]
+                                                                                         }
+                                                                           },
+                  "/api/v1/projects/{projectId}/finances/funders/{funderId}":  {
+                                                                                   "patch":  {
+                                                                                                 "tags":  [
+                                                                                                              "Finances"
+                                                                                                          ],
+                                                                                                 "summary":  "Mettre a jour une convention de financement",
+                                                                                                 "description":  "Met a jour une convention avec tranches. Droit: budget:manage.",
+                                                                                                 "operationId":  "updateFunder",
+                                                                                                 "parameters":  [
+                                                                                                                    {
+                                                                                                                        "name":  "projectId",
+                                                                                                                        "in":  "path",
+                                                                                                                        "required":  true,
+                                                                                                                        "schema":  {
+                                                                                                                                       "type":  "string",
+                                                                                                                                       "format":  "uuid"
+                                                                                                                                   }
+                                                                                                                    },
+                                                                                                                    {
+                                                                                                                        "name":  "funderId",
+                                                                                                                        "in":  "path",
+                                                                                                                        "required":  true,
+                                                                                                                        "schema":  {
+                                                                                                                                       "type":  "string",
+                                                                                                                                       "format":  "uuid"
+                                                                                                                                   }
+                                                                                                                    },
+                                                                                                                    {
+                                                                                                                        "name":  "If-Match",
+                                                                                                                        "in":  "header",
+                                                                                                                        "required":  false,
+                                                                                                                        "schema":  {
+                                                                                                                                       "type":  "string"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                                                ],
+                                                                                                 "requestBody":  {
+                                                                                                                     "content":  {
+                                                                                                                                     "application/json":  {
+                                                                                                                                                              "schema":  {
+                                                                                                                                                                             "$ref":  "#/components/schemas/FinanceConventionRequest"
+                                                                                                                                                                         }
+                                                                                                                                                          }
+                                                                                                                                 },
+                                                                                                                     "required":  true
+                                                                                                                 },
+                                                                                                 "responses":  {
+                                                                                                                   "200":  {
+                                                                                                                               "description":  "OK",
+                                                                                                                               "content":  {
+                                                                                                                                               "*/*":  {
+                                                                                                                                                           "schema":  {
+                                                                                                                                                                          "$ref":  "#/components/schemas/ApiResponseFinanceConventionView"
+                                                                                                                                                                      }
+                                                                                                                                                       }
+                                                                                                                                           }
+                                                                                                                           }
+                                                                                                               },
+                                                                                                 "security":  [
+                                                                                                                  {
+                                                                                                                      "bearerAuth":  [
+
+                                                                                                                                     ]
+                                                                                                                  }
+                                                                                                              ]
+                                                                                             }
+                                                                               },
                   "/api/v1/projects/{projectId}/budget-lines/{lineId}":  {
                                                                              "patch":  {
                                                                                            "tags":  [
@@ -19646,6 +20338,46 @@
                                                                                         ]
                                                                        }
                                                            },
+                  "/api/v1/projects/{projectId}/finances":  {
+                                                                "get":  {
+                                                                            "tags":  [
+                                                                                         "Finances"
+                                                                                     ],
+                                                                            "summary":  "Donnees financieres du projet",
+                                                                            "description":  "Funder, lignes, engagements et depenses. Droit: budget:read.",
+                                                                            "operationId":  "data",
+                                                                            "parameters":  [
+                                                                                               {
+                                                                                                   "name":  "projectId",
+                                                                                                   "in":  "path",
+                                                                                                   "required":  true,
+                                                                                                   "schema":  {
+                                                                                                                  "type":  "string",
+                                                                                                                  "format":  "uuid"
+                                                                                                              }
+                                                                                               }
+                                                                                           ],
+                                                                            "responses":  {
+                                                                                              "200":  {
+                                                                                                          "description":  "OK",
+                                                                                                          "content":  {
+                                                                                                                          "*/*":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/ApiResponseFinanceData"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                                      }
+                                                                                                      }
+                                                                                          },
+                                                                            "security":  [
+                                                                                             {
+                                                                                                 "bearerAuth":  [
+
+                                                                                                                ]
+                                                                                             }
+                                                                                         ]
+                                                                        }
+                                                            },
                   "/api/v1/projects/{projectId}/field-missions":  {
                                                                       "get":  {
                                                                                   "tags":  [
@@ -28064,6 +28796,542 @@
                                                                                              }
                                                                          }
                                                       },
+                                       "FinanceReallocationRequest":  {
+                                                                          "type":  "object",
+                                                                          "properties":  {
+                                                                                             "fromLineId":  {
+                                                                                                                "type":  "string"
+                                                                                                            },
+                                                                                             "toLineId":  {
+                                                                                                              "type":  "string"
+                                                                                                          },
+                                                                                             "amount":  {
+                                                                                                            "type":  "number"
+                                                                                                        },
+                                                                                             "reason":  {
+                                                                                                            "type":  "string"
+                                                                                                        }
+                                                                                         }
+                                                                      },
+                                       "ApiResponseFinanceReallocationView":  {
+                                                                                  "type":  "object",
+                                                                                  "properties":  {
+                                                                                                     "data":  {
+                                                                                                                  "$ref":  "#/components/schemas/FinanceReallocationView"
+                                                                                                              },
+                                                                                                     "meta":  {
+                                                                                                                  "$ref":  "#/components/schemas/Meta"
+                                                                                                              }
+                                                                                                 }
+                                                                              },
+                                       "FinanceReallocationView":  {
+                                                                       "type":  "object",
+                                                                       "properties":  {
+                                                                                          "id":  {
+                                                                                                     "type":  "string",
+                                                                                                     "format":  "uuid"
+                                                                                                 },
+                                                                                          "projectId":  {
+                                                                                                            "type":  "string",
+                                                                                                            "format":  "uuid"
+                                                                                                        },
+                                                                                          "fromLineId":  {
+                                                                                                             "type":  "string",
+                                                                                                             "format":  "uuid"
+                                                                                                         },
+                                                                                          "toLineId":  {
+                                                                                                           "type":  "string",
+                                                                                                           "format":  "uuid"
+                                                                                                       },
+                                                                                          "amount":  {
+                                                                                                         "type":  "number"
+                                                                                                     },
+                                                                                          "reason":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                          "createdBy":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                          "createdAt":  {
+                                                                                                            "type":  "string",
+                                                                                                            "format":  "date-time"
+                                                                                                        }
+                                                                                      }
+                                                                   },
+                                       "FinanceLineRequest":  {
+                                                                  "type":  "object",
+                                                                  "properties":  {
+                                                                                     "code":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                     "label":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                     "category":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                     "structureId":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                     "funderId":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                     "currency":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                     "amount":  {
+                                                                                                    "type":  "number"
+                                                                                                },
+                                                                                     "reason":  {
+                                                                                                    "type":  "string"
+                                                                                                }
+                                                                                 }
+                                                              },
+                                       "ApiResponseFinanceBudgetLineView":  {
+                                                                                "type":  "object",
+                                                                                "properties":  {
+                                                                                                   "data":  {
+                                                                                                                "$ref":  "#/components/schemas/FinanceBudgetLineView"
+                                                                                                            },
+                                                                                                   "meta":  {
+                                                                                                                "$ref":  "#/components/schemas/Meta"
+                                                                                                            }
+                                                                                               }
+                                                                            },
+                                       "FinanceBudgetLineView":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "id":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "uuid"
+                                                                                               },
+                                                                                        "projectId":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      },
+                                                                                        "code":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                        "label":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                        "category":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                        "structureId":  {
+                                                                                                            "type":  "string",
+                                                                                                            "format":  "uuid"
+                                                                                                        },
+                                                                                        "funderId":  {
+                                                                                                         "type":  "string",
+                                                                                                         "format":  "uuid"
+                                                                                                     },
+                                                                                        "currency":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                        "amount":  {
+                                                                                                       "type":  "number"
+                                                                                                   },
+                                                                                        "revision":  {
+                                                                                                         "type":  "integer",
+                                                                                                         "format":  "int64"
+                                                                                                     },
+                                                                                        "history":  {
+                                                                                                        "type":  "array",
+                                                                                                        "items":  {
+                                                                                                                      "$ref":  "#/components/schemas/FinanceEventView"
+                                                                                                                  }
+                                                                                                    },
+                                                                                        "createdAt":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "date-time"
+                                                                                                      },
+                                                                                        "updatedAt":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "date-time"
+                                                                                                      }
+                                                                                    }
+                                                                 },
+                                       "FinanceEventView":  {
+                                                                "type":  "object",
+                                                                "properties":  {
+                                                                                   "id":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                   "date":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                   "actor":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                                   "action":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                   "reason":  {
+                                                                                                  "type":  "string"
+                                                                                              }
+                                                                               }
+                                                            },
+                                       "FinanceConventionRequest":  {
+                                                                        "type":  "object",
+                                                                        "properties":  {
+                                                                                           "referenceId":  {
+                                                                                                               "type":  "string"
+                                                                                                           },
+                                                                                           "agreementRef":  {
+                                                                                                                "type":  "string"
+                                                                                                            },
+                                                                                           "amount":  {
+                                                                                                          "type":  "number"
+                                                                                                      },
+                                                                                           "currency":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                           "startDate":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                           "endDate":  {
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                           "tranches":  {
+                                                                                                            "type":  "array",
+                                                                                                            "items":  {
+                                                                                                                          "$ref":  "#/components/schemas/FinanceTrancheRequest"
+                                                                                                                      }
+                                                                                                        }
+                                                                                       }
+                                                                    },
+                                       "FinanceTrancheRequest":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "id":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                        "label":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                        "expectedDate":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                        "amount":  {
+                                                                                                       "type":  "number"
+                                                                                                   },
+                                                                                        "receivedDate":  {
+                                                                                                             "type":  "string"
+                                                                                                         }
+                                                                                    }
+                                                                 },
+                                       "ApiResponseFinanceConventionView":  {
+                                                                                "type":  "object",
+                                                                                "properties":  {
+                                                                                                   "data":  {
+                                                                                                                "$ref":  "#/components/schemas/FinanceConventionView"
+                                                                                                            },
+                                                                                                   "meta":  {
+                                                                                                                "$ref":  "#/components/schemas/Meta"
+                                                                                                            }
+                                                                                               }
+                                                                            },
+                                       "FinanceConventionView":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "id":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                        "projectId":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      },
+                                                                                        "agreementRef":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                        "referenceId":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                        "amount":  {
+                                                                                                       "type":  "number"
+                                                                                                   },
+                                                                                        "currency":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                        "startDate":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                        "endDate":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                        "tranches":  {
+                                                                                                         "type":  "array",
+                                                                                                         "items":  {
+                                                                                                                       "$ref":  "#/components/schemas/FinanceTrancheView"
+                                                                                                                   }
+                                                                                                     },
+                                                                                        "receivedAmount":  {
+                                                                                                               "type":  "number"
+                                                                                                           },
+                                                                                        "expectedAmount":  {
+                                                                                                               "type":  "number"
+                                                                                                           },
+                                                                                        "allocatedAmount":  {
+                                                                                                                "type":  "number"
+                                                                                                            },
+                                                                                        "revision":  {
+                                                                                                         "type":  "integer",
+                                                                                                         "format":  "int64"
+                                                                                                     },
+                                                                                        "history":  {
+                                                                                                        "type":  "array",
+                                                                                                        "items":  {
+                                                                                                                      "$ref":  "#/components/schemas/FinanceEventView"
+                                                                                                                  }
+                                                                                                    }
+                                                                                    }
+                                                                 },
+                                       "FinanceTrancheView":  {
+                                                                  "type":  "object",
+                                                                  "properties":  {
+                                                                                     "id":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                     "label":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                     "expectedDate":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                     "amount":  {
+                                                                                                    "type":  "number"
+                                                                                                },
+                                                                                     "receivedDate":  {
+                                                                                                          "type":  "string"
+                                                                                                      }
+                                                                                 }
+                                                              },
+                                       "FinanceExpenseRequest":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "reference":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                        "date":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                        "payee":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                        "description":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                        "lineId":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                        "activityId":  {
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                        "commitmentId":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                        "amount":  {
+                                                                                                       "type":  "number"
+                                                                                                   },
+                                                                                        "evidenceUrl":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                        "overrunReason":  {
+                                                                                                              "type":  "string"
+                                                                                                          }
+                                                                                    }
+                                                                 },
+                                       "ApiResponseFinanceExpenseView":  {
+                                                                             "type":  "object",
+                                                                             "properties":  {
+                                                                                                "data":  {
+                                                                                                             "$ref":  "#/components/schemas/FinanceExpenseView"
+                                                                                                         },
+                                                                                                "meta":  {
+                                                                                                             "$ref":  "#/components/schemas/Meta"
+                                                                                                         }
+                                                                                            }
+                                                                         },
+                                       "FinanceExpenseView":  {
+                                                                  "type":  "object",
+                                                                  "properties":  {
+                                                                                     "id":  {
+                                                                                                "type":  "string",
+                                                                                                "format":  "uuid"
+                                                                                            },
+                                                                                     "projectId":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   },
+                                                                                     "reference":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                     "date":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                     "payee":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                     "description":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                     "lineId":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "uuid"
+                                                                                                },
+                                                                                     "activityId":  {
+                                                                                                        "type":  "string",
+                                                                                                        "format":  "uuid"
+                                                                                                    },
+                                                                                     "commitmentId":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      },
+                                                                                     "amount":  {
+                                                                                                    "type":  "number"
+                                                                                                },
+                                                                                     "currency":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                     "evidenceUrl":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                     "overrunReason":  {
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                     "status":  {
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                                     "decidedBy":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                     "decidedOn":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                     "decisionComment":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                     "revision":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "format":  "int64"
+                                                                                                  },
+                                                                                     "history":  {
+                                                                                                     "type":  "array",
+                                                                                                     "items":  {
+                                                                                                                   "$ref":  "#/components/schemas/FinanceEventView"
+                                                                                                               }
+                                                                                                 }
+                                                                                 }
+                                                              },
+                                       "FinanceExpenseDecisionRequest":  {
+                                                                             "type":  "object",
+                                                                             "properties":  {
+                                                                                                "decision":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
+                                                                                                "comment":  {
+                                                                                                                "type":  "string"
+                                                                                                            }
+                                                                                            }
+                                                                         },
+                                       "FinanceCommitmentRequest":  {
+                                                                        "type":  "object",
+                                                                        "properties":  {
+                                                                                           "reference":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                           "supplier":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                           "description":  {
+                                                                                                               "type":  "string"
+                                                                                                           },
+                                                                                           "lineId":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                           "activityId":  {
+                                                                                                              "type":  "string"
+                                                                                                          },
+                                                                                           "amount":  {
+                                                                                                          "type":  "number"
+                                                                                                      },
+                                                                                           "date":  {
+                                                                                                        "type":  "string"
+                                                                                                    }
+                                                                                       }
+                                                                    },
+                                       "ApiResponseFinanceCommitmentView":  {
+                                                                                "type":  "object",
+                                                                                "properties":  {
+                                                                                                   "data":  {
+                                                                                                                "$ref":  "#/components/schemas/FinanceCommitmentView"
+                                                                                                            },
+                                                                                                   "meta":  {
+                                                                                                                "$ref":  "#/components/schemas/Meta"
+                                                                                                            }
+                                                                                               }
+                                                                            },
+                                       "FinanceCommitmentView":  {
+                                                                     "type":  "object",
+                                                                     "properties":  {
+                                                                                        "id":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "uuid"
+                                                                                               },
+                                                                                        "projectId":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      },
+                                                                                        "reference":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                        "supplier":  {
+                                                                                                         "type":  "string"
+                                                                                                     },
+                                                                                        "description":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                        "lineId":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "uuid"
+                                                                                                   },
+                                                                                        "activityId":  {
+                                                                                                           "type":  "string",
+                                                                                                           "format":  "uuid"
+                                                                                                       },
+                                                                                        "amount":  {
+                                                                                                       "type":  "number"
+                                                                                                   },
+                                                                                        "date":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                        "status":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                        "revision":  {
+                                                                                                         "type":  "integer",
+                                                                                                         "format":  "int64"
+                                                                                                     },
+                                                                                        "history":  {
+                                                                                                        "type":  "array",
+                                                                                                        "items":  {
+                                                                                                                      "$ref":  "#/components/schemas/FinanceEventView"
+                                                                                                                  }
+                                                                                                    }
+                                                                                    }
+                                                                 },
+                                       "FinanceCommitmentStatusRequest":  {
+                                                                              "type":  "object",
+                                                                              "properties":  {
+                                                                                                 "status":  {
+                                                                                                                "type":  "string"
+                                                                                                            },
+                                                                                                 "reason":  {
+                                                                                                                "type":  "string"
+                                                                                                            }
+                                                                                             }
+                                                                          },
                                        "CreateComponentRequest":  {
                                                                       "type":  "object",
                                                                       "properties":  {
@@ -34953,6 +36221,116 @@
                                                                                                     }
                                                                                  }
                                                               },
+                                       "ApiResponseFinanceData":  {
+                                                                      "type":  "object",
+                                                                      "properties":  {
+                                                                                         "data":  {
+                                                                                                      "$ref":  "#/components/schemas/FinanceData"
+                                                                                                  },
+                                                                                         "meta":  {
+                                                                                                      "$ref":  "#/components/schemas/Meta"
+                                                                                                  }
+                                                                                     }
+                                                                  },
+                                       "FinanceData":  {
+                                                           "type":  "object",
+                                                           "properties":  {
+                                                                              "funders":  {
+                                                                                              "type":  "array",
+                                                                                              "items":  {
+                                                                                                            "$ref":  "#/components/schemas/FinanceConventionView"
+                                                                                                        }
+                                                                                          },
+                                                                              "lines":  {
+                                                                                            "type":  "array",
+                                                                                            "items":  {
+                                                                                                          "$ref":  "#/components/schemas/FinanceBudgetLineView"
+                                                                                                      }
+                                                                                        },
+                                                                              "commitments":  {
+                                                                                                  "type":  "array",
+                                                                                                  "items":  {
+                                                                                                                "$ref":  "#/components/schemas/FinanceCommitmentView"
+                                                                                                            }
+                                                                                              },
+                                                                              "expenses":  {
+                                                                                               "type":  "array",
+                                                                                               "items":  {
+                                                                                                             "$ref":  "#/components/schemas/FinanceExpenseView"
+                                                                                                         }
+                                                                                           }
+                                                                          }
+                                                       },
+                                       "ApiResponseListFinanceReallocationView":  {
+                                                                                      "type":  "object",
+                                                                                      "properties":  {
+                                                                                                         "data":  {
+                                                                                                                      "type":  "array",
+                                                                                                                      "items":  {
+                                                                                                                                    "$ref":  "#/components/schemas/FinanceReallocationView"
+                                                                                                                                }
+                                                                                                                  },
+                                                                                                         "meta":  {
+                                                                                                                      "$ref":  "#/components/schemas/Meta"
+                                                                                                                  }
+                                                                                                     }
+                                                                                  },
+                                       "ApiResponseListFinanceBudgetLineView":  {
+                                                                                    "type":  "object",
+                                                                                    "properties":  {
+                                                                                                       "data":  {
+                                                                                                                    "type":  "array",
+                                                                                                                    "items":  {
+                                                                                                                                  "$ref":  "#/components/schemas/FinanceBudgetLineView"
+                                                                                                                              }
+                                                                                                                },
+                                                                                                       "meta":  {
+                                                                                                                    "$ref":  "#/components/schemas/Meta"
+                                                                                                                }
+                                                                                                   }
+                                                                                },
+                                       "ApiResponseListFinanceConventionView":  {
+                                                                                    "type":  "object",
+                                                                                    "properties":  {
+                                                                                                       "data":  {
+                                                                                                                    "type":  "array",
+                                                                                                                    "items":  {
+                                                                                                                                  "$ref":  "#/components/schemas/FinanceConventionView"
+                                                                                                                              }
+                                                                                                                },
+                                                                                                       "meta":  {
+                                                                                                                    "$ref":  "#/components/schemas/Meta"
+                                                                                                                }
+                                                                                                   }
+                                                                                },
+                                       "ApiResponseListFinanceExpenseView":  {
+                                                                                 "type":  "object",
+                                                                                 "properties":  {
+                                                                                                    "data":  {
+                                                                                                                 "type":  "array",
+                                                                                                                 "items":  {
+                                                                                                                               "$ref":  "#/components/schemas/FinanceExpenseView"
+                                                                                                                           }
+                                                                                                             },
+                                                                                                    "meta":  {
+                                                                                                                 "$ref":  "#/components/schemas/Meta"
+                                                                                                             }
+                                                                                                }
+                                                                             },
+                                       "ApiResponseListFinanceCommitmentView":  {
+                                                                                    "type":  "object",
+                                                                                    "properties":  {
+                                                                                                       "data":  {
+                                                                                                                    "type":  "array",
+                                                                                                                    "items":  {
+                                                                                                                                  "$ref":  "#/components/schemas/FinanceCommitmentView"
+                                                                                                                              }
+                                                                                                                },
+                                                                                                       "meta":  {
+                                                                                                                    "$ref":  "#/components/schemas/Meta"
+                                                                                                                }
+                                                                                                   }
+                                                                                },
                                        "ApiResponseListFieldMissionView":  {
                                                                                "type":  "object",
                                                                                "properties":  {
