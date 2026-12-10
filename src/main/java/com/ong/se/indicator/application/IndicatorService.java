@@ -1095,9 +1095,9 @@ public class IndicatorService {
 		return switch (normalize(v)) {
 			case "impact" -> "IMPACT";
 			case "outcome", "effet", "effect" -> "OUTCOME";
-			case "output", "produit", "result", "resultat" -> "OUTPUT";
-			case "activity", "activite" -> "ACTIVITY";
-			default -> v;
+			case "output", "produit", "result", "resultat", "r\u00e9sultat" -> "OUTPUT";
+			case "activity", "activite", "activit\u00e9" -> "ACTIVITY";
+			default -> throw new ValidationException("level", "valeur invalide (IMPACT|OUTCOME|OUTPUT|ACTIVITY)");
 		};
 	}
 

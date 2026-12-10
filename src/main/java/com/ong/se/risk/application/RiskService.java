@@ -138,8 +138,8 @@ public class RiskService {
         validateScore(req.probability(), req.impact());
         Risk r = new Risk(project, req.title().trim(), req.probability(), req.impact());
         r.setCode(req.code());
-        r.setCategory(req.category());
-        r.setOrigin(req.origin());
+        r.setCategory(trimToNull(req.category()));
+        r.setOrigin(trimToNull(req.origin()));
         r.setZoneId(req.zoneId());
         r.setDescription(req.description());
         r.setIdentifiedAt(req.identifiedAt() == null ? Instant.now() : req.identifiedAt());
@@ -162,9 +162,9 @@ public class RiskService {
     public RiskView update(AuthenticatedUser actor, UUID riskId, UpdateRiskRequest req, String ip, String ua) {
         Risk r = requireRisk(actor, riskId);
         if (req.title() != null && !req.title().isBlank()) r.setTitle(req.title().trim());
-        if (req.category() != null) r.setCategory(req.category());
+        if (req.category() != null) r.setCategory(trimToNull(req.category()));
         if (req.description() != null) r.setDescription(req.description());
-        if (req.origin() != null) r.setOrigin(req.origin());
+        if (req.origin() != null) r.setOrigin(trimToNull(req.origin()));
         if (req.zoneId() != null) r.setZoneId(req.zoneId());
         if (req.identifiedAt() != null) r.setIdentifiedAt(req.identifiedAt());
         if (req.ownerId() != null) r.setOwner(userRepository.findById(req.ownerId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
@@ -591,6 +591,12 @@ public class RiskService {
         if (criticality <= CRITICALITY_MEDIUM_MAX) return "MEDIUM";
         if (criticality <= CRITICALITY_HIGH_MAX) return "HIGH";
         return "CRITICAL";
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) return null;
+        String v = value.trim();
+        return v.isEmpty() ? null : v;
     }
 
     private static void applySeverity(List<Predicate> ps, jakarta.persistence.criteria.CriteriaBuilder cb, jakarta.persistence.criteria.Path<Integer> path, String severity) {
