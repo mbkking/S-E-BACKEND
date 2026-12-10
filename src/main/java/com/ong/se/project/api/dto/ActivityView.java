@@ -11,5 +11,6 @@ public record ActivityView(UUID id, UUID projectId, UUID subcomponentId, String 
 		String status, LocalDate startDate, LocalDate endDate, LocalDate actualStartDate, LocalDate actualEndDate,
 		BigDecimal quantity, String unit, UUID responsibleId, UUID zoneId, BigDecimal weight, Instant completedAt,
 		String cancelledReason, List<UUID> evidenceDocumentIds, boolean blocked, String blockedReason,
-		BigDecimal validatedQuantity, BigDecimal remainingQuantity, BigDecimal completionRate) {
+		BigDecimal validatedQuantity, BigDecimal remainingQuantity, BigDecimal completionRate,
+		BigDecimal plannedBudgetAmount, String plannedBudgetCurrency) {
 }

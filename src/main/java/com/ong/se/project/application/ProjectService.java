@@ -1373,10 +1373,12 @@ public class ProjectService {
 		if (request.quantity() != null && request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity", "doit être >= 0");
 		a.setQuantity(request.quantity()); a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
-		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
+				if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit \u00eatre >= 0"); a.setWeight(request.weight()); }
+		applyPlannedBudget(a, request.plannedBudgetAmount(), request.plannedBudgetCurrency());
 		applyActivityTrackingFields(a, project, request.zoneId(), request.actualStartDate(), request.actualEndDate(),
 				request.evidenceDocumentIds(), request.blocked(), request.blockedReason());
 		activityRepository.save(a);
+		requireSubcomponentBudgetCoversActivities(sub, a.getId());
 		audit(actor.userId(), "PROJECT_ACTIVITY_CREATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toActivityView(a);
 	}
@@ -1403,10 +1405,12 @@ public class ProjectService {
 		if (request.quantity() != null) { if (request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity","doit être >= 0"); a.setQuantity(request.quantity()); }
 		if (request.unit() != null) a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
-		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); a.setWeight(request.weight()); }
+				if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit \u00eatre >= 0"); a.setWeight(request.weight()); }
+		applyPlannedBudget(a, request.plannedBudgetAmount(), request.plannedBudgetCurrency());
 		applyActivityTrackingFields(a, project, request.zoneId(), request.actualStartDate(), request.actualEndDate(),
 				request.evidenceDocumentIds(), request.blocked(), request.blockedReason());
 		activityRepository.save(a);
+		requireSubcomponentBudgetCoversActivities(a.getSubcomponent(), a.getId());
 		audit(actor.userId(), "PROJECT_ACTIVITY_UPDATED", null, "{\"activityId\":\""+a.getId()+"\"}", project.getId().toString(), ip, userAgent);
 		return toActivityView(a);
 	}
@@ -1788,7 +1792,32 @@ public class ProjectService {
 				a.getQuantity(), a.getUnit(), a.getResponsible() == null ? null : a.getResponsible().getId(),
 				a.getZone() == null ? null : a.getZone().getId(), a.getWeight(), a.getCompletedAt(),
 				a.getCancelledReason(), parseJsonIds(a.getEvidenceDocumentIds()), a.isBlocked(), a.getBlockedReason(),
-				validated, remaining, completionRate);
+				validated, remaining, completionRate,
+				a.getPlannedBudgetAmount(), a.getPlannedBudgetCurrency());
+	}
+
+	private void applyPlannedBudget(ProjectActivity activity, BigDecimal amount, String currency) {
+		if (amount != null) {
+			if (amount.compareTo(BigDecimal.ZERO) < 0) throw new ValidationException("plannedBudgetAmount", "doit \u00eatre >= 0");
+			activity.setPlannedBudgetAmount(amount);
+		}
+		if (currency != null) {
+			String c = currency.trim();
+			activity.setPlannedBudgetCurrency(c.isEmpty() ? null : c.toUpperCase(Locale.ROOT));
+		}
+	}
+
+	private void requireSubcomponentBudgetCoversActivities(ProjectSubcomponent subcomponent, UUID currentActivityId) {
+		BigDecimal subBudget = budgetOf(subcomponent);
+		if (subBudget == null) return;
+		BigDecimal allocated = activityRepository.findByProjectId(subcomponent.getComponent().getProject().getId(), Pageable.unpaged()).getContent().stream()
+				.filter(a -> a.getSubcomponent() != null && a.getSubcomponent().getId().equals(subcomponent.getId()))
+				.map(a -> a.getPlannedBudgetAmount() == null ? BigDecimal.ZERO : a.getPlannedBudgetAmount())
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+		if (allocated.compareTo(subBudget) > 0) {
+			throw new ApiException(ErrorCode.BUDGET_OVERFLOW, "Les budgets planifi\u00e9s des activit\u00e9s (" + allocated
+					+ ") d\u00e9passent le budget de la sous-composante (" + subBudget + ").");
+		}
 	}
 	private ActivityAssignmentView toActivityAssignmentView(ProjectActivityAssignment a) {
 		User user = a.getUser();

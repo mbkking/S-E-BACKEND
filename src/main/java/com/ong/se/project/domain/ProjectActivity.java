@@ -20,6 +20,8 @@ public class ProjectActivity {
  @Column(length = 50) private String unit;
  @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "responsible_user_id") private User responsible;
  @Column(precision = 10, scale = 2) private BigDecimal weight;
+ @Column(name = "planned_budget_amount", precision = 19, scale = 2) private BigDecimal plannedBudgetAmount;
+ @Column(name = "planned_budget_currency", length = 3) private String plannedBudgetCurrency;
  @Column(name = "completed_at") private Instant completedAt;
  @Column(name = "cancelled_reason", columnDefinition = "TEXT") private String cancelledReason;
  @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "zone_id") private ProjectZone zone;
@@ -46,6 +48,8 @@ public class ProjectActivity {
  public String getUnit() { return unit; } public void setUnit(String unit) { this.unit = unit; }
  public User getResponsible() { return responsible; } public void setResponsible(User responsible) { this.responsible = responsible; }
  public BigDecimal getWeight() { return weight; } public void setWeight(BigDecimal weight) { this.weight = weight; }
+ public BigDecimal getPlannedBudgetAmount() { return plannedBudgetAmount; } public void setPlannedBudgetAmount(BigDecimal plannedBudgetAmount) { this.plannedBudgetAmount = plannedBudgetAmount; }
+ public String getPlannedBudgetCurrency() { return plannedBudgetCurrency; } public void setPlannedBudgetCurrency(String plannedBudgetCurrency) { this.plannedBudgetCurrency = plannedBudgetCurrency; }
  public Instant getCompletedAt() { return completedAt; } public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
  public String getCancelledReason() { return cancelledReason; } public void setCancelledReason(String cancelledReason) { this.cancelledReason = cancelledReason; }
  public ProjectZone getZone() { return zone; } public void setZone(ProjectZone zone) { this.zone = zone; }

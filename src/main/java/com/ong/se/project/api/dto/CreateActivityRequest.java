@@ -14,5 +14,6 @@ public record CreateActivityRequest(@NotNull UUID projectId, @NotNull UUID subco
 		@NotBlank @Size(max = 200) String name, @Size(max = 5000) String description, @Size(max = 30) String status,
 		LocalDate startDate, LocalDate endDate, LocalDate actualStartDate, LocalDate actualEndDate, BigDecimal quantity,
 		@Size(max = 50) String unit, UUID responsibleId, UUID zoneId, BigDecimal weight, List<UUID> evidenceDocumentIds,
-		Boolean blocked, @Size(max = 5000) String blockedReason) {
+		Boolean blocked, @Size(max = 5000) String blockedReason,
+		BigDecimal plannedBudgetAmount, @Size(max = 3) String plannedBudgetCurrency) {
 }
