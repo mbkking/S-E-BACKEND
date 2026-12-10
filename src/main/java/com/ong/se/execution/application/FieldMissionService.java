@@ -44,9 +44,13 @@ public class FieldMissionService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
     public FieldMissionService(FieldMissionRepository repository, ProjectRefRepository projectRepository,
             ProjectZoneRepository zoneRepository, UserRepository userRepository, ScopeGuard scopeGuard,
-            AuditService auditService, ObjectMapper objectMapper) {
+            AuditService auditService, ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
         this.repository = repository;
         this.projectRepository = projectRepository;
         this.zoneRepository = zoneRepository;
@@ -102,6 +106,7 @@ public class FieldMissionService {
         if (req.status() != null && !req.status().isBlank()) applyStatusTransition(m, normalizeStatus(req.status()));
         if (req.report() != null) m.setReport(req.report());
         if (req.findings() != null) m.setFindings(req.findings());
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), m.getProject());
         if (req.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.actualStart() != null) m.setActualStart(req.actualStart());
         if (req.actualEnd() != null) m.setActualEnd(req.actualEnd());
@@ -123,6 +128,7 @@ public class FieldMissionService {
         m.setValidatedBy(userRepository.findById(actor.userId()).orElse(null));
         m.setValidatedAt(Instant.now());
         m.setValidationComment(req == null ? null : trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), m.getProject());
         if (req != null && req.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         repository.save(m);
         audit(actor, "FIELD_MISSION_VALIDATED", m.getId().toString(), ip, ua);
@@ -141,6 +147,7 @@ public class FieldMissionService {
         if (req.report() != null) m.setReport(req.report());
         if (req.findings() != null) m.setFindings(req.findings());
         if (req.teamUserIds() != null) m.setTeamUserIds(toJson(validateTeam(req.teamUserIds(), project)));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), project);
         if (req.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.actualStart() != null) m.setActualStart(req.actualStart());
         if (req.actualEnd() != null) m.setActualEnd(req.actualEnd());

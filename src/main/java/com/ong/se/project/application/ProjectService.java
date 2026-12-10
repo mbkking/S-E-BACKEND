@@ -174,6 +174,8 @@ public class ProjectService {
 	private final PermissionEvaluator permissionEvaluator;
 	private final AuditService auditService;
 
+	private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
 	public ProjectService(ProjectRefRepository projectRepository, OrganizationRepository organizationRepository,
 			DonorRepository donorRepository, UserRepository userRepository,
 			UserRoleAssignmentRepository assignmentRepository, ProjectObjectiveRepository objectiveRepository,
@@ -190,7 +192,9 @@ public class ProjectService {
 			SectorRepository sectorRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
 			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard,
-			PermissionEvaluator permissionEvaluator, AuditService auditService) {
+			PermissionEvaluator permissionEvaluator, AuditService auditService,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
 		this.projectRepository = projectRepository;
 		this.organizationRepository = organizationRepository;
 		this.donorRepository = donorRepository;
@@ -1665,6 +1669,7 @@ public class ProjectService {
 		if (request.weight() != null && request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0");
 		m.setWeight(request.weight());
 		m.setDeliverable(trimToNull(request.deliverable()));
+		evidenceGuard.requireUsable(request.evidenceDocumentIds(), project);
 		m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
 		milestoneRepository.save(m);
 		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_CREATED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -1681,6 +1686,7 @@ public class ProjectService {
 		m.setPlannedDate(request.plannedDate());
 		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); m.setWeight(request.weight()); }
 		if (request.deliverable() != null) m.setDeliverable(trimToNull(request.deliverable()));
+		evidenceGuard.requireUsable(request.evidenceDocumentIds(), project);
 		if (request.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
 		milestoneRepository.save(m);
 		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_UPDATED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -1695,6 +1701,7 @@ public class ProjectService {
 		ActivityMilestone m = milestoneRepository.findByIdAndActivityId(milestoneId, activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		m.setCompletedAt(Instant.now());
 		m.setCompletedComment(request == null ? null : trimToNull(request.comment()));
+		evidenceGuard.requireUsable(request == null ? null : request.evidenceDocumentIds(), project);
 		if (request != null && request.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
 		milestoneRepository.save(m);
 		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_COMPLETED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -1747,6 +1754,7 @@ public class ProjectService {
 		if (actualEndDate != null) a.setActualEndDate(actualEndDate);
 		if (a.getActualStartDate() != null && a.getActualEndDate() != null && a.getActualEndDate().isBefore(a.getActualStartDate()))
 			throw new ValidationException("actualEndDate", "doit être >= date de début réelle");
+		evidenceGuard.requireUsable(evidenceDocumentIds, project);
 		if (evidenceDocumentIds != null) a.setEvidenceDocumentIds(toJsonIds(evidenceDocumentIds));
 		if (blocked != null) a.setBlocked(blocked);
 		if (blockedReason != null) a.setBlockedReason(trimToNull(blockedReason));

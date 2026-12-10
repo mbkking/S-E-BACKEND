@@ -97,6 +97,8 @@ public class ExecutionService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
     public ExecutionService(ActivityProgressRepository progressRepository,
             CorrectiveActionRepository correctiveActionRepository,
             CorrectiveActionUpdateRepository correctiveActionUpdateRepository,
@@ -105,7 +107,9 @@ public class ExecutionService {
             UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository,
             RiskRepository riskRepository, RecommendationRepository recommendationRepository,
             ScopeGuard scopeGuard, PermissionEvaluator permissionEvaluator, AuditService auditService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
         this.progressRepository = progressRepository;
         this.correctiveActionRepository = correctiveActionRepository;
         this.correctiveActionUpdateRepository = correctiveActionUpdateRepository;
@@ -190,6 +194,7 @@ public class ExecutionService {
         p.setQuantityCompleted(req.quantityCompleted());
         p.setUnit(resolveUnit(req.unit(), activity));
         p.setComment(trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), activity.getProject());
         p.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         p.setReportedBy(userRepository.findById(actor.userId()).orElse(null));
         p.setStatus(ProgressStatus.DRAFT);
@@ -213,6 +218,7 @@ public class ExecutionService {
         if (req.unit() != null) p.setUnit(trimToNull(req.unit()));
         if (req.reportedAt() != null) p.setReportedAt(req.reportedAt());
         if (req.comment() != null) p.setComment(trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), p.getProject());
         if (req.evidenceDocumentIds() != null) p.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         progressRepository.save(p);
         ProjectActivity activity = p.getActivity();
@@ -282,6 +288,7 @@ public class ExecutionService {
         p.setQuantityCompleted(req.quantityCompleted());
         p.setUnit(resolveUnit(req.unit(), activity));
         p.setComment(trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), activity.getProject());
         p.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         p.setReportedBy(userRepository.findById(actor.userId()).orElse(null));
         p.setStatus(ProgressStatus.DRAFT);
@@ -373,6 +380,7 @@ public class ExecutionService {
         if (req.ownerId() != null) ca.setOwner(requireUserInProject(req.ownerId(), project));
         ca.setDueDate(req.dueDate());
         ca.setPriority(parsePriority(req.priority()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), project);
         ca.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         ca.setCreatedBy(userRepository.findById(actor.userId()).orElse(null));
         correctiveActionRepository.save(ca);
@@ -423,6 +431,7 @@ public class ExecutionService {
         if (req.priority() != null) ca.setPriority(parsePriority(req.priority()));
         if (req.riskId() != null) ca.setRiskId(validateRisk(req.riskId(), ca.getProject()));
         if (req.recommendationId() != null) ca.setRecommendationId(validateRecommendation(req.recommendationId(), ca.getProject()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), ca.getProject());
         if (req.evidenceDocumentIds() != null) ca.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.status() != null) applyStatusTransition(ca, parseCaStatus(req.status()));
         correctiveActionRepository.save(ca);
@@ -453,6 +462,7 @@ public class ExecutionService {
                 throw new ValidationException("progressPercent", "doit être entre 0 et 100");
             ca.setProgressPercent(req.progressPercent());
         }
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), ca.getProject());
         if (req.evidenceDocumentIds() != null) ca.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.status() != null) {
             CorrectiveActionStatus target = parseCaStatus(req.status());
@@ -624,6 +634,7 @@ public class ExecutionService {
         update.setProgressComment(comment);
         update.setProgressPercent(percent);
         update.setStatus(status);
+        evidenceGuard.requireUsable(evidence, ca.getProject());
         update.setEvidenceDocumentIds(toJson(evidence));
         update.setCreatedBy(userRepository.findById(actor.userId()).orElse(null));
         correctiveActionUpdateRepository.save(update);

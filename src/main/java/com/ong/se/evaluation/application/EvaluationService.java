@@ -129,6 +129,8 @@ public class EvaluationService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
     public EvaluationService(EvaluationRepository evaluationRepository,
             EvaluationCriterionRepository criterionRepository,
             EvaluationQuestionRepository questionRepository,
@@ -147,7 +149,9 @@ public class EvaluationService {
             ScopeGuard scopeGuard,
             PermissionEvaluator permissionEvaluator,
             AuditService auditService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
         this.evaluationRepository = evaluationRepository;
         this.criterionRepository = criterionRepository;
         this.questionRepository = questionRepository;
@@ -345,6 +349,7 @@ public class EvaluationService {
         if (evaluation.getStatus() != EvaluationStatus.SUBMITTED) {
             throw new ApiException(ErrorCode.CONFLICT, "Seule une evaluation soumise peut etre approuvee.");
         }
+        requireNotSubmitter(actor, evaluation);
         Instant now = Instant.now();
         evaluation.setStatus(EvaluationStatus.APPROVED);
         evaluation.setApprovedAt(now);
@@ -356,6 +361,17 @@ public class EvaluationService {
                 trimToNull(comment), actor);
         audit(actor, "EVALUATION_APPROVED", "Evaluation", evaluation.getId(), ip, ua);
         return toView(evaluation);
+    }
+
+    /**
+     * Separation des taches (B45) : celui qui a soumis l'evaluation ne l'approuve ni ne la publie.
+     * Il peut en revanche la retourner (retrait de sa propre soumission).
+     */
+    private static void requireNotSubmitter(AuthenticatedUser actor, Evaluation evaluation) {
+        if (evaluation.getSubmittedBy() != null && evaluation.getSubmittedBy().getId().equals(actor.userId())) {
+            throw new ApiException(ErrorCode.CONFLICT,
+                    "Celui qui a soumis l'evaluation ne peut pas l'approuver ni la publier.");
+        }
     }
 
     @Transactional
@@ -382,6 +398,7 @@ public class EvaluationService {
         if (evaluation.getStatus() != EvaluationStatus.APPROVED) {
             throw new ApiException(ErrorCode.CONFLICT, "Seule une evaluation approuvee peut etre publiee.");
         }
+        requireNotSubmitter(actor, evaluation);
         EvaluationStatus from = evaluation.getStatus();
         evaluation.setStatus(EvaluationStatus.PUBLISHED);
         evaluation.setPublishedAt(Instant.now());
@@ -789,6 +806,7 @@ public class EvaluationService {
         if (req.findingId() != null) {
             recommendation.setFinding(requireFindingInEvaluation(req.findingId(), evaluation.getId()));
         }
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), evaluation.getProject());
         recommendation.setEvidenceDocumentIds(writeJson(req.evidenceDocumentIds() == null ? List.of()
                 : req.evidenceDocumentIds()));
         recommendationRepository.save(recommendation);
@@ -828,6 +846,7 @@ public class EvaluationService {
                     recommendation.getEvaluation().getId()));
         }
         if (req.evidenceDocumentIds() != null) {
+            evidenceGuard.requireUsable(req.evidenceDocumentIds(), recommendation.getEvaluation().getProject());
             recommendation.setEvidenceDocumentIds(writeJson(req.evidenceDocumentIds()));
         }
         recommendationRepository.save(recommendation);
@@ -882,6 +901,7 @@ public class EvaluationService {
             recommendation.setImplementationNote(trimToNull(req.implementationNote()));
         }
         if (req.evidenceDocumentIds() != null) {
+            evidenceGuard.requireUsable(req.evidenceDocumentIds(), recommendation.getEvaluation().getProject());
             recommendation.setEvidenceDocumentIds(writeJson(req.evidenceDocumentIds()));
         }
         recommendationRepository.save(recommendation);
@@ -906,6 +926,7 @@ public class EvaluationService {
                 recommendation.setImplementationNote(trimToNull(req.comment()));
             }
             if (req != null && req.evidenceDocumentIds() != null) {
+                evidenceGuard.requireUsable(req.evidenceDocumentIds(), recommendation.getEvaluation().getProject());
                 recommendation.setEvidenceDocumentIds(writeJson(req.evidenceDocumentIds()));
             }
             recommendationRepository.save(recommendation);
@@ -930,6 +951,7 @@ public class EvaluationService {
         recommendation.setVerifiedBy(currentUser(actor));
         recommendation.setVerificationComment(req == null ? null : trimToNull(req.verificationComment()));
         if (req != null && req.evidenceDocumentIds() != null) {
+            evidenceGuard.requireUsable(req.evidenceDocumentIds(), recommendation.getEvaluation().getProject());
             recommendation.setEvidenceDocumentIds(writeJson(req.evidenceDocumentIds()));
         }
         recommendationRepository.save(recommendation);
@@ -953,6 +975,7 @@ public class EvaluationService {
         recommendation.setClosedBy(currentUser(actor));
         recommendation.setClosureComment(req == null ? null : trimToNull(req.comment()));
         if (req != null && req.evidenceDocumentIds() != null) {
+            evidenceGuard.requireUsable(req.evidenceDocumentIds(), recommendation.getEvaluation().getProject());
             recommendation.setEvidenceDocumentIds(writeJson(req.evidenceDocumentIds()));
         }
         recommendationRepository.save(recommendation);
@@ -1345,6 +1368,7 @@ public class EvaluationService {
         update.setProgressComment(comment);
         update.setProgressPercent(progress);
         update.setStatus(status);
+        evidenceGuard.requireUsable(evidence, recommendation.getEvaluation().getProject());
         update.setEvidenceDocumentIds(evidence == null ? null : writeJson(evidence));
         update.setCreatedBy(currentUser(actor));
         recommendationUpdateRepository.save(update);

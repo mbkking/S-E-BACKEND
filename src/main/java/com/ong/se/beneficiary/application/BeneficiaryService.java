@@ -147,6 +147,8 @@ public class BeneficiaryService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
     public BeneficiaryService(BeneficiaryRepository beneficiaryRepository, HouseholdRepository householdRepository,
             HouseholdMemberRepository memberRepository, HouseholdLineageRepository lineageRepository,
             BeneficiaryProjectRepository beneficiaryProjectRepository, InterventionRepository interventionRepository,
@@ -154,7 +156,9 @@ public class BeneficiaryService {
             ProjectRefRepository projectRepository, ProjectActivityRepository activityRepository,
             ProjectZoneRepository zoneRepository, VillageRepository villageRepository, UserRepository userRepository,
             ScopeGuard scopeGuard, PermissionEvaluator permissionEvaluator, AuditService auditService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
         this.beneficiaryRepository = beneficiaryRepository;
         this.householdRepository = householdRepository;
         this.memberRepository = memberRepository;
@@ -739,6 +743,7 @@ public class BeneficiaryService {
         intervention.setZone(resolveZone(project, req.zoneId()));
         intervention.setQuantity(req.quantity());
         intervention.setUnit(trimToNull(req.unit()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), project);
         intervention.setEvidenceDocumentIds(toJson(
                 req.evidenceDocumentIds() == null ? List.of() : req.evidenceDocumentIds()));
         User user = currentUser(actor);
@@ -838,6 +843,7 @@ public class BeneficiaryService {
             intervention.setUnit(trimToNull(req.unit()));
         }
         if (req.evidenceDocumentIds() != null) {
+            evidenceGuard.requireUsable(req.evidenceDocumentIds(), intervention.getProject());
             intervention.setEvidenceDocumentIds(toJson(
                 req.evidenceDocumentIds() == null ? List.of() : req.evidenceDocumentIds()));
         }
@@ -880,6 +886,7 @@ public class BeneficiaryService {
         if (intervention.getStatus() != InterventionStatus.SUBMITTED) {
             throw new ApiException(ErrorCode.CONFLICT, "Seule une intervention soumise peut etre validee.");
         }
+        requireOtherDecider(actor, intervention);
         intervention.setStatus(InterventionStatus.VALIDATED);
         intervention.setValidatedAt(Instant.now());
         intervention.setValidatedBy(currentUser(actor));
@@ -899,6 +906,7 @@ public class BeneficiaryService {
         if (intervention.getStatus() != InterventionStatus.SUBMITTED) {
             throw new ApiException(ErrorCode.CONFLICT, "Seule une intervention soumise peut etre rejetee.");
         }
+        requireOtherDecider(actor, intervention);
         intervention.setStatus(InterventionStatus.REJECTED);
         intervention.setRejectionReason(req.reason().trim());
         interventionRepository.save(intervention);
@@ -908,6 +916,15 @@ public class BeneficiaryService {
                         "reason", req.reason().trim()));
         audit(actor, "INTERVENTION_REJECTED", "Intervention", intervention.getId().toString(), ip, ua);
         return toInterventionView(actor, intervention);
+    }
+
+    /** Separation des taches (B40) : l'auteur d'une intervention ne la valide ni ne la rejette. */
+    private static void requireOtherDecider(AuthenticatedUser actor, Intervention intervention) {
+        User author = intervention.getCreatedBy();
+        if (author != null && author.getId().equals(actor.userId())) {
+            throw new ApiException(ErrorCode.CONFLICT,
+                    "L'auteur d'une intervention ne peut pas la valider ni la rejeter.");
+        }
     }
 
     @Transactional(readOnly = true)
