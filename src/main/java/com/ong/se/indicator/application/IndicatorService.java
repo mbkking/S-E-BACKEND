@@ -1072,7 +1072,7 @@ public class IndicatorService {
 			case "quantitative", "quantity", "quantitatif", "number" -> "QUANTITATIVE";
 			case "percentage", "percent", "pourcentage" -> "PERCENTAGE";
 			case "ratio", "rate", "taux" -> "RATIO";
-			case "qualitative", "QUALITATIF", "text", "texte" -> "QUALITATIVE";
+			case "qualitative", "qualitatif", "text", "texte" -> "QUALITATIVE";
 			default -> "QUANTITATIVE";
 		};
 	}
@@ -1084,7 +1084,7 @@ public class IndicatorService {
 			case "quantitative", "quantity", "quantitatif", "number" -> "QUANTITATIVE";
 			case "percentage", "percent", "pourcentage" -> "PERCENTAGE";
 			case "ratio", "rate", "taux" -> "RATIO";
-			case "qualitative", "QUALITATIF", "text", "texte" -> "QUALITATIVE";
+			case "qualitative", "qualitatif", "text", "texte" -> "QUALITATIVE";
 			default -> throw new ValidationException("type", "valeur invalide (QUANTITATIVE|PERCENTAGE|RATIO|QUALITATIVE)");
 		};
 	}
@@ -1119,18 +1119,18 @@ public class IndicatorService {
 			BigDecimal numerator, BigDecimal denominator, String textValue) {
 		String nature = indicatorNature(indicator.getType());
 		String normalizedText = trimToNull(textValue);
-		if ("qualitative".equals(nature)) {
+		if ("QUALITATIVE".equals(nature)) {
 			if (normalizedText == null) {
 				throw new ValidationException("textValue", "requis pour un indicateur qualitatif");
 			}
 			return new ResolvedRealisationValue(null, null, null, normalizedText);
 		}
-		if ("ratio".equals(nature) || "percentage".equals(nature)) {
+		if ("RATIO".equals(nature) || "PERCENTAGE".equals(nature)) {
 			if (numerator != null || denominator != null) {
 				if (numerator == null) throw new ValidationException("numerator", "requis");
 				if (denominator == null || denominator.compareTo(BigDecimal.ZERO) <= 0)
 					throw new ValidationException("denominator", "doit etre > 0");
-				BigDecimal factor = "percentage".equals(nature) ? BigDecimal.valueOf(100) : BigDecimal.ONE;
+				BigDecimal factor = "PERCENTAGE".equals(nature) ? BigDecimal.valueOf(100) : BigDecimal.ONE;
 				BigDecimal computed = numerator.multiply(factor).divide(denominator, 4, RoundingMode.HALF_UP);
 				return new ResolvedRealisationValue(computed, numerator, denominator, null);
 			}
@@ -1138,7 +1138,7 @@ public class IndicatorService {
 		if (value == null) {
 			throw new ValidationException("value", "requis");
 		}
-		if ("percentage".equals(nature) && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0)) {
+		if ("PERCENTAGE".equals(nature) && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0)) {
 			throw new ValidationException("value", "doit etre compris entre 0 et 100 pour un pourcentage");
 		}
 		return new ResolvedRealisationValue(value, numerator, denominator, null);
