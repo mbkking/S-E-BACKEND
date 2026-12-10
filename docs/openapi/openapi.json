@@ -23139,6 +23139,14 @@
                                                                 "operationId":  "series",
                                                                 "parameters":  [
                                                                                    {
+                                                                                       "name":  "metric",
+                                                                                       "in":  "query",
+                                                                                       "required":  false,
+                                                                                       "schema":  {
+                                                                                                      "type":  "string"
+                                                                                                  }
+                                                                                   },
+                                                                                   {
                                                                                        "name":  "params",
                                                                                        "in":  "query",
                                                                                        "required":  true,

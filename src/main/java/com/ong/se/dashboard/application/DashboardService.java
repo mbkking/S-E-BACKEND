@@ -67,6 +67,12 @@ import com.ong.se.project.infrastructure.ProjectComponentRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
 import com.ong.se.project.infrastructure.ProjectShareRepository;
 import com.ong.se.project.infrastructure.ProjectZoneRepository;
+import com.ong.se.project.infrastructure.BudgetLineRepository;
+import com.ong.se.project.infrastructure.FinanceCommitmentRepository;
+import com.ong.se.project.infrastructure.FinanceExpenseRepository;
+import com.ong.se.project.domain.BudgetLine;
+import com.ong.se.project.domain.FinanceCommitment;
+import com.ong.se.project.domain.FinanceExpense;
 import com.ong.se.reference.domain.Commune;
 import com.ong.se.reference.domain.Department;
 import com.ong.se.reference.domain.Region;
@@ -88,6 +94,9 @@ public class DashboardService {
 	private final ProjectComponentRepository componentRepository;
 	private final ProjectZoneRepository projectZoneRepository;
 	private final ProjectShareRepository projectShareRepository;
+	private final BudgetLineRepository budgetLineRepository;
+	private final FinanceCommitmentRepository financeCommitmentRepository;
+	private final FinanceExpenseRepository financeExpenseRepository;
 	private final IndicatorRepository indicatorRepository;
 	private final IndicatorTargetRepository targetRepository;
 	private final IndicatorRealisationRepository realisationRepository;
@@ -103,7 +112,10 @@ public class DashboardService {
 			ProjectShareRepository projectShareRepository, IndicatorRepository indicatorRepository,
 			IndicatorTargetRepository targetRepository, IndicatorRealisationRepository realisationRepository,
 			UserRoleAssignmentRepository assignmentRepository, UserRepository userRepository, ScopeGuard scopeGuard,
-			AuditService auditService, ObjectMapper objectMapper) {
+			AuditService auditService, ObjectMapper objectMapper,
+			BudgetLineRepository budgetLineRepository,
+			FinanceCommitmentRepository financeCommitmentRepository,
+			FinanceExpenseRepository financeExpenseRepository) {
 		this.exportJobRepository = exportJobRepository;
 		this.queryRepository = queryRepository;
 		this.projectRepository = projectRepository;
@@ -118,6 +130,9 @@ public class DashboardService {
 		this.scopeGuard = scopeGuard;
 		this.auditService = auditService;
 		this.objectMapper = objectMapper;
+		this.budgetLineRepository = budgetLineRepository;
+		this.financeCommitmentRepository = financeCommitmentRepository;
+		this.financeExpenseRepository = financeExpenseRepository;
 	}
 
 	// -------------------------------------------------------------------------
@@ -437,19 +452,85 @@ public class DashboardService {
 
 	@Transactional(readOnly = true)
 	public DashboardSeriesView series(AuthenticatedUser actor, DashboardFilter filter) {
+		return series(actor, filter, null);
+	}
+
+	@Transactional(readOnly = true)
+	public DashboardSeriesView series(AuthenticatedUser actor, DashboardFilter filter, String metric) {
 		ResolvedScope scope = resolve(actor, filter);
 		String granularity = granularity(filter);
 		List<DashboardSeriesView.DashboardSeries> series = new ArrayList<>();
-		series.add(series("ACTIVITIES_COMPLETED", "count", "project_activities", AVAILABLE,
-				queryRepository.activityCompletedSeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
-		series.add(series("ACTIVITY_QUANTITY", "quantity", "activity_progress", AVAILABLE,
-				queryRepository.activityQuantitySeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
-		series.add(series("INTERVENTIONS_VALIDATED", "count", "interventions", AVAILABLE,
-				queryRepository.interventionSeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
-		series.add(series("BENEFICIARIES_VALIDATED", "count", "interventions", AVAILABLE,
-				queryRepository.beneficiarySeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
+		String requested = metric == null ? null : metric.trim().toUpperCase(Locale.ROOT);
+		if (requested == null || "BUDGET".equals(requested)) {
+			series.addAll(budgetSeries(scope, granularity));
+		}
+		if (requested == null || !"BUDGET".equals(requested)) {
+			series.add(series("ACTIVITIES_COMPLETED", "count", "project_activities", AVAILABLE,
+					queryRepository.activityCompletedSeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
+			series.add(series("ACTIVITY_QUANTITY", "quantity", "activity_progress", AVAILABLE,
+					queryRepository.activityQuantitySeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
+			series.add(series("INTERVENTIONS_VALIDATED", "count", "interventions", AVAILABLE,
+					queryRepository.interventionSeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
+			series.add(series("BENEFICIARIES_VALIDATED", "count", "interventions", AVAILABLE,
+					queryRepository.beneficiarySeries(scope.projectIds(), scope.from(), scope.to(), granularity)));
+		}
+		if (requested != null && series.isEmpty()) {
+			series.add(series(requested, "unknown", "unknown", NOT_AVAILABLE, List.of()));
+		}
 		return new DashboardSeriesView("series", scope.profile(), AVAILABLE, scope.scope(), scope.periodView(), series,
 				Instant.now());
+	}
+
+	private List<DashboardSeriesView.DashboardSeries> budgetSeries(ResolvedScope scope, String granularity) {
+		List<UUID> ids = scope.projectIds();
+		if (ids.isEmpty()) {
+		return List.of(
+				seriesPoints("BUDGET_PLANNED", "currency", "budget_lines", AVAILABLE, List.of()),
+				seriesPoints("BUDGET_COMMITTED", "currency", "finance_commitments", AVAILABLE, List.of()),
+				seriesPoints("BUDGET_SPENT", "currency", "finance_expenses", AVAILABLE, List.of()));
+		}
+		java.math.BigDecimal plannedTotal = java.math.BigDecimal.ZERO;
+		List<FinanceCommitment> commitments = new ArrayList<>();
+		List<FinanceExpense> expenses = new ArrayList<>();
+		for (UUID projectId : ids) {
+			for (BudgetLine line : budgetLineRepository.findByProjectIdOrderByCodeAsc(projectId)) {
+				if (line.getPlannedAmount() != null) plannedTotal = plannedTotal.add(line.getPlannedAmount());
+			}
+			commitments.addAll(financeCommitmentRepository.findByProjectIdOrderByDateDesc(projectId));
+			expenses.addAll(financeExpenseRepository.findByProjectIdOrderByDateDesc(projectId));
+		}
+		List<DashboardSeriesView.SeriesPoint> planned = new ArrayList<>();
+		List<DashboardSeriesView.SeriesPoint> committed = new ArrayList<>();
+		List<DashboardSeriesView.SeriesPoint> spent = new ArrayList<>();
+		LocalDate start = scope.from() != null ? scope.from() : LocalDate.now().withDayOfMonth(1).minusMonths(11);
+		LocalDate end = scope.to() != null ? scope.to() : LocalDate.now();
+		LocalDate cursor = start.withDayOfMonth(1);
+		LocalDate limit = end.withDayOfMonth(1);
+		java.math.BigDecimal committedCum = java.math.BigDecimal.ZERO;
+		java.math.BigDecimal spentCum = java.math.BigDecimal.ZERO;
+		while (!cursor.isAfter(limit)) {
+			LocalDate periodStart = cursor;
+			LocalDate periodEnd = cursor.withDayOfMonth(cursor.lengthOfMonth());
+			String label = cursor.getYear() + "-" + String.format("%02d", cursor.getMonthValue());
+			for (FinanceCommitment c : commitments) {
+				if (c.getDate() != null && !c.getDate().isBefore(periodStart) && !c.getDate().isAfter(periodEnd) && !"CANCELLED".equalsIgnoreCase(c.getStatus())) {
+					committedCum = committedCum.add(c.getAmount() != null ? c.getAmount() : java.math.BigDecimal.ZERO);
+				}
+			}
+			for (FinanceExpense e : expenses) {
+				if (e.getDate() != null && !e.getDate().isBefore(periodStart) && !e.getDate().isAfter(periodEnd) && "VALIDATED".equalsIgnoreCase(e.getStatus())) {
+					spentCum = spentCum.add(e.getAmount() != null ? e.getAmount() : java.math.BigDecimal.ZERO);
+				}
+			}
+			planned.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, plannedTotal, null, null));
+			committed.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, committedCum, null, null));
+			spent.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, spentCum, null, null));
+			cursor = cursor.plusMonths(1);
+		}
+		return List.of(
+				seriesPoints("BUDGET_PLANNED", "currency", "budget_lines", AVAILABLE, planned),
+				seriesPoints("BUDGET_COMMITTED", "currency", "finance_commitments", AVAILABLE, committed),
+				seriesPoints("BUDGET_SPENT", "currency", "finance_expenses", AVAILABLE, spent));
 	}
 
 	@Transactional(readOnly = true)
@@ -1366,6 +1447,11 @@ public class DashboardService {
 				.map(row -> new DashboardSeriesView.SeriesPoint(row.period(), row.periodStart(), row.periodEnd(),
 						row.value(), row.value(), null))
 				.toList();
+		return new DashboardSeriesView.DashboardSeries(metric, unit, source, sourceStatus, points);
+	}
+
+	private static DashboardSeriesView.DashboardSeries seriesPoints(String metric, String unit, String source,
+			String sourceStatus, List<DashboardSeriesView.SeriesPoint> points) {
 		return new DashboardSeriesView.DashboardSeries(metric, unit, source, sourceStatus, points);
 	}
 

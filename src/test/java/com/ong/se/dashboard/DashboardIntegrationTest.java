@@ -280,6 +280,43 @@ class DashboardIntegrationTest extends PostgresIntegrationTest {
 	// ------------------------------------------------------------------
 
 	@Test
+	void budgetSeriesReturnsCumulativePlannedCommittedAndSpent() throws Exception {
+		UUID lineId = jdbc.queryForObject("select id from budget_lines where project_id = ? and code = 'BL-1'", UUID.class, projectA);
+		UUID commitmentId = UUID.randomUUID();
+		jdbc.update("""
+				insert into finance_commitments(id, project_id, line_id, reference, supplier, description, amount, date, status)
+				values (?,?,?,?,?,?,?,?,?)
+				""", commitmentId, projectA, lineId, "ENG-M6-1", "Fournisseur", "Engagement M6", new BigDecimal("200"), LocalDate.of(2026, 2, 10), "open");
+		jdbc.update("""
+				insert into finance_expenses(id, project_id, line_id, commitment_id, reference, date, payee, description, amount, currency, status)
+				values (?,?,?,?,?,?,?,?,?,?,?)
+				""", UUID.randomUUID(), projectA, lineId, commitmentId, "DEP-M6-1", LocalDate.of(2026, 3, 5), "Payee", "Depense validee", new BigDecimal("150"), "XOF", "validated");
+		jdbc.update("""
+				insert into finance_expenses(id, project_id, line_id, reference, date, payee, description, amount, currency, status)
+				values (?,?,?,?,?,?,?,?,?,?)
+				""", UUID.randomUUID(), projectA, lineId, "DEP-M6-2", LocalDate.of(2026, 3, 20), "Payee", "Depense rejetee", new BigDecimal("999"), "XOF", "rejected");
+
+		mockMvc.perform(get("/api/v1/dashboards/series")
+				.param("projectIds", projectA.toString())
+				.param("from", "2026-01-01")
+				.param("to", "2026-03-31")
+				.param("granularity", "MONTH")
+				.param("metric", "BUDGET")
+				.header("Authorization", "Bearer " + tokenUserOne))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.section").value("series"))
+				.andExpect(jsonPath("$.data.series.length()").value(3))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_PLANNED')].points[0].period", contains("2026-01")))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_PLANNED')].points[0].value", contains(1000.0)))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_PLANNED')].points[2].value", contains(1000.0)))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_COMMITTED')].points[0].value", contains(0)))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_COMMITTED')].points[1].value", contains(200.0)))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_COMMITTED')].points[2].value", contains(200.0)))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_SPENT')].points[1].value", contains(0)))
+				.andExpect(jsonPath("$.data.series[?(@.metric=='BUDGET_SPENT')].points[2].value", contains(150.0)));
+	}
+
+	@Test
 	void seriesAndPeriodsAreComputedWithGranularity() throws Exception {
 		mockMvc.perform(get("/api/v1/dashboards/series")
 				.param("projectIds", projectA.toString())

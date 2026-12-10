@@ -183,8 +183,9 @@ public class DashboardController {
 	@Operation(summary = "Series temporelles")
 	public ResponseEntity<ApiResponse<DashboardSeriesView>> series(
 			@AuthenticationPrincipal AuthenticatedUser principal,
+			@RequestParam(required = false) String metric,
 			@RequestParam MultiValueMap<String, String> params) {
-		return ResponseEntity.ok(responseFactory.ok(service.series(principal, filter(params))));
+		return ResponseEntity.ok(responseFactory.ok(service.series(principal, filter(params), metric)));
 	}
 
 	@GetMapping("/breakdown")
