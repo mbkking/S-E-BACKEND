@@ -190,12 +190,12 @@ public class IndicatorService {
 		String calculationMethod = resolveCalculationMethod(request.calculationMethod());
 		Indicator indicator = new Indicator(project, code, title);
 		indicator.setDefinition(trimToNull(request.definition()));
-		indicator.setType(trimToNull(request.type()));
-		indicator.setLevel(trimToNull(request.level()));
+		indicator.setType(normalizeIndicatorType(request.type()));
+		indicator.setLevel(normalizeIndicatorLevel(request.level()));
 		indicator.setUnit(unit);
 		indicator.setBaseline(request.baseline());
 		indicator.setBaselineDate(request.baselineDate());
-		indicator.setFrequency(trimToNull(request.frequency()));
+		indicator.setFrequency(normalizeIndicatorFrequency(request.frequency()));
 		indicator.setDirection(direction);
 		indicator.setCalculationMethod(calculationMethod);
 		indicator.setCalculationVersion(1);
@@ -242,10 +242,10 @@ public class IndicatorService {
 			indicator.setDefinition(trimToNull(request.definition()));
 		}
 		if (request.type() != null) {
-			indicator.setType(trimToNull(request.type()));
+			indicator.setType(normalizeIndicatorType(request.type()));
 		}
 		if (request.level() != null) {
-			indicator.setLevel(trimToNull(request.level()));
+			indicator.setLevel(normalizeIndicatorLevel(request.level()));
 		}
 		if (request.unit() != null) {
 			indicator.setUnit(requireNonBlank(request.unit(), "unit"));
@@ -257,7 +257,7 @@ public class IndicatorService {
 			indicator.setBaselineDate(request.baselineDate());
 		}
 		if (request.frequency() != null) {
-			indicator.setFrequency(trimToNull(request.frequency()));
+			indicator.setFrequency(normalizeIndicatorFrequency(request.frequency()));
 		}
 		if (request.direction() != null && !request.direction().isBlank()) {
 			indicator.setDirection(parseDirection(request.direction()));
@@ -799,10 +799,10 @@ public class IndicatorService {
 		}
 		String method = normalize(calculationMethod);
 		return switch (method) {
-			case "AVERAGE_VALIDATED" -> values.stream()
+			case "average_validated" -> values.stream()
 					.reduce(BigDecimal.ZERO, BigDecimal::add)
 					.divide(BigDecimal.valueOf(values.size()), 4, RoundingMode.HALF_UP);
-			case "LAST_VALIDATED" -> realisations.stream()
+			case "last_validated" -> realisations.stream()
 					.filter(r -> r.getValue() != null)
 					.max(Comparator
 							.comparing(IndicatorRealisation::getPeriodEnd,
@@ -810,9 +810,9 @@ public class IndicatorService {
 							.thenComparing(IndicatorRealisation::getCreatedAt,
 									Comparator.nullsFirst(Comparator.naturalOrder())))
 					.map(IndicatorRealisation::getValue).orElse(BigDecimal.ZERO);
-			case "COUNT_VALIDATED" -> BigDecimal.valueOf(realisations.size());
-			case "MIN_VALIDATED" -> values.stream().min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
-			case "MAX_VALIDATED" -> values.stream().max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
+			case "count_validated" -> BigDecimal.valueOf(realisations.size());
+			case "min_validated" -> values.stream().min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
+			case "max_validated" -> values.stream().max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
 			default -> values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
 		};
 	}
@@ -1069,11 +1069,49 @@ public class IndicatorService {
 	private static String indicatorNature(String type) {
 		String v = normalize(type);
 		return switch (v) {
-			case "QUANTITATIVE", "QUANTITY", "QUANTITATIF", "NUMBER" -> "QUANTITATIVE";
-			case "PERCENTAGE", "PERCENT", "POURCENTAGE" -> "PERCENTAGE";
-			case "RATIO", "RATE", "TAUX" -> "RATIO";
-			case "QUALITATIVE", "QUALITATIF", "TEXT", "TEXTE" -> "QUALITATIVE";
+			case "quantitative", "quantity", "quantitatif", "number" -> "QUANTITATIVE";
+			case "percentage", "percent", "pourcentage" -> "PERCENTAGE";
+			case "ratio", "rate", "taux" -> "RATIO";
+			case "qualitative", "QUALITATIF", "text", "texte" -> "QUALITATIVE";
 			default -> "QUANTITATIVE";
+		};
+	}
+
+	private static String normalizeIndicatorType(String value) {
+		String v = trimToNull(value);
+		if (v == null) return null;
+		return switch (normalize(v)) {
+			case "quantitative", "quantity", "quantitatif", "number" -> "QUANTITATIVE";
+			case "percentage", "percent", "pourcentage" -> "PERCENTAGE";
+			case "ratio", "rate", "taux" -> "RATIO";
+			case "qualitative", "QUALITATIF", "text", "texte" -> "QUALITATIVE";
+			default -> throw new ValidationException("type", "valeur invalide (QUANTITATIVE|PERCENTAGE|RATIO|QUALITATIVE)");
+		};
+	}
+
+	private static String normalizeIndicatorLevel(String value) {
+		String v = trimToNull(value);
+		if (v == null) return null;
+		return switch (normalize(v)) {
+			case "impact" -> "IMPACT";
+			case "outcome", "effet", "effect" -> "OUTCOME";
+			case "output", "produit", "result", "resultat" -> "OUTPUT";
+			case "activity", "activite" -> "ACTIVITY";
+			default -> v;
+		};
+	}
+
+	private static String normalizeIndicatorFrequency(String value) {
+		String v = trimToNull(value);
+		if (v == null) return null;
+		return switch (normalize(v)) {
+			case "monthly", "mensuel", "mensuelle" -> "MONTHLY";
+			case "quarterly", "trimestriel", "trimestrielle" -> "QUARTERLY";
+			case "semiannual", "semestriel", "semestrielle", "biannual" -> "SEMIANNUAL";
+			case "annual", "annuel", "annuelle", "yearly" -> "ANNUAL";
+			case "ad_hoc", "adhoc", "ponctuel", "ponctuelle" -> "AD_HOC";
+			case "weekly", "hebdomadaire" -> "WEEKLY";
+			default -> throw new ValidationException("frequency", "valeur invalide (MONTHLY|QUARTERLY|SEMIANNUAL|ANNUAL|AD_HOC|WEEKLY)");
 		};
 	}
 
@@ -1081,18 +1119,18 @@ public class IndicatorService {
 			BigDecimal numerator, BigDecimal denominator, String textValue) {
 		String nature = indicatorNature(indicator.getType());
 		String normalizedText = trimToNull(textValue);
-		if ("QUALITATIVE".equals(nature)) {
+		if ("qualitative".equals(nature)) {
 			if (normalizedText == null) {
 				throw new ValidationException("textValue", "requis pour un indicateur qualitatif");
 			}
 			return new ResolvedRealisationValue(null, null, null, normalizedText);
 		}
-		if ("RATIO".equals(nature) || "PERCENTAGE".equals(nature)) {
+		if ("ratio".equals(nature) || "percentage".equals(nature)) {
 			if (numerator != null || denominator != null) {
 				if (numerator == null) throw new ValidationException("numerator", "requis");
 				if (denominator == null || denominator.compareTo(BigDecimal.ZERO) <= 0)
 					throw new ValidationException("denominator", "doit etre > 0");
-				BigDecimal factor = "PERCENTAGE".equals(nature) ? BigDecimal.valueOf(100) : BigDecimal.ONE;
+				BigDecimal factor = "percentage".equals(nature) ? BigDecimal.valueOf(100) : BigDecimal.ONE;
 				BigDecimal computed = numerator.multiply(factor).divide(denominator, 4, RoundingMode.HALF_UP);
 				return new ResolvedRealisationValue(computed, numerator, denominator, null);
 			}
@@ -1100,7 +1138,7 @@ public class IndicatorService {
 		if (value == null) {
 			throw new ValidationException("value", "requis");
 		}
-		if ("PERCENTAGE".equals(nature) && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0)) {
+		if ("percentage".equals(nature) && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0)) {
 			throw new ValidationException("value", "doit etre compris entre 0 et 100 pour un pourcentage");
 		}
 		return new ResolvedRealisationValue(value, numerator, denominator, null);

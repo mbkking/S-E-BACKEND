@@ -80,14 +80,14 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"projectId\":\"" + project.getId() + "\",\"code\":\"IND-1\","
 						+ "\"title\":\"Indicateur 1\",\"definition\":\"Part des beneficiaires\","
-						+ "\"type\":\"IMPACT\",\"level\":\"OBJECTIF\",\"unit\":\"%\",\"baseline\":10.0,"
+						+ "\"type\":\"PERCENTAGE\",\"level\":\"OUTPUT\",\"unit\":\"%\",\"baseline\":10.0,"
 						+ "\"baselineDate\":\"2026-12-31\",\"frequency\":\"ANNUAL\",\"direction\":\"INCREASE\","
 						+ "\"calculationMethod\":\"SUM_VALIDATED\",\"source\":\"Enquete\","
 						+ "\"meansOfVerification\":\"Rapport annuel\",\"managerId\":\"" + declarant.getId() + "\","
 						+ "\"status\":\"ACTIVE\"}"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.code").value("IND-1"))
-				.andExpect(jsonPath("$.data.type").value("IMPACT"))
+				.andExpect(jsonPath("$.data.type").value("PERCENTAGE"))
 				.andExpect(jsonPath("$.data.meansOfVerification").value("Rapport annuel"))
 				.andExpect(jsonPath("$.data.managerId").value(declarant.getId().toString()))
 				.andExpect(jsonPath("$.data.status").value("ACTIVE"))
@@ -101,7 +101,7 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.data.definition").value("Part des beneficiaires"));
 
 		mockMvc.perform(get("/api/v1/indicators").header("Authorization", "Bearer " + token)
-				.param("projectId", project.getId().toString()).param("type", "IMPACT").param("status", "ACTIVE")
+				.param("projectId", project.getId().toString()).param("type", "PERCENTAGE").param("status", "ACTIVE")
 				.param("managerId", declarant.getId().toString()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.content[0].id").value(indId));
