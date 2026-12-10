@@ -27877,6 +27877,15 @@
                                                                                   "updatedAt":  {
                                                                                                     "type":  "string",
                                                                                                     "format":  "date-time"
+                                                                                                },
+                                                                                  "numerator":  {
+                                                                                                    "type":  "number"
+                                                                                                },
+                                                                                  "denominator":  {
+                                                                                                      "type":  "number"
+                                                                                                  },
+                                                                                  "textValue":  {
+                                                                                                    "type":  "string"
                                                                                                 }
                                                                               }
                                                            },
@@ -30539,11 +30548,19 @@
                                                                                                                        "type":  "string",
                                                                                                                        "maxLength":  100,
                                                                                                                        "minLength":  0
-                                                                                                                   }
-                                                                                       },
-                                                                        "required":  [
-                                                                                         "value"
-                                                                                     ]
+                                                                                                                   },
+                                                                                           "numerator":  {
+                                                                                                             "type":  "number"
+                                                                                                         },
+                                                                                           "denominator":  {
+                                                                                                               "type":  "number"
+                                                                                                           },
+                                                                                           "textValue":  {
+                                                                                                             "type":  "string",
+                                                                                                             "maxLength":  5000,
+                                                                                                             "minLength":  0
+                                                                                                         }
+                                                                                       }
                                                                     },
                                        "CreateDisaggregationRequest":  {
                                                                            "type":  "object",
@@ -34293,7 +34310,18 @@
                                                                                                                        "type":  "string",
                                                                                                                        "maxLength":  100,
                                                                                                                        "minLength":  0
-                                                                                                                   }
+                                                                                                                   },
+                                                                                           "numerator":  {
+                                                                                                             "type":  "number"
+                                                                                                         },
+                                                                                           "denominator":  {
+                                                                                                               "type":  "number"
+                                                                                                           },
+                                                                                           "textValue":  {
+                                                                                                             "type":  "string",
+                                                                                                             "maxLength":  5000,
+                                                                                                             "minLength":  0
+                                                                                                         }
                                                                                        }
                                                                     },
                                        "UpdateProjectRequest":  {

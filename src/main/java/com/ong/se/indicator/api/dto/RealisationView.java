@@ -26,5 +26,8 @@ public record RealisationView(
 		Instant validatedAt,
 		Instant rejectedAt,
 		Instant createdAt,
-		Instant updatedAt) {
+		Instant updatedAt,
+		BigDecimal numerator,
+		BigDecimal denominator,
+		String textValue) {
 }

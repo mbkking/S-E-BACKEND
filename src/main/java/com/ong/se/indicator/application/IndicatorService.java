@@ -445,16 +445,18 @@ public class IndicatorService {
 	public RealisationView createRealisation(AuthenticatedUser actor, UUID indicatorId,
 			CreateRealisationRequest request, String ip, String userAgent) {
 		Indicator indicator = requireIndicator(actor, indicatorId);
-		if (request.value() == null) {
-			throw new ValidationException("value", "requis");
-		}
+		ResolvedRealisationValue resolved = resolveRealisationValue(indicator, request.value(), request.numerator(),
+				request.denominator(), request.textValue());
 		validatePeriod(request.periodStart(), request.periodEnd(), "periodStart", "periodEnd");
 		IndicatorDisaggregation disaggregation = resolveDisaggregation(indicator, request.disaggregationId(),
 				request.disaggregationValue(), "disaggregation");
 		String zone = trimToNull(request.zoneLabel());
 		ensureNoRealisationOverlap(indicator, null, request.periodStart(), request.periodEnd(), disaggregation,
 				request.disaggregationValue(), zone);
-		IndicatorRealisation realisation = new IndicatorRealisation(indicator, request.value());
+		IndicatorRealisation realisation = new IndicatorRealisation(indicator, resolved.value());
+		realisation.setNumerator(resolved.numerator());
+		realisation.setDenominator(resolved.denominator());
+		realisation.setTextValue(resolved.textValue());
 		realisation.setPeriodStart(request.periodStart());
 		realisation.setPeriodEnd(request.periodEnd());
 		realisation.setSource(trimToNull(request.source()));
@@ -467,7 +469,7 @@ public class IndicatorService {
 		realisation.setStatus(IndicatorRealisationStatus.SUBMITTED);
 		realisationRepository.save(realisation);
 		recordHistory(indicator, realisation.getId(), null, "INDICATOR_REALISATION_SUBMITTED", requireActor(actor),
-				"value=" + request.value() + "; period=" + request.periodStart() + "/" + request.periodEnd());
+				"value=" + resolved.value() + "; period=" + request.periodStart() + "/" + request.periodEnd());
 		audit(actor, "INDICATOR_REALISATION_CREATED", indicator.getId(), ip, userAgent);
 		return toRealisationView(realisation);
 	}
@@ -523,7 +525,14 @@ public class IndicatorService {
 			throw new ConflictException("Une réalisation validée est immuable ; créez une correction "
 					+ "ou une nouvelle réalisation après justification.");
 		}
-		BigDecimal newValue = request.value() == null ? realisation.getValue() : request.value();
+		BigDecimal requestedValue = request.value() != null ? request.value() : realisation.getValue();
+		BigDecimal requestedNumerator = request.numerator() != null ? request.numerator() : realisation.getNumerator();
+		BigDecimal requestedDenominator = request.denominator() != null ? request.denominator() : realisation.getDenominator();
+		String requestedText = request.textValue() != null ? request.textValue() : realisation.getTextValue();
+		boolean valueTouched = request.value() != null || request.numerator() != null || request.denominator() != null || request.textValue() != null;
+		ResolvedRealisationValue resolved = valueTouched
+				? resolveRealisationValue(indicator, request.value(), request.numerator(), request.denominator(), request.textValue())
+				: new ResolvedRealisationValue(requestedValue, requestedNumerator, requestedDenominator, trimToNull(requestedText));
 		LocalDate newStart = request.periodStart() == null ? realisation.getPeriodStart() : request.periodStart();
 		LocalDate newEnd = request.periodEnd() == null ? realisation.getPeriodEnd() : request.periodEnd();
 		validatePeriod(newStart, newEnd, "periodStart", "periodEnd");
@@ -540,7 +549,10 @@ public class IndicatorService {
 
 		String oldDetails = "value=" + realisation.getValue() + "; period=" + realisation.getPeriodStart() + "/"
 				+ realisation.getPeriodEnd() + "; status=" + realisation.getStatus().name();
-		realisation.setValue(newValue);
+		realisation.setValue(resolved.value());
+		realisation.setNumerator(resolved.numerator());
+		realisation.setDenominator(resolved.denominator());
+		realisation.setTextValue(resolved.textValue());
 		realisation.setPeriodStart(newStart);
 		realisation.setPeriodEnd(newEnd);
 		if (request.source() != null) {
@@ -563,7 +575,7 @@ public class IndicatorService {
 		realisation.setRejectionReason(null);
 		realisationRepository.save(realisation);
 		recordHistory(indicator, realisation.getId(), null, "INDICATOR_REALISATION_CORRECTED", requireActor(actor),
-				oldDetails + " -> value=" + newValue + "; period=" + newStart + "/" + newEnd);
+				oldDetails + " -> value=" + resolved.value() + "; period=" + newStart + "/" + newEnd);
 		audit(actor, "INDICATOR_REALISATION_CORRECTED", indicator.getId(), ip, userAgent);
 		return toRealisationView(realisation);
 	}
@@ -780,15 +792,18 @@ public class IndicatorService {
 	}
 
 	private BigDecimal aggregate(List<IndicatorRealisation> realisations, String calculationMethod) {
-		if (realisations.isEmpty()) {
+		List<BigDecimal> values = realisations.stream().map(IndicatorRealisation::getValue)
+				.filter(v -> v != null).toList();
+		if (values.isEmpty()) {
 			return BigDecimal.ZERO;
 		}
 		String method = normalize(calculationMethod);
 		return switch (method) {
-			case "AVERAGE_VALIDATED" -> realisations.stream().map(IndicatorRealisation::getValue)
+			case "AVERAGE_VALIDATED" -> values.stream()
 					.reduce(BigDecimal.ZERO, BigDecimal::add)
-					.divide(BigDecimal.valueOf(realisations.size()), 4, RoundingMode.HALF_UP);
+					.divide(BigDecimal.valueOf(values.size()), 4, RoundingMode.HALF_UP);
 			case "LAST_VALIDATED" -> realisations.stream()
+					.filter(r -> r.getValue() != null)
 					.max(Comparator
 							.comparing(IndicatorRealisation::getPeriodEnd,
 									Comparator.nullsFirst(Comparator.naturalOrder()))
@@ -796,12 +811,9 @@ public class IndicatorService {
 									Comparator.nullsFirst(Comparator.naturalOrder())))
 					.map(IndicatorRealisation::getValue).orElse(BigDecimal.ZERO);
 			case "COUNT_VALIDATED" -> BigDecimal.valueOf(realisations.size());
-			case "MIN_VALIDATED" -> realisations.stream().map(IndicatorRealisation::getValue)
-					.min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
-			case "MAX_VALIDATED" -> realisations.stream().map(IndicatorRealisation::getValue)
-					.max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
-			default -> realisations.stream().map(IndicatorRealisation::getValue).reduce(BigDecimal.ZERO,
-					BigDecimal::add);
+			case "MIN_VALIDATED" -> values.stream().min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
+			case "MAX_VALIDATED" -> values.stream().max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
+			default -> values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
 		};
 	}
 
@@ -1052,6 +1064,48 @@ public class IndicatorService {
 		return normalize(leftValue).equals(normalize(rightValue));
 	}
 
+	private record ResolvedRealisationValue(BigDecimal value, BigDecimal numerator, BigDecimal denominator, String textValue) {}
+
+	private static String indicatorNature(String type) {
+		String v = normalize(type);
+		return switch (v) {
+			case "QUANTITATIVE", "QUANTITY", "QUANTITATIF", "NUMBER" -> "QUANTITATIVE";
+			case "PERCENTAGE", "PERCENT", "POURCENTAGE" -> "PERCENTAGE";
+			case "RATIO", "RATE", "TAUX" -> "RATIO";
+			case "QUALITATIVE", "QUALITATIF", "TEXT", "TEXTE" -> "QUALITATIVE";
+			default -> "QUANTITATIVE";
+		};
+	}
+
+	private static ResolvedRealisationValue resolveRealisationValue(Indicator indicator, BigDecimal value,
+			BigDecimal numerator, BigDecimal denominator, String textValue) {
+		String nature = indicatorNature(indicator.getType());
+		String normalizedText = trimToNull(textValue);
+		if ("QUALITATIVE".equals(nature)) {
+			if (normalizedText == null) {
+				throw new ValidationException("textValue", "requis pour un indicateur qualitatif");
+			}
+			return new ResolvedRealisationValue(null, null, null, normalizedText);
+		}
+		if ("RATIO".equals(nature) || "PERCENTAGE".equals(nature)) {
+			if (numerator != null || denominator != null) {
+				if (numerator == null) throw new ValidationException("numerator", "requis");
+				if (denominator == null || denominator.compareTo(BigDecimal.ZERO) <= 0)
+					throw new ValidationException("denominator", "doit etre > 0");
+				BigDecimal factor = "PERCENTAGE".equals(nature) ? BigDecimal.valueOf(100) : BigDecimal.ONE;
+				BigDecimal computed = numerator.multiply(factor).divide(denominator, 4, RoundingMode.HALF_UP);
+				return new ResolvedRealisationValue(computed, numerator, denominator, null);
+			}
+		}
+		if (value == null) {
+			throw new ValidationException("value", "requis");
+		}
+		if ("PERCENTAGE".equals(nature) && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0)) {
+			throw new ValidationException("value", "doit etre compris entre 0 et 100 pour un pourcentage");
+		}
+		return new ResolvedRealisationValue(value, numerator, denominator, null);
+	}
+
 	private static boolean hasDisaggregationFilter(UUID disaggregationId, String disaggregationValue) {
 		return disaggregationId != null || (disaggregationValue != null && !disaggregationValue.isBlank());
 	}
@@ -1200,7 +1254,8 @@ public class IndicatorService {
 				realisation.getSubmittedBy() == null ? null : realisation.getSubmittedBy().getId(),
 				realisation.getValidatedBy() == null ? null : realisation.getValidatedBy().getId(),
 				realisation.getRejectionReason(), realisation.getSubmittedAt(), realisation.getValidatedAt(),
-				realisation.getRejectedAt(), realisation.getCreatedAt(), realisation.getUpdatedAt());
+				realisation.getRejectedAt(), realisation.getCreatedAt(), realisation.getUpdatedAt(),
+				realisation.getNumerator(), realisation.getDenominator(), realisation.getTextValue());
 	}
 
 	private DisaggregationView toDisaggregationView(IndicatorDisaggregation disaggregation) {

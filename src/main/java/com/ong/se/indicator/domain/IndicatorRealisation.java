@@ -38,8 +38,17 @@ public class IndicatorRealisation {
 	@Column(name = "period_end")
 	private LocalDate periodEnd;
 
-	@Column(nullable = false, precision = 19, scale = 4)
+	@Column(precision = 19, scale = 4)
 	private BigDecimal value;
+
+	@Column(name = "text_value", columnDefinition = "TEXT")
+	private String textValue;
+
+	@Column(precision = 19, scale = 4)
+	private BigDecimal numerator;
+
+	@Column(precision = 19, scale = 4)
+	private BigDecimal denominator;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
@@ -129,6 +138,12 @@ public class IndicatorRealisation {
 	public void setPeriodEnd(LocalDate periodEnd) { this.periodEnd = periodEnd; }
 	public BigDecimal getValue() { return value; }
 	public void setValue(BigDecimal value) { this.value = value; }
+	public String getTextValue() { return textValue; }
+	public void setTextValue(String textValue) { this.textValue = textValue; }
+	public BigDecimal getNumerator() { return numerator; }
+	public void setNumerator(BigDecimal numerator) { this.numerator = numerator; }
+	public BigDecimal getDenominator() { return denominator; }
+	public void setDenominator(BigDecimal denominator) { this.denominator = denominator; }
 	public IndicatorRealisationStatus getStatus() { return status; }
 	public void setStatus(IndicatorRealisationStatus status) { this.status = status; }
 	public String getSource() { return source; }

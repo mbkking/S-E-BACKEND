@@ -9,12 +9,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record CreateRealisationRequest(
-		@NotNull BigDecimal value,
+		BigDecimal value,
 		LocalDate periodStart,
 		LocalDate periodEnd,
 		@Size(max = 255) String source,
 		@Size(max = 5000) String justification,
 		@Size(max = 255) String zoneLabel,
 		UUID disaggregationId,
-		@Size(max = 100) String disaggregationValue) {
+		@Size(max = 100) String disaggregationValue,
+		BigDecimal numerator,
+		BigDecimal denominator,
+		@Size(max = 5000) String textValue) {
 }
