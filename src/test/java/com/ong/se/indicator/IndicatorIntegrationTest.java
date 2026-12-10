@@ -459,8 +459,10 @@ class IndicatorIntegrationTest extends PostgresIntegrationTest {
 		mockMvc.perform(get("/api/v1/indicators/" + indId + "/statistics").header("Authorization", "Bearer " + token)
 				.param("periodStart", "2027-01-01").param("periodEnd", "2027-12-31"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.overall.validatedRealisation").value(80.0))
-				.andExpect(jsonPath("$.data.overall.achievementRate").value(80.0))
+				// B21 : les realisations ventilees ne comptent pas dans le total global
+				// (seule une mesure globale validee entre dans le total).
+				.andExpect(jsonPath("$.data.overall.validatedRealisation").value(0.0))
+				.andExpect(jsonPath("$.data.overall.achievementRate").value(0.0))
 				.andExpect(jsonPath("$.data.byDisaggregation.length()").value(2))
 				.andExpect(jsonPath("$.data.byDisaggregation[*].achievementRate",
 						containsInAnyOrder(83.33, 75.0)));

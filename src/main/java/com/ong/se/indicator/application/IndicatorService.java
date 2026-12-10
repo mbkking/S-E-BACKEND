@@ -754,13 +754,12 @@ public class IndicatorService {
 							disaggregationValue))
 					.toList();
 		} else {
-			// Performance globale : les réalisations non désagrégées priment pour
-			// éviter tout double comptage ; si l'indicateur n'est saisi que par
-			// désagrégation, toutes les réalisations validées sont agrégées.
-			List<IndicatorRealisation> overallOnly = periodValidated.stream()
+			// B21 : le total global ne prend en compte que les réalisations globales
+			// (non désagrégées) validées. Les réalisations ventilées servent
+			// à l'analyse par dimension et ne sont jamais additionnées au total.
+			validated = periodValidated.stream()
 					.filter(IndicatorService::isNotDisaggregated)
 					.toList();
-			validated = overallOnly.isEmpty() ? periodValidated : overallOnly;
 		}
 		BigDecimal realised = aggregate(validated, indicator.getCalculationMethod());
 		BigDecimal targetValue = target == null ? null : target.getTargetValue();
