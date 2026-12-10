@@ -283,7 +283,13 @@ public class ProjectService {
 		if (zoneFilter != null) {
 			spec = spec.and(zoneFilter);
 		}
-		return projectRepository.findAll(spec, pageable).map(this::toListItem);
+		Page<ProjectRef> page = projectRepository.findAll(spec, pageable);
+		List<UUID> projectIds = page.getContent().stream().map(ProjectRef::getId).toList();
+		Map<UUID, List<UUID>> sectorsByProject = projectIds.isEmpty() ? Map.of()
+				: projectSectorRepository.findByProject_IdInOrderByCreatedAtAsc(projectIds).stream()
+						.collect(Collectors.groupingBy(link -> link.getProject().getId(),
+								Collectors.mapping(link -> link.getSector().getId(), Collectors.toList())));
+		return page.map(p -> toListItem(p, sectorsByProject.getOrDefault(p.getId(), List.of())));
 	}
 
 	/**
@@ -794,10 +800,17 @@ public class ProjectService {
 	}
 
 	private ProjectListItem toListItem(ProjectRef p) {
+		return toListItem(p, List.of());
+	}
+
+	private ProjectListItem toListItem(ProjectRef p, List<UUID> sectorIds) {
 		return new ProjectListItem(p.getId(), p.getCode(), p.getName(), p.getStatus().name(),
 				p.getDonor() == null ? null : p.getDonor().getId(), p.getDonor() == null ? null : p.getDonor().getName(),
 				p.getManager() == null ? null : p.getManager().getId(), p.getManager() == null ? null : displayName(p.getManager()),
-				p.getStartDate(), p.getEndDate(), p.getBeneficiariesTarget());
+				p.getStartDate(), p.getEndDate(), p.getBeneficiariesTarget(),
+				(p.getKind() == null ? ProjectKind.PROJECT : p.getKind()).name(),
+				p.getProgram() == null ? null : p.getProgram().getId(),
+				sectorIds);
 	}
 
 	private ProjectDetail toDetail(AuthenticatedUser actor, ProjectRef p) {

@@ -62,7 +62,7 @@ public class DonorController {
 	@GetMapping("/types")
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Lister les types de bailleurs autorisés",
-			description = "Valeurs acceptées par le champ type (code stable + libellé d'affichage).")
+			description = "Valeurs acceptées par le champ type (code stable + libellé d'affichage). Alias acceptés en saisie : FONDATION, PRIVE, ONG/NGO, GOUVERNEMENT/ETAT, INDIVIDU, AUTRE.")
 	public ResponseEntity<ApiResponse<List<com.ong.se.project.api.dto.TypeOptionView>>> types() {
 		return ResponseEntity.ok(responseFactory.ok(List.of(
 				new com.ong.se.project.api.dto.TypeOptionView("BILATERAL", "Bilatéral"),

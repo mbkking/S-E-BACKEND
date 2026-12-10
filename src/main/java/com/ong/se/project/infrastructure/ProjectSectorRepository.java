@@ -12,5 +12,7 @@ public interface ProjectSectorRepository extends JpaRepository<ProjectSector, UU
 
 	List<ProjectSector> findByProject_IdOrderByCreatedAtAsc(UUID projectId);
 
+	List<ProjectSector> findByProject_IdInOrderByCreatedAtAsc(java.util.Collection<UUID> projectIds);
+
 	void deleteByProject_Id(UUID projectId);
 }

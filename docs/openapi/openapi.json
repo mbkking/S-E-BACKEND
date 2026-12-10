@@ -20816,7 +20816,7 @@
                                                                           "Partenaires"
                                                                       ],
                                                              "summary":  "Lister les types de partenaires autorisÃ©s",
-                                                             "description":  "Valeurs acceptÃ©es par le champ type (code stable + libellÃ© d\u0027affichage). Les alias ONG/NGO sont acceptÃ©s et mappÃ©s sur IMPLEMENTATION.",
+                                                             "description":  "Valeurs acceptÃ©es par le champ type (code stable + libellÃ©). Alias acceptÃ©s : MISE_EN_OEUVRE/OPERATIONNEL/ONG/NGO -\u003e IMPLEMENTATION, INSTITUTIONNEL -\u003e INSTITUTIONAL, AUTRE/PARTIE_PRENANTE -\u003e OTHER.",
                                                              "operationId":  "types",
                                                              "responses":  {
                                                                                "200":  {
@@ -22180,7 +22180,7 @@
                                                                         "Bailleurs"
                                                                     ],
                                                            "summary":  "Lister les types de bailleurs autorisÃ©s",
-                                                           "description":  "Valeurs acceptÃ©es par le champ type (code stable + libellÃ© d\u0027affichage).",
+                                                           "description":  "Valeurs acceptÃ©es par le champ type (code stable + libellÃ© d\u0027affichage). Alias acceptÃ©s en saisie : FONDATION, PRIVE, ONG/NGO, GOUVERNEMENT/ETAT, INDIVIDU, AUTRE.",
                                                            "operationId":  "types_1",
                                                            "responses":  {
                                                                              "200":  {
@@ -35990,7 +35990,21 @@
                                                                                   "beneficiariesTarget":  {
                                                                                                               "type":  "integer",
                                                                                                               "format":  "int32"
-                                                                                                          }
+                                                                                                          },
+                                                                                  "kind":  {
+                                                                                               "type":  "string"
+                                                                                           },
+                                                                                  "programId":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "uuid"
+                                                                                                },
+                                                                                  "sectorIds":  {
+                                                                                                    "type":  "array",
+                                                                                                    "items":  {
+                                                                                                                  "type":  "string",
+                                                                                                                  "format":  "uuid"
+                                                                                                              }
+                                                                                                }
                                                                               }
                                                            },
                                        "ApiResponseListProjectTeamView":  {

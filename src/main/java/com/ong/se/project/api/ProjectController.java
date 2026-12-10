@@ -60,6 +60,7 @@ import com.ong.se.project.application.ProjectService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -108,8 +109,8 @@ public class ProjectController {
 			@RequestParam(required = false) UUID villageId,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-			@RequestParam(required = false) Integer page,
-			@RequestParam(required = false) Integer size,
+			@Parameter(description = "Numéro de page (0-based).") @RequestParam(required = false) Integer page,
+			@Parameter(description = "Taille de page (défaut 20, max 100).") @RequestParam(required = false) Integer size,
 			@RequestParam(required = false) String sort,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort), ProjectService.SORT_WHITELIST);
@@ -164,7 +165,7 @@ public class ProjectController {
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Historique projet", description = "Versions/événements projet. Droit: project:read.")
 	public ResponseEntity<ApiResponse<PageResponse<ProjectHistoryView>>> history(@PathVariable UUID projectId,
-			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+			@Parameter(description = "Numéro de page (0-based).") @RequestParam(required = false) Integer page, @Parameter(description = "Taille de page (défaut 20, max 100).") @RequestParam(required = false) Integer size,
 			@RequestParam(required = false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
 		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort),
 				com.ong.se.common.web.SortWhitelist.of("occurredAt", "action").withDefault("occurredAt", org.springframework.data.domain.Sort.Direction.DESC));
@@ -317,7 +318,7 @@ public class ProjectController {
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Lister les activités du projet")
 	public ResponseEntity<ApiResponse<PageResponse<ActivityView>>> listActivities(@PathVariable UUID projectId,
-			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@Parameter(description = "Numéro de page (0-based).") @RequestParam(required = false) Integer page, @Parameter(description = "Taille de page (défaut 20, max 100).") @RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort),
 				com.ong.se.common.web.SortWhitelist.of("name", "startDate", "endDate", "status").withDefault("name", org.springframework.data.domain.Sort.Direction.ASC));
@@ -367,7 +368,7 @@ public class ProjectController {
 	@PreAuthorize("hasAuthority('document:read')")
 	@Operation(summary = "Lister les documents du projet", description = "Droit: document:read.")
 	public ResponseEntity<ApiResponse<PageResponse<DocumentView>>> documents(@PathVariable UUID projectId,
-			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size,
+			@Parameter(description = "Numéro de page (0-based).") @RequestParam(required = false) Integer page, @Parameter(description = "Taille de page (défaut 20, max 100).") @RequestParam(required = false) Integer size,
 			@RequestParam(required = false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
 		Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort),
 				com.ong.se.common.web.SortWhitelist.of("createdAt", "title")

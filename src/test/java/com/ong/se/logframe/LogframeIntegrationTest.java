@@ -456,6 +456,55 @@ class LogframeIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
+	void detailDiagramAndTheoryOfChangeWorkWithLinkedCollections() throws Exception {
+		String lfId = createLogframe("{}");
+		ReadyLogframe ready = addReadyChain(lfId);
+		String impactId = ready.impactId();
+		UUID indicatorId = UUID.randomUUID();
+		UUID riskId = UUID.randomUUID();
+
+		mockMvc.perform(post("/api/v1/results/" + impactId + "/activities").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activityIds\":[\"" + activity.getId() + "\"]}")).andExpect(status().isOk());
+		mockMvc.perform(post("/api/v1/results/" + impactId + "/indicators").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"indicatorIds\":[\"" + indicatorId + "\"]}")).andExpect(status().isOk());
+		mockMvc.perform(post("/api/v1/results/" + impactId + "/risks").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"riskIds\":[\"" + riskId + "\"]}")).andExpect(status().isOk());
+		mockMvc.perform(post("/api/v1/results/" + impactId + "/objectives").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"objectiveIds\":[\"" + objective.getId() + "\"]}")).andExpect(status().isOk());
+		mockMvc.perform(post("/api/v1/results/" + impactId + "/assumptions")
+				.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"description\":\"Hypothese de test\"}"))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/v1/results/" + impactId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.indicatorIds[0]").value(indicatorId.toString()))
+				.andExpect(jsonPath("$.data.riskIds[0]").value(riskId.toString()))
+				.andExpect(jsonPath("$.data.activityIds[0]").value(activity.getId().toString()))
+				.andExpect(jsonPath("$.data.objectiveIds[0]").value(objective.getId().toString()));
+		mockMvc.perform(patch("/api/v1/results/" + impactId).header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\":\"Impact mis a jour\"}"))
+				.andExpect(status().isOk());
+		mockMvc.perform(get("/api/v1/results/" + impactId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.title").value("Impact mis a jour"));
+		mockMvc.perform(get("/api/v1/logframes/" + lfId).header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.results.length()").value(3));
+		mockMvc.perform(get("/api/v1/logframes/" + lfId + "/diagram").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.results.length()").value(3));
+		mockMvc.perform(get("/api/v1/logframes/" + lfId + "/theory-of-change").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.results.length()").value(3));
+	}
+
+	@Test
 	void returnAndRejectWorkflowKeepTraceability() throws Exception {
 		String lfId = createLogframe("{}");
 		addReadyChain(lfId);
