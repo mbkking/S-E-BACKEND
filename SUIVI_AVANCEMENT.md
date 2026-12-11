@@ -1375,3 +1375,30 @@ non ecrits (consigne).
 - Ecarts assumes pour ce lot : tresorerie par comptes 521/571 et journaux BQ1/CA1 (comptes
   de tresorerie au lot 3) ; preuve de paiement facultative ; validation des petites depenses
   une par une (mode « etat de caisse » non livre).
+
+## M11 Gestion financiere — lots 3 a 5 « tresorerie, bailleurs, cloture » (V83-V85, 2026-12-11)
+
+Statut : `LIVRE` — compile ; V83 a V85 appliquees ; scenario execute le 2026-12-11 :
+**58/58 controles OK** (`scratchpad/m11/lot345_check.py`) sur la base locale, et cloture
+annuelle **14/14 OK** (`lot5_closing_check.py`) sur une copie de la base (`se_lot5`, supprimee
+ensuite) pour ne pas verrouiller 2026. Tests JUnit non ecrits (consigne).
+
+- Lot 3 (V83) : `fin_treasury_accounts` (sous-compte 521x/571x et journal BQn/CAn par compte),
+  virements internes `fin_cash_transfers` (COMPTA prepare, FIN valide, deux ecritures via 585,
+  solde verifie a la validation, rejet motive), arretes de caisse `fin_cash_counts` (ecart
+  explique, valideur distinct), rapprochements `fin_bank_reconciliations` (ecart nul, valideur
+  distinct, ligne pointee une seule fois). Paiement et decaissement depuis un compte choisi
+  (`treasuryAccountId`, meme devise, caisse pour les especes). IBAN conserve masque.
+- Lot 4 (V84) : conventions `fin_donor_agreements` et tranches `fin_donor_tranches`
+  (`budget:revise`), reception D 52x / C 458 (`cash:manage`), situation des fonds (recu,
+  justifie hors dotations, solde, tresorerie du projet, coherence), rapport financier par ligne
+  budgetaire (`donor_report:read`).
+- Lot 5 (V85) : immobilisations `fin_assets`, dotations lineaires au prorata (D 681 / C 28x,
+  une fois par an), cloture annuelle `fin_fiscal_years` (`period:close` : aucun mois de janvier
+  a novembre ouvert, aucun brouillon, resultat vers 130 par devise, decembre clos), bilan et
+  compte de resultat simplifies, export CSV `;` des ecritures.
+- Choix : pas d'ecriture d'a-nouveaux (la balance et le grand livre recalculent l'ouverture sur
+  tout l'historique) ; un mois jamais ouvert anterieur a un mois clos est refuse
+  (`FiscalPeriodRepository.existsClosedAfter`).
+- A valider par l'expert-comptable : comptes 458 et 585, presentation des etats, gabarit
+  TOM²PRO.
