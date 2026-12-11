@@ -104,7 +104,7 @@ class SchemaConstraintIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	private UUID roleId(String code) {
-		return jdbcTemplate.queryForObject("SELECT id FROM roles WHERE code = ?", UUID.class, code);
+		return jdbcTemplate.queryForObject("SELECT id FROM roles WHERE code = ? LIMIT 1", UUID.class, code);
 	}
 
 	private UUID insertRegion() {

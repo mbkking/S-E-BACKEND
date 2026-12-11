@@ -72,9 +72,6 @@ public class BootstrapAdminService {
 					"Bootstrap: mot de passe temporaire absent ou trop court (minimum " + MIN_PASSWORD_LENGTH + ").");
 		}
 
-		Role adminRole = roleRepository.findByCode(ADMIN_ROLE_CODE)
-				.orElseThrow(() -> new IllegalStateException("Bootstrap: role ADMIN absent ; appliquer les migrations."));
-
 		if (userRepository.findByEmail(email).isPresent()) {
 			return false;
 		}
@@ -83,6 +80,10 @@ public class BootstrapAdminService {
 				.orElseGet(() -> organizationRepository.save(new Organization(
 						organizationCode,
 						defaultIfBlank(properties.getOrganizationName(), "Organisation"))));
+
+		Role adminRole = roleRepository.findByCodeAndOrganizationId(ADMIN_ROLE_CODE, organization.getId())
+				.orElseGet(() -> roleRepository.findByCode(ADMIN_ROLE_CODE)
+						.orElseThrow(() -> new IllegalStateException("Bootstrap: role ADMIN absent ; appliquer les migrations.")));
 
 		User user = new User(organization, email,
 				defaultIfBlank(properties.getAdminFirstName(), "Admin"),

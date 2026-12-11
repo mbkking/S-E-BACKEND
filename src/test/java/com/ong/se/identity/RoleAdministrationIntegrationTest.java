@@ -89,7 +89,12 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void listExposesSystemAndCustomRoles() throws Exception {
-		String token = login(support.newUserWithRole("ADMIN").getEmail());
+		Organization org = support.newOrganization();
+		for (String code : List.of("ADMIN","AGENT","BAIL","COORD","CP","DIR","FIN","SE","SUP")) {
+			support.ensureRoleInOrganization(code, org);
+		}
+		User admin = support.newUserWithRolesInOrganization(org, "ADMIN");
+		String token = login(admin.getEmail());
 		String body = mockMvc.perform(get(ROLES_URL).header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data").isArray())
@@ -99,7 +104,7 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertTrue(codes.contains("ADMIN"));
 		assertTrue(codes.contains("AGENT"));
 		assertTrue(codes.contains("BAIL"));
-		assertEquals(9, codes.size(), "les neuf rôles système seedés (B-13) sont exposés");
+		assertEquals(9, codes.size(), "les neuf roles standard de l'organisation sont exposes");
 
 		assertTrue(body.contains("\"code\":\"ADMIN\""));
 		assertTrue(body.contains("\"system\":true"));
@@ -145,7 +150,8 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
 
-		UUID adminRoleId = roleRepository.findByCode("ADMIN").orElseThrow().getId();
+		support.ensureRoleInOrganization("ADMIN", own);
+		UUID adminRoleId = roleRepository.findByCodeAndOrganizationId("ADMIN", own.getId()).orElseThrow().getId();
 		mockMvc.perform(patch(ROLES_URL + "/" + adminRoleId)
 						.header("Authorization", "Bearer " + agentToken)
 						.contentType(JSON)
@@ -160,8 +166,10 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void detailReturnsPermissionsAndUnknownRoleIsA404() throws Exception {
-		String token = login(support.newUserWithRole("ADMIN").getEmail());
-		Role admin = roleRepository.findByCode("ADMIN").orElseThrow();
+		Organization org = support.newOrganization();
+		User adminUser = support.newUserWithRolesInOrganization(org, "ADMIN");
+		String token = login(adminUser.getEmail());
+		Role admin = roleRepository.findByCodeAndOrganizationId("ADMIN", org.getId()).orElseThrow();
 
 		mockMvc.perform(get(ROLES_URL + "/" + admin.getId()).header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
@@ -178,8 +186,10 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void patchUpdatesNameAndDescription() throws Exception {
-		String token = login(support.newUserWithRole("ADMIN").getEmail());
-		Role custom = roleRepository.save(new Role("PATCHABLE", "Libellé initial", null, false));
+		Organization org = support.newOrganization();
+		User adminUser = support.newUserWithRolesInOrganization(org, "ADMIN");
+		String token = login(adminUser.getEmail());
+		Role custom = roleRepository.save(new Role(org, "PATCHABLE", "Libelle initial", null, false));
 
 		mockMvc.perform(patch(ROLES_URL + "/" + custom.getId())
 						.header("Authorization", "Bearer " + token)
@@ -198,8 +208,10 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void patchRejectsUnknownEmptyAndCodePayloads() throws Exception {
-		String token = login(support.newUserWithRole("ADMIN").getEmail());
-		Role custom = roleRepository.save(new Role("STRICT", "Libellé", null, false));
+		Organization org = support.newOrganization();
+		User adminUser = support.newUserWithRolesInOrganization(org, "ADMIN");
+		String token = login(adminUser.getEmail());
+		Role custom = roleRepository.save(new Role(org, "STRICT", "Libellé", null, false));
 
 		mockMvc.perform(patch(ROLES_URL + "/" + custom.getId())
 						.header("Authorization", "Bearer " + token)
@@ -228,17 +240,19 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
-	void patchProtectsSystemRolesAndHonoursIfMatch() throws Exception {
-		String token = login(support.newUserWithRole("ADMIN").getEmail());
-		Role systemRole = roleRepository.findByCode("AGENT").orElseThrow();
-		Role custom = roleRepository.save(new Role("VERSIONNABLE", "Avant", null, false));
+	void patchAllowsSystemRoleCopyAndHonoursIfMatch() throws Exception {
+		Organization org = support.newOrganization();
+		User admin = support.newUserWithRolesInOrganization(org, "ADMIN");
+		String token = login(admin.getEmail());
+		Role systemRole = support.ensureRoleInOrganization("AGENT", org);
+		Role custom = roleRepository.save(new Role(org, "VERSIONNABLE", "Avant", null, false));
 
 		mockMvc.perform(patch(ROLES_URL + "/" + systemRole.getId())
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)
-						.content("{\"name\":\"Modifié\"}"))
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("CONFLICT"));
+						.content("{\"name\":\"Agent modifie\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.name").value("Agent modifie"));
 
 		String detail = mockMvc.perform(get(ROLES_URL + "/" + custom.getId())
 						.header("Authorization", "Bearer " + token))
@@ -310,8 +324,10 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 
 	@Test
 	void replacePermissionsRejectsUnknownCodesAndProtectsSystemRoles() throws Exception {
-		String token = login(support.newUserWithRole("ADMIN").getEmail());
-		Role custom = roleRepository.save(new Role("INCHANGE", "Inchangé", null, false));
+		Organization org = support.newOrganization();
+		User adminUser = support.newUserWithRolesInOrganization(org, "ADMIN");
+		String token = login(adminUser.getEmail());
+		Role custom = roleRepository.save(new Role(org, "INCHANGE", "Inchange", null, false));
 		custom.addPermission(permission("reference:read"));
 		roleRepository.save(custom);
 
@@ -336,7 +352,7 @@ class RoleAdministrationIntegrationTest extends PostgresIntegrationTest {
 						.content("{\"permissionCodes\":[\" \"]}"))
 				.andExpect(status().isBadRequest());
 
-		UUID adminRoleId = roleRepository.findByCode("ADMIN").orElseThrow().getId();
+		UUID adminRoleId = roleRepository.findByCodeAndOrganizationId("ADMIN", org.getId()).orElseThrow().getId();
 		mockMvc.perform(put(ROLES_URL + "/" + adminRoleId + "/permissions")
 						.header("Authorization", "Bearer " + token)
 						.contentType(JSON)

@@ -17,6 +17,8 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import jakarta.persistence.ManyToOne;
+import com.ong.se.organization.domain.Organization;
 
 @Entity
 @Table(name = "roles")
@@ -24,6 +26,10 @@ public class Role {
 
 	@Id
 	private UUID id;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "organization_id")
+	private Organization organization;
 
 	@Column(nullable = false, length = 40)
 	private String code;
@@ -63,6 +69,14 @@ public class Role {
 		this.system = system;
 	}
 
+	public Role(Organization organization, String code, String name, String description, boolean system) {
+		this.organization = organization;
+		this.code = code;
+		this.name = name;
+		this.description = description;
+		this.system = system;
+	}
+
 	@PrePersist
 	void prePersist() {
 		if (id == null) {
@@ -92,6 +106,14 @@ public class Role {
 
 	public UUID getId() {
 		return id;
+	}
+
+	public Organization getOrganization() {
+		return organization;
+	}
+
+	public void setOrganization(Organization organization) {
+		this.organization = organization;
 	}
 
 	public String getCode() {

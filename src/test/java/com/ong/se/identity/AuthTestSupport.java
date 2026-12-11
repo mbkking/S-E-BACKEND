@@ -56,7 +56,7 @@ public final class AuthTestSupport {
 		user.setMustChangePassword(false);
 		userRepository.save(user);
 		if (withRole) {
-			Role role = roleRepository.findByCode("AGENT").orElseThrow();
+			Role role = resolveRole("AGENT", organization);
 			assignmentRepository.save(new UserRoleAssignment(user, role, organization,
 					null, null, null, null, null, null));
 		}
@@ -92,7 +92,7 @@ public final class AuthTestSupport {
 		user.setMustChangePassword(false);
 		userRepository.save(user);
 		for (String roleCode : roleCodes) {
-			Role role = roleRepository.findByCode(roleCode).orElseThrow();
+			Role role = resolveRole(roleCode, organization);
 			assignmentRepository.save(new UserRoleAssignment(user, role, organization,
 					null, null, null, null, null, null));
 		}
@@ -101,7 +101,37 @@ public final class AuthTestSupport {
 
 	public Organization newOrganization() {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
-		return organizationRepository.save(new Organization("ORG-" + suffix, "Organisation " + suffix));
+		Organization org = organizationRepository.save(new Organization("ORG-" + suffix, "Organisation " + suffix));
+		for (String code : java.util.List.of("ADMIN", "AGENT", "BAIL", "COORD", "CP", "DIR", "FIN", "SE", "SUP")) {
+			ensureRoleInOrganization(code, org);
+		}
+		return org;
+	}
+
+	public Role ensureRoleInOrganization(String roleCode, Organization organization) {
+		return resolveRole(roleCode, organization);
+	}
+
+	public Role resolveRole(String roleCode, Organization organization) {
+		return roleRepository.findByCodeAndOrganizationId(roleCode, organization.getId())
+				.orElseGet(() -> {
+					// clone template role for this org (tests create new orgs after migration)
+					Role template = roleRepository.findAllWithPermissions().stream()
+							.filter(r -> roleCode.equalsIgnoreCase(r.getCode()))
+							.sorted((a, b) -> {
+								// prefer global template, then any
+								if (a.getOrganization() == null && b.getOrganization() != null) return -1;
+								if (a.getOrganization() != null && b.getOrganization() == null) return 1;
+								return 0;
+							})
+							.findFirst()
+							.orElseThrow(() -> new java.util.NoSuchElementException("Role template not found: " + roleCode));
+					Role copy = new Role(organization, template.getCode(), template.getName(), template.getDescription(), template.isSystem());
+					for (com.ong.se.identity.domain.Permission p : new java.util.ArrayList<>(template.getPermissions())) {
+						copy.addPermission(p);
+					}
+					return roleRepository.saveAndFlush(copy);
+				});
 	}
 
 	public User newUserInOrganization(Organization organization, String roleCode) {
@@ -113,7 +143,7 @@ public final class AuthTestSupport {
 		user.setMustChangePassword(false);
 		userRepository.save(user);
 		if (roleCode != null) {
-			Role role = roleRepository.findByCode(roleCode).orElseThrow();
+			Role role = resolveRole(roleCode, organization);
 			assignmentRepository.save(new UserRoleAssignment(user, role, organization,
 					null, null, null, null, null, null));
 		}

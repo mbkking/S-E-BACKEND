@@ -98,13 +98,19 @@ public class RoleAssignmentService {
 	public AssignmentView assign(AuthenticatedUser actor, UUID userId, AssignRoleRequest request, String ip,
 			String userAgent) {
 		User target = requireTarget(actor, userId);
-		Role role = roleRepository.findById(request.roleId()).orElseThrow(RoleAssignmentService::notFound);
-
 		UUID organizationId = request.organizationId() != null ? request.organizationId()
 				: target.getOrganization().getId();
 		scopeGuard.requireOrganization(actor.userId(), organizationId);
 		Organization organization = organizationRepository.findById(organizationId)
 				.orElseThrow(RoleAssignmentService::notFound);
+		Role role = roleRepository.findByIdAndOrganizationId(request.roleId(), organizationId)
+				.orElseGet(() -> {
+					Role byId = roleRepository.findById(request.roleId()).orElse(null);
+					if (byId == null) throw notFound();
+					// compat: legacy/global role (no org) or resolve same code in target org
+					if (byId.getOrganization() == null) return byId;
+					return roleRepository.findByCodeAndOrganizationId(byId.getCode(), organizationId).orElseThrow(RoleAssignmentService::notFound);
+				});
 
 		ProjectRef project = null;
 		if (request.projectId() != null) {

@@ -192,7 +192,7 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		assertEquals(1, parse(searchBody).read("$.data.page.totalElements", Integer.class));
 		assertEquals(active.getEmail(), parse(searchBody).read("$.data.content[0].email", String.class));
 
-		String roleId = roleRepository.findByCode("AGENT").orElseThrow().getId().toString();
+		String roleId = roleRepository.findByCodeAndOrganizationId("AGENT", own.getId()).orElseThrow().getId().toString();
 		String roleBody = mockMvc.perform(get(USERS_URL + "?roleId=" + roleId)
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
@@ -218,8 +218,9 @@ class UserAdministrationIntegrationTest extends PostgresIntegrationTest {
 		Organization own = support.newOrganization();
 		Organization empty = support.newOrganization();
 		User actor = support.newUserInOrganization(own, null);
+		var adminRole = support.ensureRoleInOrganization("ADMIN", own);
 		assignmentRepository.save(new com.ong.se.identity.domain.UserRoleAssignment(actor,
-				roleRepository.findByCode("ADMIN").orElseThrow(), empty, null, null, null, null, null, null));
+				adminRole, empty, null, null, null, null, null, null));
 		String token = login(actor.getEmail());
 
 		String body = mockMvc.perform(get(USERS_URL).header("Authorization", "Bearer " + token))

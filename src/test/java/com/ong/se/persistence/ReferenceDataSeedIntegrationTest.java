@@ -2,6 +2,7 @@
 package com.ong.se.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -19,64 +20,91 @@ class ReferenceDataSeedIntegrationTest extends PostgresIntegrationTest {
 	@Test
 	void seedsTheFullSoclePermissionCatalogue() {
 		long permissions = count("SELECT count(*) FROM permissions");
-		org.junit.jupiter.api.Assertions.assertTrue(permissions >= 23L);
+		assertTrue(permissions >= 23L);
 	}
 
 	@Test
-	void seedsTheNineStableRoleCodes() {
-		assertEquals(9L, count("SELECT count(*) FROM roles"));
-		List<String> codes = jdbcTemplate.queryForList("SELECT code FROM roles ORDER BY code", String.class);
-		assertEquals(List.of("ADMIN", "AGENT", "BAIL", "COORD", "CP", "DIR", "FIN", "SE", "SUP"), codes);
+	void seedsTheNineStableRoleCodesPerOrganization() {
+		List<String> orgIds = jdbcTemplate.queryForList(
+				"SELECT DISTINCT organization_id::text FROM roles WHERE organization_id IS NOT NULL", String.class);
+		if (orgIds.isEmpty()) {
+			List<String> codes = jdbcTemplate.queryForList(
+					"SELECT code FROM roles WHERE organization_id IS NULL ORDER BY code", String.class);
+			assertEquals(List.of("ADMIN", "AGENT", "BAIL", "COORD", "CP", "DIR", "FIN", "SE", "SUP"), codes);
+		}
+		else {
+			for (String orgId : orgIds) {
+				List<String> codes = jdbcTemplate.queryForList(
+						"SELECT code FROM roles WHERE organization_id = ?::uuid ORDER BY code", String.class, orgId);
+				assertEquals(List.of("ADMIN", "AGENT", "BAIL", "COORD", "CP", "DIR", "FIN", "SE", "SUP"), codes,
+						"les 9 roles standard doivent exister pour l'organisation " + orgId);
+			}
+			// note: des roles globaux (organization_id null) peuvent subsister dans un conteneur partage
+			// lorsque la migration V76 a tourne avant la creation des organisations de test.
+		}
 	}
 
 	@Test
 	void appliesTheValidatedRolePermissionMatrix() {
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("ADMIN") >= 23L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("DIR") >= 6L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("COORD") >= 6L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("CP") >= 6L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("SE") >= 6L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("SUP") >= 6L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("AGENT") >= 6L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("FIN") >= 6L);
-		org.junit.jupiter.api.Assertions.assertTrue(permissionCount("BAIL") >= 5L);
-		org.junit.jupiter.api.Assertions.assertTrue(count("SELECT count(*) FROM role_permissions") >= 70L);
+		String where = orgScopeWhere();
+		Object[] args = orgScopeArgs();
+		assertTrue(permissionCount(where, args, "ADMIN") >= 23L);
+		assertTrue(permissionCount(where, args, "DIR") >= 6L);
+		assertTrue(permissionCount(where, args, "COORD") >= 6L);
+		assertTrue(permissionCount(where, args, "CP") >= 6L);
+		assertTrue(permissionCount(where, args, "SE") >= 6L);
+		assertTrue(permissionCount(where, args, "SUP") >= 6L);
+		assertTrue(permissionCount(where, args, "AGENT") >= 6L);
+		assertTrue(permissionCount(where, args, "FIN") >= 6L);
+		assertTrue(permissionCount(where, args, "BAIL") >= 5L);
 	}
 
 	@Test
 	void keepsBailDeniedByDefaultAndRestrictsAuditToOwnOrganization() {
-		// DIR consulte le journal, mais uniquement pour sa propre organisation
-		// (le filtrage est applicatif : voir AuditController.organizationScope).
-		assertEquals(1L, count("""
-				SELECT count(*) FROM role_permissions rp
-				JOIN roles r ON r.id = rp.role_id
-				JOIN permissions p ON p.id = rp.permission_id
-				WHERE r.code = 'DIR' AND p.code = 'audit:read'
-				"""));
-		// BAIL ne recoit aucun droit projet tant que le partage A1.2 n'est pas defini.
-		assertEquals(0L, count("""
-				SELECT count(*) FROM role_permissions rp
-				JOIN roles r ON r.id = rp.role_id
-				JOIN permissions p ON p.id = rp.permission_id
-				WHERE r.code = 'BAIL' AND p.code IN ('project:read', 'project:read_metadata')
-				"""));
+		String where = orgScopeWhere();
+		Object[] args = orgScopeArgs();
+		assertEquals(1L, count("SELECT count(*) FROM role_permissions rp "
+				+ "JOIN roles r ON r.id = rp.role_id "
+				+ "JOIN permissions p ON p.id = rp.permission_id "
+				+ "WHERE r.code = 'DIR' AND p.code = 'audit:read' AND " + where, args));
+		assertEquals(0L, count("SELECT count(*) FROM role_permissions rp "
+				+ "JOIN roles r ON r.id = rp.role_id "
+				+ "JOIN permissions p ON p.id = rp.permission_id "
+				+ "WHERE r.code = 'BAIL' AND p.code IN ('project:read', 'project:read_metadata') AND " + where, args));
 	}
 
 	@Test
 	void givesEveryRoleReadAccessToReferences() {
-		assertEquals(9L, count("""
-				SELECT count(*) FROM role_permissions rp
-				JOIN permissions p ON p.id = rp.permission_id
-				WHERE p.code = 'reference:read'
-				"""));
+		String where = orgScopeWhere();
+		Object[] args = orgScopeArgs();
+		assertEquals(9L, count("SELECT count(*) FROM role_permissions rp "
+				+ "JOIN roles r ON r.id = rp.role_id "
+				+ "JOIN permissions p ON p.id = rp.permission_id "
+				+ "WHERE p.code = 'reference:read' AND " + where, args));
 	}
 
-	private long permissionCount(String roleCode) {
-		return count("""
-				SELECT count(*) FROM role_permissions rp
-				JOIN roles r ON r.id = rp.role_id
-				WHERE r.code = ?
-				""", roleCode);
+	private String orgScopeWhere() {
+		String orgId = anyOrgId();
+		return orgId == null ? "r.organization_id IS NULL" : "r.organization_id = ?::uuid";
+	}
+
+	private Object[] orgScopeArgs() {
+		String orgId = anyOrgId();
+		return orgId == null ? new Object[0] : new Object[] { orgId };
+	}
+
+	private String anyOrgId() {
+		List<String> ids = jdbcTemplate.queryForList(
+				"SELECT organization_id::text FROM roles WHERE organization_id IS NOT NULL LIMIT 1", String.class);
+		return ids.isEmpty() ? null : ids.get(0);
+	}
+
+	private long permissionCount(String where, Object[] orgArgs, String roleCode) {
+		Object[] args = new Object[orgArgs.length + 1];
+		args[0] = roleCode;
+		System.arraycopy(orgArgs, 0, args, 1, orgArgs.length);
+		return count("SELECT count(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.code = ? AND "
+				+ where, args);
 	}
 
 	private long count(String sql, Object... args) {

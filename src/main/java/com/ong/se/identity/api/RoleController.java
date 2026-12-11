@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,7 +43,7 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/v1/roles")
 @Validated
-@Tag(name = "Administration des rôles", description = "Rôles système protégés, rôles personnalisés et "
+@Tag(name = "Administration des r├┤les", description = "R├┤les syst├¿me prot├®g├®s, r├┤les personnalis├®s et "
 		+ "configuration des permissions (U-06, U-07, B-07, B-10).")
 public class RoleController {
 
@@ -58,28 +59,28 @@ public class RoleController {
 
 	@GetMapping
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:read')")
-	@Operation(summary = "Lister les rôles", description = "Tous les rôles (système et personnalisés) triés par "
-			+ "code, avec l'indicateur de protection `system`. Référentiel global, réponse non paginée. "
+	@Operation(summary = "Lister les r├┤les", description = "Tous les r├┤les (syst├¿me et personnalis├®s) tri├®s par "
+			+ "code, avec l'indicateur de protection `system`. R├®f├®rentiel global, r├®ponse non pagin├®e. "
 			+ "Droit requis : `role:read`.")
 	@io.swagger.v3.oas.annotations.responses.ApiResponses({
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
-					description = "Liste des rôles"),
+					description = "Liste des r├┤les"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
 					description = "Access token absent ou invalide (UNAUTHENTICATED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
 					description = "Droit role:read absent (ACCESS_DENIED)") })
-	public ResponseEntity<ApiResponse<List<RoleListItem>>> list() {
-		return ResponseEntity.ok(responseFactory.ok(roleAdministrationService.list()));
+	public ResponseEntity<ApiResponse<List<RoleListItem>>> list(@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(roleAdministrationService.list(principal)));
 	}
 
 	@PostMapping
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:create')")
-	@Operation(summary = "Créer un rôle personnalisé", description = "Rôle non système au code unique normalisé "
-			+ "en majuscules (B-13). Les permissions sont posées ensuite par "
-			+ "`PUT /roles/{roleId}/permissions`. Code déjà utilisé → 409. Droit requis : `role:create`.")
+	@Operation(summary = "Cr├®er un r├┤le personnalis├®", description = "R├┤le non syst├¿me au code unique normalis├® "
+			+ "en majuscules (B-13). Les permissions sont pos├®es ensuite par "
+			+ "`PUT /roles/{roleId}/permissions`. Code d├®j├á utilis├® ÔåÆ 409. Droit requis : `role:create`.")
 	@io.swagger.v3.oas.annotations.responses.ApiResponses({
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201",
-					description = "Rôle créé sans permission, Location vers sa fiche"),
+					description = "R├┤le cr├®├® sans permission, Location vers sa fiche"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
 					description = "Champs invalides (VALIDATION_ERROR)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
@@ -87,13 +88,13 @@ public class RoleController {
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
 					description = "Droit role:create absent (ACCESS_DENIED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
-					description = "Code de rôle déjà utilisé (CONFLICT)") })
+					description = "Code de r├┤le d├®j├á utilis├® (CONFLICT)") })
 	public ResponseEntity<ApiResponse<RoleDetail>> create(
-			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Code, libellé et description du "
-					+ "rôle", required = true,
+			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Code, libell├® et description du "
+					+ "r├┤le", required = true,
 					content = @Content(schema = @Schema(implementation = CreateRoleRequest.class),
 							examples = @ExampleObject(name = "exemple", value = "{\"code\":\"SUPERVISEUR_TERRAIN\",\"name\":\"Superviseur terrain\","
-									+ "\"description\":\"Supervision des équipes de terrain\"}")))
+									+ "\"description\":\"Supervision des ├®quipes de terrain\"}")))
 			@Valid @RequestBody CreateRoleRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		RoleDetail created = roleAdministrationService.create(principal, request, ClientInfo.ip(http),
@@ -103,47 +104,48 @@ public class RoleController {
 
 	@GetMapping("/{roleId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:read')")
-	@Operation(summary = "Obtenir le détail d'un rôle", description = "Code, libellé, indicateurs `system` et "
-			+ "liste triée des permissions du rôle. Droit requis : `role:read`.")
+	@Operation(summary = "Obtenir le d├®tail d'un r├┤le", description = "Code, libell├®, indicateurs `system` et "
+			+ "liste tri├®e des permissions du r├┤le. Droit requis : `role:read`.")
 	@io.swagger.v3.oas.annotations.responses.ApiResponses({
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
-					description = "Détail du rôle"),
+					description = "D├®tail du r├┤le"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
 					description = "Access token absent ou invalide (UNAUTHENTICATED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
 					description = "Droit role:read absent (ACCESS_DENIED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
-					description = "Rôle inconnu (NOT_FOUND)") })
+					description = "R├┤le inconnu (NOT_FOUND)") })
 	public ResponseEntity<ApiResponse<RoleDetail>> detail(
-			@Parameter(description = "Identifiant du rôle") @PathVariable UUID roleId) {
-		return ResponseEntity.ok(responseFactory.ok(roleAdministrationService.detail(roleId)));
+			@Parameter(description = "Identifiant du r?le") @PathVariable("roleId") UUID roleId,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(roleAdministrationService.detail(principal, roleId)));
 	}
 
 	@PatchMapping("/{roleId}")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:update')")
-	@Operation(summary = "Modifier un rôle", description = "Champs autorisés : libellé et description. Le code est "
-			+ "immuable, les rôles système sont protégés (409, B-07/N-08) et tout champ inconnu est refusé "
-			+ "(400). En-tête `If-Match` optionnel : version obsolète → 409. Ce changement ne touche pas aux "
+	@Operation(summary = "Modifier un r├┤le", description = "Champs autoris├®s : libell├® et description. Le code est "
+			+ "immuable, les r├┤les syst├¿me sont prot├®g├®s (409, B-07/N-08) et tout champ inconnu est refus├® "
+			+ "(400). En-t├¬te `If-Match` optionnel : version obsol├¿te ÔåÆ 409. Ce changement ne touche pas aux "
 			+ "droits effectifs. Droit requis : `role:update`.")
 	@io.swagger.v3.oas.annotations.responses.ApiResponses({
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
-					description = "Rôle mis à jour"),
+					description = "R├┤le mis ├á jour"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-					description = "Champ vide, inconnu ou code tenté (VALIDATION_ERROR)"),
+					description = "Champ vide, inconnu ou code tent├® (VALIDATION_ERROR)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
 					description = "Access token absent ou invalide (UNAUTHENTICATED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
 					description = "Droit role:update absent (ACCESS_DENIED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
-					description = "Rôle inconnu (NOT_FOUND)"),
+					description = "R├┤le inconnu (NOT_FOUND)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
-					description = "Rôle système protégé ou version obsolète (CONFLICT)") })
+					description = "R├┤le syst├¿me prot├®g├® ou version obsol├¿te (CONFLICT)") })
 	public ResponseEntity<ApiResponse<RoleDetail>> update(
-			@Parameter(description = "Identifiant du rôle") @PathVariable UUID roleId,
-			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Libellé et/ou description à "
+			@Parameter(description = "Identifiant du r├┤le") @PathVariable UUID roleId,
+			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Libell├® et/ou description ├á "
 					+ "modifier", required = true,
 					content = @Content(schema = @Schema(implementation = UpdateRoleRequest.class),
-							examples = @ExampleObject(name = "exemple", value = "{\"name\":\"Superviseur terrain\",\"description\":\"Périmètre terrain étendu\"}")))
+							examples = @ExampleObject(name = "exemple", value = "{\"name\":\"Superviseur terrain\",\"description\":\"P├®rim├¿tre terrain ├®tendu\"}")))
 			@Valid @RequestBody UpdateRoleRequest request,
 			@Parameter(description = "Version de la ressource pour la modification concurrente (optimistic locking)")
 			@RequestHeader(value = "If-Match", required = false) String ifMatch,
@@ -154,14 +156,14 @@ public class RoleController {
 
 	@PutMapping("/{roleId}/permissions")
 	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:update_permissions')")
-	@Operation(summary = "Remplacer les permissions d'un rôle", description = "Opération atomique : la liste "
-			+ "envoyée devient la liste complète des permissions du rôle (vide autorisée). Codes inconnus → 400 ; "
-			+ "rôles système protégés → 409 ; retrait du dernier droit d'administration des rôles → 409 "
-			+ "(B-10). Les porteurs voient leurs droits réévalués immédiatement (N-06). "
+	@Operation(summary = "Remplacer les permissions d'un r├┤le", description = "Op├®ration atomique : la liste "
+			+ "envoy├®e devient la liste compl├¿te des permissions du r├┤le (vide autoris├®e). Codes inconnus ÔåÆ 400 ; "
+			+ "r├┤les syst├¿me prot├®g├®s ÔåÆ 409 ; retrait du dernier droit d'administration des r├┤les ÔåÆ 409 "
+			+ "(B-10). Les porteurs voient leurs droits r├®├®valu├®s imm├®diatement (N-06). "
 			+ "Droit requis : `role:update_permissions`.")
 	@io.swagger.v3.oas.annotations.responses.ApiResponses({
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
-					description = "Permissions remplacées, détail du rôle renvoyé"),
+					description = "Permissions remplac├®es, d├®tail du r├┤le renvoy├®"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
 					description = "Code de permission inconnu ou liste invalide (VALIDATION_ERROR)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
@@ -169,13 +171,13 @@ public class RoleController {
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
 					description = "Droit role:update_permissions absent (ACCESS_DENIED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
-					description = "Rôle inconnu (NOT_FOUND)"),
+					description = "R├┤le inconnu (NOT_FOUND)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
-					description = "Rôle système, version obsolète ou dernier administrateur (CONFLICT)") })
+					description = "R├┤le syst├¿me, version obsol├¿te ou dernier administrateur (CONFLICT)") })
 	public ResponseEntity<ApiResponse<RoleDetail>> replacePermissions(
-			@Parameter(description = "Identifiant du rôle") @PathVariable UUID roleId,
-			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Liste complète des codes de "
-					+ "permission souhaités", required = true,
+			@Parameter(description = "Identifiant du r├┤le") @PathVariable UUID roleId,
+			@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Liste compl├¿te des codes de "
+					+ "permission souhait├®s", required = true,
 					content = @Content(schema = @Schema(implementation = ReplaceRolePermissionsRequest.class),
 							examples = @ExampleObject(name = "exemple", value = "{\"permissionCodes\":[\"user:read\",\"role:read\"]}")))
 			@Valid @RequestBody ReplaceRolePermissionsRequest request,
@@ -184,5 +186,26 @@ public class RoleController {
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ResponseEntity.ok(responseFactory.ok(roleAdministrationService.replacePermissions(principal, roleId,
 				request, ifMatch, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@DeleteMapping("/{roleId}")
+	@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('role:update')")
+	@Operation(summary = "Supprimer un r?le", description = "Supprime un r?le personnalis? de l'organisation si aucune affectation n'existe. "
+			+ "Refuse (409) si le r?le est encore affect? ou syst?me. Droit requis : `role:update`.")
+	@io.swagger.v3.oas.annotations.responses.ApiResponses({
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+					description = "R?le supprim?"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+					description = "Access token absent ou invalide (UNAUTHENTICATED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+					description = "Droit role:update absent (ACCESS_DENIED)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+					description = "R?le introuvable (NOT_FOUND)"),
+			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+					description = "R?le encore affect? ou syst?me (CONFLICT)") })
+	public ResponseEntity<ApiResponse<Void>> delete(@PathVariable("roleId") UUID roleId,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		roleAdministrationService.delete(principal, roleId, ClientInfo.ip(http), ClientInfo.userAgent(http));
+		return ResponseEntity.ok(responseFactory.ok(null));
 	}
 }
