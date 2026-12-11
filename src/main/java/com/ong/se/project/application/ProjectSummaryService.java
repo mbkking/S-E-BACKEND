@@ -63,11 +63,11 @@ public class ProjectSummaryService {
 		long team = teamAssignmentRepository.findByProjectId(projectId).stream().filter(t -> t.isActive()).count();
 
 		BigDecimal committed = commitmentRepository.findByProjectIdOrderByDateDesc(projectId).stream()
-				.filter(c -> !"CANCELLED".equals(c.getStatus()))
+				.filter(c -> !"cancelled".equalsIgnoreCase(c.getStatus()))
 				.map(c -> c.getAmount() == null ? BigDecimal.ZERO : c.getAmount())
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
 		BigDecimal spent = expenseRepository.findByProjectIdOrderByDateDesc(projectId).stream()
-				.filter(e -> "VALIDATED".equals(e.getStatus()) || "PAID".equals(e.getStatus()))
+				.filter(e -> "validated".equalsIgnoreCase(e.getStatus()) || "paid".equalsIgnoreCase(e.getStatus()))
 				.map(e -> e.getAmount() == null ? BigDecimal.ZERO : e.getAmount())
 				.reduce(BigDecimal.ZERO, BigDecimal::add);
 		BigDecimal planned = p.getBudgetAmount() == null ? BigDecimal.ZERO : p.getBudgetAmount();
