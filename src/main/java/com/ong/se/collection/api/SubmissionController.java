@@ -16,9 +16,16 @@ public class SubmissionController {
  public SubmissionController(SubmissionService service, AttachmentService attachmentService, PageRequestFactory pageRequestFactory, ApiResponseFactory responseFactory){ this.service=service; this.attachmentService=attachmentService; this.pageRequestFactory=pageRequestFactory; this.responseFactory=responseFactory; }
 
  @GetMapping @PreAuthorize("hasAuthority('submission:read')") @Operation(summary="Lister soumissions")
- public ResponseEntity<ApiResponse<PageResponse<SubmissionListItem>>> list(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) UUID formId, @RequestParam(required=false) String status, @RequestParam(required=false) Boolean assignedToMe, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal){
+ public ResponseEntity<ApiResponse<PageResponse<SubmissionListItem>>> list(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) UUID formId, @RequestParam(required=false) String status, @RequestParam(required=false) Boolean assignedToMe, @RequestParam(required=false) String from, @RequestParam(required=false) String to, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal){
   Pageable pageable = pageRequestFactory.create(page,size,sort==null?List.of():List.of(sort), SubmissionService.SORT_WHITELIST);
-  return ResponseEntity.ok(responseFactory.ok(PageResponse.of(service.list(principal, projectId, formId, status, assignedToMe, pageable), sortString(pageable))));
+  java.time.Instant fromAt = (from==null||from.isBlank())?null:java.time.Instant.parse(from);
+  java.time.Instant toAt = (to==null||to.isBlank())?null:java.time.Instant.parse(to);
+  return ResponseEntity.ok(responseFactory.ok(PageResponse.of(service.list(principal, projectId, formId, status, assignedToMe, fromAt, toAt, pageable), sortString(pageable))));
+ }
+
+ @GetMapping("/summary") @PreAuthorize("hasAuthority('submission:read')") @Operation(summary="Synth?se soumissions")
+ public ResponseEntity<ApiResponse<java.util.Map<String,Object>>> summary(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) UUID formId, @AuthenticationPrincipal AuthenticatedUser principal){
+  return ResponseEntity.ok(responseFactory.ok(service.summary(principal, projectId, formId)));
  }
 
  @PostMapping @PreAuthorize("hasAuthority('submission:create')") @Operation(summary="Créer soumission")

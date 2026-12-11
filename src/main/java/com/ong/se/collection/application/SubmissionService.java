@@ -36,6 +36,10 @@ public class SubmissionService {
 
  @Transactional(readOnly=true)
  public Page<SubmissionListItem> list(AuthenticatedUser actor, UUID projectId, UUID formId, String status, Boolean assignedToMe, Pageable pageable){
+  return list(actor, projectId, formId, status, assignedToMe, null, null, pageable);
+ }
+
+ public Page<SubmissionListItem> list(AuthenticatedUser actor, UUID projectId, UUID formId, String status, Boolean assignedToMe, java.time.Instant from, java.time.Instant to, Pageable pageable){
   if (projectId!=null) scopeGuard.requireProject(actor.userId(), projectId);
   if (formId!=null){
    // M4-A1 : un filtre formId hors perimetre doit renvoyer 404 masque (sinon la liste d un formulaire etrangere serait exposee).
@@ -58,11 +62,28 @@ public class SubmissionService {
   if (projectId!=null) spec = spec.and((root,q,cb)->cb.equal(root.get("project").get("id"), projectId));
   if (formId!=null) spec = spec.and((root,q,cb)->cb.equal(root.get("form").get("id"), formId));
   if (status!=null && !status.isBlank()) spec = spec.and((root,q,cb)->cb.equal(root.get("status"), parseStatus(status)));
+  if (from!=null) spec = spec.and((root,q,cb)->cb.greaterThanOrEqualTo(root.get("createdAt"), from));
+  if (to!=null) spec = spec.and((root,q,cb)->cb.lessThanOrEqualTo(root.get("createdAt"), to));
   if (Boolean.TRUE.equals(assignedToMe)) {
    // Collecte attribuee a l'agent : createur ou agent explicitement affecte.
    spec = spec.and((root,q,cb)->cb.or(cb.equal(root.get("createdBy").get("id"), actor.userId()), cb.equal(root.get("assignedTo").get("id"), actor.userId())));
   }
   return submissionRepository.findAll(spec, pageable).map(this::toListItem);
+ }
+
+ public java.util.Map<String, Object> summary(AuthenticatedUser actor, UUID projectId, UUID formId) {
+  Page<SubmissionListItem> page = list(actor, projectId, formId, null, null, null, null, org.springframework.data.domain.PageRequest.of(0, 500));
+  java.util.Map<String, Long> byStatus = new java.util.LinkedHashMap<>();
+  for (SubmissionListItem item : page.getContent()) {
+   String key = item.status() == null ? "UNKNOWN" : item.status();
+   byStatus.put(key, byStatus.getOrDefault(key, 0L) + 1L);
+  }
+  java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+  out.put("projectId", projectId);
+  out.put("formId", formId);
+  out.put("total", page.getTotalElements());
+  out.put("byStatus", byStatus);
+  return out;
  }
 
  @Transactional
