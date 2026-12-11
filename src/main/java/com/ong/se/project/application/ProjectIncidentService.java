@@ -1,7 +1,9 @@
 package com.ong.se.project.application;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -36,9 +38,13 @@ public class ProjectIncidentService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<IncidentView> list(AuthenticatedUser actor, UUID projectId) {
+	public List<IncidentView> list(AuthenticatedUser actor, UUID projectId, String status, String severity,
+			LocalDate from, LocalDate to) {
 		requireProject(actor, projectId);
-		return incidentRepository.findByProjectIdOrderByCreatedAtDesc(projectId).stream().map(this::toView).toList();
+		String normalizedStatus = status == null || status.isBlank() ? null : normalizeStatus(status);
+		String normalizedSeverity = severity == null || severity.isBlank() ? null : normalizeSeverity(severity);
+		return incidentRepository.search(projectId, normalizedStatus, normalizedSeverity, from, to).stream()
+				.map(this::toView).toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -78,17 +84,43 @@ public class ProjectIncidentService {
 		if (request.description() != null) {
 			incident.setDescription(trimToNull(request.description()));
 		}
+		if (request.category() != null) {
+			incident.setCategory(trimToNull(request.category()));
+		}
 		if (request.severity() != null) {
 			incident.setSeverity(normalizeSeverity(request.severity()));
 		}
 		if (request.status() != null) {
-			incident.setStatus(normalizeStatus(request.status()));
+			String next = normalizeStatus(request.status());
+			validateStatusTransition(incident.getStatus(), next);
+			incident.setStatus(next);
+		}
+		if (request.impact() != null) {
+			incident.setImpact(trimToNull(request.impact()));
 		}
 		if (request.incidentDate() != null) {
 			incident.setIncidentDate(request.incidentDate());
 		}
+		if (request.detectedAt() != null) {
+			incident.setDetectedAt(request.detectedAt());
+		}
+		if (request.dueDate() != null) {
+			incident.setDueDate(request.dueDate());
+		}
+		if (request.ownerUserId() != null) {
+			incident.setOwnerUserId(request.ownerUserId());
+		}
 		if (request.resolution() != null) {
 			incident.setResolution(trimToNull(request.resolution()));
+		}
+		if (request.linkedRiskId() != null) {
+			incident.setLinkedRiskId(request.linkedRiskId());
+		}
+		if (request.linkedActivityId() != null) {
+			incident.setLinkedActivityId(request.linkedActivityId());
+		}
+		if (request.linkedCorrectiveActionId() != null) {
+			incident.setLinkedCorrectiveActionId(request.linkedCorrectiveActionId());
 		}
 		syncResolvedAt(incident);
 		incidentRepository.save(incident);
@@ -105,15 +137,25 @@ public class ProjectIncidentService {
 	private void applyCreate(ProjectIncident incident, CreateIncidentRequest request, UUID actorId) {
 		incident.setCode(trimToNull(request.code()));
 		incident.setDescription(trimToNull(request.description()));
+		incident.setCategory(trimToNull(request.category()));
 		if (request.severity() != null && !request.severity().isBlank()) {
 			incident.setSeverity(normalizeSeverity(request.severity()));
 		}
 		if (request.status() != null && !request.status().isBlank()) {
-			incident.setStatus(normalizeStatus(request.status()));
+			String next = normalizeStatus(request.status());
+			validateStatusTransition("OPEN", next); // initial
+			incident.setStatus(next);
 		}
+		incident.setImpact(trimToNull(request.impact()));
 		incident.setIncidentDate(request.incidentDate());
+		incident.setDetectedAt(request.detectedAt());
+		incident.setDueDate(request.dueDate());
+		incident.setOwnerUserId(request.ownerUserId());
 		incident.setReportedBy(actorId);
 		incident.setResolution(trimToNull(request.resolution()));
+		incident.setLinkedRiskId(request.linkedRiskId());
+		incident.setLinkedActivityId(request.linkedActivityId());
+		incident.setLinkedCorrectiveActionId(request.linkedCorrectiveActionId());
 		syncResolvedAt(incident);
 	}
 
@@ -122,9 +164,29 @@ public class ProjectIncidentService {
 			if (incident.getResolvedAt() == null) {
 				incident.setResolvedAt(Instant.now());
 			}
+			if ("CLOSED".equals(incident.getStatus()) && incident.getClosedAt() == null) {
+				incident.setClosedAt(Instant.now());
+			}
 		}
 		else {
 			incident.setResolvedAt(null);
+			incident.setClosedAt(null);
+		}
+	}
+
+	private static void validateStatusTransition(String current, String next) {
+		if (current == null || current.equals(next)) {
+			return;
+		}
+		boolean allowed = switch (current) {
+			case "OPEN" -> "IN_PROGRESS".equals(next) || "RESOLVED".equals(next) || "CLOSED".equals(next);
+			case "IN_PROGRESS" -> "OPEN".equals(next) || "RESOLVED".equals(next) || "CLOSED".equals(next);
+			case "RESOLVED" -> "IN_PROGRESS".equals(next) || "CLOSED".equals(next) || "OPEN".equals(next);
+			case "CLOSED" -> "IN_PROGRESS".equals(next) || "OPEN".equals(next);
+			default -> true;
+		};
+		if (!allowed) {
+			throw new ValidationException("status", "transition de statut invalide: " + current + " -> " + next);
 		}
 	}
 
@@ -143,8 +205,10 @@ public class ProjectIncidentService {
 
 	private IncidentView toView(ProjectIncident i) {
 		return new IncidentView(i.getId(), i.getProject().getId(), i.getCode(), i.getTitle(), i.getDescription(),
-				i.getSeverity(), i.getStatus(), i.getIncidentDate(), i.getReportedBy(), i.getResolvedAt(),
-				i.getResolution(), i.getCreatedAt(), i.getUpdatedAt());
+				i.getCategory(), i.getSeverity(), i.getStatus(), i.getImpact(), i.getIncidentDate(), i.getDetectedAt(),
+				i.getDueDate(), i.getReportedBy(), i.getOwnerUserId(), i.getResolvedAt(), i.getClosedAt(),
+				i.getResolution(), i.getLinkedRiskId(), i.getLinkedActivityId(), i.getLinkedCorrectiveActionId(),
+				i.getCreatedAt(), i.getUpdatedAt());
 	}
 
 	private static String trimToNull(String value) {
@@ -156,7 +220,7 @@ public class ProjectIncidentService {
 	}
 
 	private static String normalizeSeverity(String value) {
-		String v = value.trim().toUpperCase();
+		String v = value.trim().toUpperCase(Locale.ROOT);
 		return switch (v) {
 			case "LOW", "MEDIUM", "HIGH", "CRITICAL" -> v;
 			default -> throw new ValidationException("severity", "severity invalide (LOW, MEDIUM, HIGH, CRITICAL)");
@@ -164,7 +228,7 @@ public class ProjectIncidentService {
 	}
 
 	private static String normalizeStatus(String value) {
-		String v = value.trim().toUpperCase();
+		String v = value.trim().toUpperCase(Locale.ROOT);
 		return switch (v) {
 			case "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED" -> v;
 			default -> throw new ValidationException("status", "status invalide (OPEN, IN_PROGRESS, RESOLVED, CLOSED)");

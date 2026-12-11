@@ -1,8 +1,10 @@
 package com.ong.se.project.api;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ong.se.common.api.ApiResponse;
@@ -46,8 +49,12 @@ public class ProjectIncidentController {
 	@PreAuthorize("hasAuthority('project:read')")
 	@Operation(summary = "Lister les incidents d'un projet")
 	public ResponseEntity<ApiResponse<List<IncidentView>>> list(@PathVariable UUID projectId,
+			@RequestParam(required = false) String status,
+			@RequestParam(required = false) String severity,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
-		return ResponseEntity.ok(responseFactory.ok(service.list(principal, projectId)));
+		return ResponseEntity.ok(responseFactory.ok(service.list(principal, projectId, status, severity, from, to)));
 	}
 
 	@GetMapping("/{incidentId}")
