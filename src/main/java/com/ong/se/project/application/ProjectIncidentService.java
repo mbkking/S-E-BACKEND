@@ -20,6 +20,7 @@ import com.ong.se.project.domain.ProjectIncident;
 import com.ong.se.project.domain.ProjectRef;
 import com.ong.se.project.infrastructure.ProjectIncidentRepository;
 import com.ong.se.project.infrastructure.ProjectRefRepository;
+import com.ong.se.transversal.application.NotificationInboxService;
 
 @Service
 public class ProjectIncidentService {
@@ -29,12 +30,14 @@ public class ProjectIncidentService {
 	private final ProjectIncidentRepository incidentRepository;
 	private final ProjectRefRepository projectRepository;
 	private final ScopeGuard scopeGuard;
+	private final NotificationInboxService notificationInboxService;
 
 	public ProjectIncidentService(ProjectIncidentRepository incidentRepository, ProjectRefRepository projectRepository,
-			ScopeGuard scopeGuard) {
+			ScopeGuard scopeGuard, NotificationInboxService notificationInboxService) {
 		this.incidentRepository = incidentRepository;
 		this.projectRepository = projectRepository;
 		this.scopeGuard = scopeGuard;
+		this.notificationInboxService = notificationInboxService;
 	}
 
 	@Transactional(readOnly = true)
@@ -62,6 +65,7 @@ public class ProjectIncidentService {
 		ProjectIncident incident = new ProjectIncident(project, request.title().trim());
 		applyCreate(incident, request, actor.userId());
 		incidentRepository.save(incident);
+		notifyCriticalIncident(incident);
 		return toView(incident);
 	}
 
@@ -124,6 +128,7 @@ public class ProjectIncidentService {
 		}
 		syncResolvedAt(incident);
 		incidentRepository.save(incident);
+		notifyCriticalIncident(incident);
 		return toView(incident);
 	}
 
@@ -233,5 +238,21 @@ public class ProjectIncidentService {
 			case "OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED" -> v;
 			default -> throw new ValidationException("status", "status invalide (OPEN, IN_PROGRESS, RESOLVED, CLOSED)");
 		};
+	}
+
+	private void notifyCriticalIncident(ProjectIncident incident) {
+		if (incident == null || incident.getOwnerUserId() == null) {
+			return;
+		}
+		if (!"CRITICAL".equals(incident.getSeverity()) && !"HIGH".equals(incident.getSeverity())) {
+			return;
+		}
+		if ("CLOSED".equals(incident.getStatus()) || "RESOLVED".equals(incident.getStatus())) {
+			return;
+		}
+		notificationInboxService.publishToUser(incident.getOwnerUserId(), "INCIDENT_CRITICAL",
+				"Incident " + incident.getSeverity().toLowerCase() + " : " + incident.getTitle(),
+				incident.getDescription(),
+				"PROJECT_INCIDENT", incident.getId());
 	}
 }

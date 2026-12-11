@@ -122,6 +122,8 @@ public class TransversalService {
     private final com.ong.se.transversal.infrastructure.ReportShareRepository reportShareRepository;
     private final com.ong.se.transversal.infrastructure.ReportShareAuditRepository reportShareAuditRepository;
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationInboxService notificationInboxService;
 
     public TransversalService(OrganizationSettingRepository settingRepository, NotificationPreferenceRepository notificationRepository, ReportJobRepository reportRepository, ImportJobRepository importRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectStorageService storageService, ObjectMapper objectMapper,
             RegionRepository regionRepository, DepartmentRepository departmentRepository, CommuneRepository communeRepository, VillageRepository villageRepository,
@@ -312,6 +314,9 @@ public class TransversalService {
         if (job.getExtractionDate() == null) job.setExtractionDate(Instant.now());
         reportRepository.save(job);
         auditService.record(AuditService.ACTOR_USER, actor.userId(), "REPORT_PUBLISHED", AuditService.OUTCOME_SUCCESS, null, "ReportJob", job.getId().toString(), ip, ua);
+        if (notificationInboxService != null && job.getRequestedBy() != null) {
+            notificationInboxService.publishToUser(job.getRequestedBy().getId(), "REPORT_PUBLISHED", "Rapport publi?", "Le rapport " + job.getId() + " a ?t? publi?.", "REPORT", job.getId());
+        }
         return toReportView(job);
     }
 

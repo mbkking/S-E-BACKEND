@@ -24,8 +24,8 @@ class FlywayMigrationIntegrationTest extends PostgresIntegrationTest {
 	void appliesAllMigrationsUpToV76() {
 		MigrationInfo current = flyway.info().current();
 		assertNotNull(current);
-		assertEquals("80", current.getVersion().getVersion());
-		assertEquals(80, flyway.info().applied().length);
+		assertEquals("81", current.getVersion().getVersion());
+		assertEquals(81, flyway.info().applied().length);
 	}
 
 	@Test
