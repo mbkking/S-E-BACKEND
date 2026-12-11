@@ -42,6 +42,7 @@ import com.ong.se.project.api.dto.FinanceExpenseView;
 import com.ong.se.project.api.dto.FinanceLineRequest;
 import com.ong.se.project.api.dto.FinanceReallocationRequest;
 import com.ong.se.project.api.dto.FinanceReallocationView;
+import com.ong.se.project.api.dto.FinanceOverviewView;
 import com.ong.se.project.api.dto.FinanceTrancheRequest;
 import com.ong.se.project.api.dto.FinanceTrancheView;
 import com.ong.se.project.domain.BudgetLine;
@@ -818,5 +819,62 @@ public class FinanceService {
 			case "open->settled", "open->cancelled", "settled->cancelled", "cancelled->open" -> true;
 			default -> false;
 		};
+	}
+
+	@Transactional(readOnly = true)
+	public FinanceOverviewView overview(AuthenticatedUser actor, UUID projectId) {
+		requireProject(actor, projectId);
+		ProjectRef project = projectRepository.findById(projectId)
+				.orElseThrow(() -> new NotFoundException("Ressource introuvable."));
+		List<BudgetLine> lines = budgetLineRepository.findByProjectIdOrderByCodeAsc(projectId);
+		List<FinanceCommitment> commitments = commitmentRepository.findByProjectIdOrderByDateDesc(projectId);
+		List<FinanceExpense> expenses = expenseRepository.findByProjectIdOrderByDateDesc(projectId);
+		java.util.Map<UUID, FinanceConvention> conventions = conventionRepository.findByProjectIdOrderByAgreementRefAsc(projectId)
+				.stream().collect(java.util.stream.Collectors.toMap(FinanceConvention::getId, c -> c, (a, b) -> a, java.util.LinkedHashMap::new));
+
+		java.math.BigDecimal planned = lines.stream()
+				.map(l -> l.getPlannedAmount() == null ? java.math.BigDecimal.ZERO : l.getPlannedAmount())
+				.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+		java.math.BigDecimal committed = commitments.stream()
+				.filter(c -> !"cancelled".equals(c.getStatus()))
+				.map(c -> c.getAmount() == null ? java.math.BigDecimal.ZERO : c.getAmount())
+				.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+		java.math.BigDecimal spentValidated = expenses.stream()
+				.filter(e -> "validated".equals(e.getStatus()))
+				.map(e -> e.getAmount() == null ? java.math.BigDecimal.ZERO : e.getAmount())
+				.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+		java.math.BigDecimal spentPending = expenses.stream()
+				.filter(e -> "recorded".equals(e.getStatus()))
+				.map(e -> e.getAmount() == null ? java.math.BigDecimal.ZERO : e.getAmount())
+				.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+		java.math.BigDecimal rejected = expenses.stream()
+				.filter(e -> "rejected".equals(e.getStatus()))
+				.map(e -> e.getAmount() == null ? java.math.BigDecimal.ZERO : e.getAmount())
+				.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+		java.math.BigDecimal remainingToCommit = planned.subtract(committed);
+
+		java.util.Map<UUID, FinanceOverviewView.DonorSummary> byDonor = new java.util.LinkedHashMap<>();
+		for (BudgetLine line : lines) {
+			UUID conventionId = line.getConventionId();
+			FinanceConvention convention = conventionId == null ? null : conventions.get(conventionId);
+			UUID donorId = conventionId;
+			String donorName = (convention == null || convention.getDonor() == null) ? "Non affecte" : convention.getDonor().getName();
+			FinanceOverviewView.DonorSummary current = byDonor.getOrDefault(donorId,
+					new FinanceOverviewView.DonorSummary(donorId, donorName, java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO));
+			java.math.BigDecimal linePlanned = line.getPlannedAmount() == null ? java.math.BigDecimal.ZERO : line.getPlannedAmount();
+			java.math.BigDecimal lineCommitted = commitments.stream()
+					.filter(c -> c.getLine().getId().equals(line.getId()) && !"cancelled".equals(c.getStatus()))
+					.map(c -> c.getAmount() == null ? java.math.BigDecimal.ZERO : c.getAmount())
+					.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+			java.math.BigDecimal lineSpent = expenses.stream()
+					.filter(e -> e.getLine().getId().equals(line.getId()) && "validated".equals(e.getStatus()))
+					.map(e -> e.getAmount() == null ? java.math.BigDecimal.ZERO : e.getAmount())
+					.reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+			byDonor.put(donorId, new FinanceOverviewView.DonorSummary(donorId, donorName,
+					current.planned().add(linePlanned), current.committed().add(lineCommitted), current.spentValidated().add(lineSpent)));
+		}
+
+		return new FinanceOverviewView(project.getId(), project.getCurrency(), planned, committed, spentValidated,
+				spentPending, rejected, remainingToCommit, new java.util.ArrayList<>(byDonor.values()));
 	}
 }

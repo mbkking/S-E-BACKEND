@@ -31,6 +31,7 @@ import com.ong.se.project.api.dto.FinanceExpenseView;
 import com.ong.se.project.api.dto.FinanceLineRequest;
 import com.ong.se.project.api.dto.FinanceReallocationRequest;
 import com.ong.se.project.api.dto.FinanceReallocationView;
+import com.ong.se.project.api.dto.FinanceOverviewView;
 import com.ong.se.project.api.dto.FinanceCommitmentRequest;
 import com.ong.se.project.api.dto.FinanceCommitmentStatusRequest;
 import com.ong.se.project.api.dto.FinanceCommitmentView;
@@ -50,6 +51,14 @@ public class FinanceController {
 	public FinanceController(FinanceService service, ApiResponseFactory responseFactory) {
 		this.service = service;
 		this.responseFactory = responseFactory;
+	}
+
+	@GetMapping("/overview")
+	@PreAuthorize("hasAuthority('budget:read')")
+	@Operation(summary = "Vue d'ensemble budgetaire", description = "Totaux prevu/engage/depense/reste et synthese par bailleur. Droit: budget:read.")
+	public ResponseEntity<ApiResponse<FinanceOverviewView>> overview(@PathVariable UUID projectId,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(service.overview(principal, projectId)));
 	}
 
 	@GetMapping
