@@ -30,6 +30,7 @@ import com.ong.se.logframe.api.dto.LogframeListItem;
 import com.ong.se.logframe.api.dto.LogframeView;
 import com.ong.se.logframe.api.dto.ReturnLogframeRequest;
 import com.ong.se.logframe.api.dto.TheoryOfChangeView;
+import com.ong.se.logframe.api.dto.CausalLinkView;
 import com.ong.se.logframe.api.dto.UpdateLogframeRequest;
 import com.ong.se.logframe.application.LogframeService;
 
@@ -86,6 +87,14 @@ public class LogframeController {
 	public ResponseEntity<ApiResponse<Map<String, Object>>> diagram(@PathVariable UUID logframeId,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.ok(responseFactory.ok(service.diagram(principal, logframeId)));
+	}
+
+	@GetMapping("/{logframeId}/causal-links")
+	@PreAuthorize("hasAuthority('logframe:read')")
+	@Operation(summary = "Lister les liens causaux du cadre logique")
+	public ResponseEntity<ApiResponse<java.util.List<CausalLinkView>>> causalLinks(@PathVariable UUID logframeId,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(service.listCausalLinks(principal, logframeId)));
 	}
 
 	@GetMapping("/{logframeId}/theory-of-change")

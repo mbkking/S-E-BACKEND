@@ -22,7 +22,8 @@ public record TheoryOfChangeView(
 		List<LogframeView.ResultView> results,
 		List<AssumptionView> assumptions,
 		List<ChangeLink> changes,
-		List<InterventionLink> interventions) {
+		List<InterventionLink> interventions,
+		List<CausalLinkView> causalLinks) {
 
 	public record ChangeLink(UUID resultId, String level, String code, String title, UUID parentResultId) {
 	}

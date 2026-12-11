@@ -669,10 +669,12 @@ public class LogframeService {
 				.flatMap(r -> r.activityIds().stream()
 						.map(activityId -> new TheoryOfChangeView.InterventionLink(r.id(), activityId)))
 				.toList();
+		List<CausalLinkView> causalLinks = causalLinkRepository.findByLogframeIdOrderByCreatedAtAsc(logframeId)
+				.stream().map(this::toCausalLinkView).toList();
 		return new TheoryOfChangeView(lf.getId(), lf.getProject().getId(), lf.getVersionNumber(),
 				lf.getStatus().name(), lf.getProblemStatement(), lf.getCauses(), lf.getExpectedChanges(),
 				lf.getResultChain(), lf.getExternalConditions(), view.results(), assumptions, changes,
-				interventions);
+				interventions, causalLinks);
 	}
 
 	@Transactional(readOnly = true)
@@ -1109,8 +1111,7 @@ public class LogframeService {
 		if (!target.getLogframe().getId().equals(lf.getId())) {
 			throw new ValidationException("targetResultId", "les deux resultats doivent appartenir au meme cadre logique");
 		}
-		String linkType = (request.linkType() == null || request.linkType().isBlank())
-				? "CONTRIBUE_A" : request.linkType().trim().toUpperCase();
+		String linkType = normalizeCausalLinkType(request.linkType());
 		if (causalLinkRepository.existsBySourceResultIdAndTargetResultIdAndLinkType(sourceResultId, target.getId(), linkType)) {
 			throw new ConflictException("Ce lien causal existe deja.");
 		}
@@ -1137,5 +1138,13 @@ public class LogframeService {
 	private CausalLinkView toCausalLinkView(LogframeCausalLink link) {
 		return new CausalLinkView(link.getId(), link.getLogframe().getId(), link.getSourceResult().getId(),
 				link.getTargetResult().getId(), link.getLinkType(), link.getDescription(), link.getCreatedAt());
+	}
+
+	private static String normalizeCausalLinkType(String value) {
+		String v = (value == null || value.isBlank()) ? "CONTRIBUE_A" : value.trim().toUpperCase(java.util.Locale.ROOT);
+		return switch (v) {
+			case "CONTRIBUE_A", "DEPEND_DE", "BLOQUE", "RENFORCE" -> v;
+			default -> throw new ValidationException("linkType", "type de lien causal invalide (CONTRIBUE_A, DEPEND_DE, BLOQUE, RENFORCE)");
+		};
 	}
 }
