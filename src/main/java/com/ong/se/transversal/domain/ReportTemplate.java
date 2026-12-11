@@ -44,7 +44,7 @@ public class ReportTemplate {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
-	protected ReportTemplate() {
+	public ReportTemplate() {
 	}
 
 	@PrePersist
@@ -66,11 +66,17 @@ public class ReportTemplate {
 
 	public UUID getId() { return id; }
 	public String getCode() { return code; }
+	public void setCode(String code) { this.code = code; }
 	public String getName() { return name; }
+	public void setName(String name) { this.name = name; }
 	public String getReportType() { return reportType; }
+	public void setReportType(String reportType) { this.reportType = reportType; }
 	public String getDescription() { return description; }
+	public void setDescription(String description) { this.description = description; }
 	public String getSections() { return sections; }
+	public void setSections(String sections) { this.sections = sections; }
 	public boolean isActive() { return active; }
+	public void setActive(boolean active) { this.active = active; }
 	public Instant getCreatedAt() { return createdAt; }
 	public Instant getUpdatedAt() { return updatedAt; }
 }

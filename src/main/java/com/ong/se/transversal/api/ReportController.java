@@ -56,6 +56,20 @@ public class ReportController {
         return ResponseEntity.ok(responseFactory.ok(service.getReportTemplate(code)));
     }
 
+    @PostMapping("/templates")
+    @PreAuthorize("hasAuthority('report:publish')")
+    @Operation(summary = "Cr?er un gabarit de rapport", description = "Cr?e un gabarit structur?. Droit: report:publish.")
+    public ResponseEntity<ApiResponse<com.ong.se.transversal.api.dto.ReportTemplateView>> createTemplate(@Valid @RequestBody com.ong.se.transversal.api.dto.ReportTemplateRequest request) {
+        return ResponseEntity.ok(responseFactory.ok(service.createReportTemplate(request)));
+    }
+
+    @PostMapping("/templates/{code}")
+    @PreAuthorize("hasAuthority('report:publish')")
+    @Operation(summary = "Mettre ? jour un gabarit de rapport", description = "Met ? jour un gabarit structur?. Droit: report:publish.")
+    public ResponseEntity<ApiResponse<com.ong.se.transversal.api.dto.ReportTemplateView>> updateTemplate(@PathVariable String code, @Valid @RequestBody com.ong.se.transversal.api.dto.ReportTemplateRequest request) {
+        return ResponseEntity.ok(responseFactory.ok(service.updateReportTemplate(code, request)));
+    }
+
     @GetMapping("/{reportId}")
     @PreAuthorize("hasAuthority('report:read')")
     @Operation(summary = "Obtenir rapport", description = "Metadonnees du rapport. Hors perimetre: 404. Droit: report:read.")

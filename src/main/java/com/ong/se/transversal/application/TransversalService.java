@@ -612,6 +612,41 @@ public class TransversalService {
         return toTemplateView(t);
     }
 
+    @Transactional
+    public ReportTemplateView createReportTemplate(com.ong.se.transversal.api.dto.ReportTemplateRequest req) {
+        String code = req.code().trim().toUpperCase(java.util.Locale.ROOT);
+        if (reportTemplateRepository.findByCodeIgnoreCase(code).isPresent()) {
+            throw new com.ong.se.common.error.ConflictException("Code de gabarit deja existant");
+        }
+        ReportTemplate t = new ReportTemplate();
+        setTemplateFields(t, code, req);
+        reportTemplateRepository.save(t);
+        return toTemplateView(t);
+    }
+
+    @Transactional
+    public ReportTemplateView updateReportTemplate(String code, com.ong.se.transversal.api.dto.ReportTemplateRequest req) {
+        ReportTemplate t = reportTemplateRepository.findByCodeIgnoreCase(code == null ? "" : code.trim())
+                .orElseThrow(() -> new NotFoundException("Gabarit de rapport introuvable."));
+        String newCode = req.code().trim().toUpperCase(java.util.Locale.ROOT);
+        if (!t.getCode().equalsIgnoreCase(newCode) && reportTemplateRepository.findByCodeIgnoreCase(newCode).isPresent()) {
+            throw new com.ong.se.common.error.ConflictException("Code de gabarit deja existant");
+        }
+        setTemplateFields(t, newCode, req);
+        reportTemplateRepository.save(t);
+        return toTemplateView(t);
+    }
+
+    private void setTemplateFields(ReportTemplate t, String code, com.ong.se.transversal.api.dto.ReportTemplateRequest req) {
+        t.setCode(code);
+        t.setName(req.name().trim());
+        t.setReportType(req.reportType().trim().toUpperCase(java.util.Locale.ROOT));
+        t.setDescription(req.description());
+        t.setActive(req.active() == null || req.active());
+        List<String> sections = req.sections() == null ? List.of() : req.sections().stream().filter(v -> v != null && !v.isBlank()).map(v -> v.trim().toUpperCase(java.util.Locale.ROOT)).distinct().toList();
+        t.setSections(writeJson(sections));
+    }
+
     private ReportTemplateView toTemplateView(ReportTemplate t) {
         return new ReportTemplateView(t.getId(), t.getCode(), t.getName(), t.getReportType(), t.getDescription(), readStringList(t.getSections()), t.isActive());
     }
