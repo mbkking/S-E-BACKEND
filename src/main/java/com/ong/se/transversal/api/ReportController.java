@@ -42,6 +42,20 @@ public class ReportController {
         return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString)));
     }
 
+    @GetMapping("/templates")
+    @PreAuthorize("hasAuthority('report:read')")
+    @Operation(summary = "Lister les gabarits de rapport", description = "Liste les gabarits actifs, optionnellement filtr?s par type. Droit: report:read.")
+    public ResponseEntity<ApiResponse<java.util.List<com.ong.se.transversal.api.dto.ReportTemplateView>>> templates(@RequestParam(required=false) String type) {
+        return ResponseEntity.ok(responseFactory.ok(service.listReportTemplates(type)));
+    }
+
+    @GetMapping("/templates/{code}")
+    @PreAuthorize("hasAuthority('report:read')")
+    @Operation(summary = "Obtenir un gabarit de rapport", description = "D?tail d'un gabarit. Droit: report:read.")
+    public ResponseEntity<ApiResponse<com.ong.se.transversal.api.dto.ReportTemplateView>> template(@PathVariable String code) {
+        return ResponseEntity.ok(responseFactory.ok(service.getReportTemplate(code)));
+    }
+
     @GetMapping("/{reportId}")
     @PreAuthorize("hasAuthority('report:read')")
     @Operation(summary = "Obtenir rapport", description = "Metadonnees du rapport. Hors perimetre: 404. Droit: report:read.")

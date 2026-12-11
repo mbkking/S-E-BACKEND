@@ -36,6 +36,9 @@ public class ReportJob {
  @Column(name="review_comment", columnDefinition="TEXT") private String reviewComment;
  @Column(name="approved_at") private Instant approvedAt;
  @Column(name="rejected_at") private Instant rejectedAt;
+
+ @Column(name="template_code", length=80) private String templateCode;
+ @JdbcTypeCode(SqlTypes.JSON) @Column(name="sections", columnDefinition="jsonb", nullable=false) private String sections = "[]";
  protected ReportJob() {}
  public ReportJob(String reportType, String format){ this.reportType=reportType; this.format=format; }
  @PrePersist void prePersist(){ if(id==null) id=UUID.randomUUID(); if(createdAt==null) createdAt=Instant.now(); }
@@ -53,6 +56,8 @@ public class ReportJob {
  public String getReviewComment(){return reviewComment;} public void setReviewComment(String reviewComment){this.reviewComment=reviewComment;}
  public Instant getApprovedAt(){return approvedAt;} public void setApprovedAt(Instant approvedAt){this.approvedAt=approvedAt;}
  public Instant getRejectedAt(){return rejectedAt;} public void setRejectedAt(Instant rejectedAt){this.rejectedAt=rejectedAt;}
+ public String getTemplateCode(){return templateCode;} public void setTemplateCode(String templateCode){this.templateCode=templateCode;}
+ public String getSections(){return sections;} public void setSections(String sections){this.sections=sections;}
  public com.ong.se.organization.domain.Organization getOrganization(){return organization;} public void setOrganization(com.ong.se.organization.domain.Organization organization){this.organization=organization;}
  public Instant getStartedAt(){return startedAt;} public void setStartedAt(Instant startedAt){this.startedAt=startedAt;}
  public Instant getCancelledAt(){return cancelledAt;} public void setCancelledAt(Instant cancelledAt){this.cancelledAt=cancelledAt;}

@@ -62,6 +62,7 @@ import com.ong.se.transversal.api.dto.ImportJobErrorsView;
 import com.ong.se.transversal.api.dto.ImportJobView;
 import com.ong.se.transversal.api.dto.NotificationPreferencesView;
 import com.ong.se.transversal.api.dto.ReportJobView;
+import com.ong.se.transversal.api.dto.ReportTemplateView;
 import com.ong.se.transversal.api.dto.RiskMatrixView;
 import com.ong.se.transversal.api.dto.SettingSchemaView;
 import com.ong.se.transversal.api.dto.SettingView;
@@ -70,12 +71,14 @@ import com.ong.se.transversal.domain.JobStatus;
 import com.ong.se.transversal.domain.NotificationPreference;
 import com.ong.se.transversal.domain.OrganizationSetting;
 import com.ong.se.transversal.domain.ReportJob;
+import com.ong.se.transversal.domain.ReportTemplate;
 import com.ong.se.transversal.domain.ReportShare;
 import com.ong.se.transversal.domain.ReportShareAudit;
 import com.ong.se.transversal.infrastructure.ImportJobRepository;
 import com.ong.se.transversal.infrastructure.NotificationPreferenceRepository;
 import com.ong.se.transversal.infrastructure.OrganizationSettingRepository;
 import com.ong.se.transversal.infrastructure.ReportJobRepository;
+import com.ong.se.transversal.infrastructure.ReportTemplateRepository;
 
 @Service
 public class TransversalService {
@@ -105,6 +108,7 @@ public class TransversalService {
     private final OrganizationSettingRepository settingRepository;
     private final NotificationPreferenceRepository notificationRepository;
     private final ReportJobRepository reportRepository;
+    private final ReportTemplateRepository reportTemplateRepository;
     private final ImportJobRepository importRepository;
     private final ProjectRefRepository projectRepository;
     private final UserRepository userRepository;
@@ -125,7 +129,7 @@ public class TransversalService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationInboxService notificationInboxService;
 
-    public TransversalService(OrganizationSettingRepository settingRepository, NotificationPreferenceRepository notificationRepository, ReportJobRepository reportRepository, ImportJobRepository importRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectStorageService storageService, ObjectMapper objectMapper,
+    public TransversalService(OrganizationSettingRepository settingRepository, NotificationPreferenceRepository notificationRepository, ReportJobRepository reportRepository, ReportTemplateRepository reportTemplateRepository, ImportJobRepository importRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectStorageService storageService, ObjectMapper objectMapper,
             RegionRepository regionRepository, DepartmentRepository departmentRepository, CommuneRepository communeRepository, VillageRepository villageRepository,
             PermissionEvaluator permissionEvaluator,
             com.ong.se.beneficiary.infrastructure.BeneficiaryRepository beneficiaryRepository,
@@ -133,7 +137,7 @@ public class TransversalService {
             com.ong.se.transversal.infrastructure.ReportShareRepository reportShareRepository,
             com.ong.se.transversal.infrastructure.ReportShareAuditRepository reportShareAuditRepository,
             org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.settingRepository = settingRepository; this.notificationRepository = notificationRepository; this.reportRepository = reportRepository; this.importRepository = importRepository; this.projectRepository = projectRepository; this.userRepository = userRepository; this.scopeGuard = scopeGuard; this.permissionEvaluator = permissionEvaluator; this.auditService = auditService; this.storageService = storageService; this.objectMapper = objectMapper;
+        this.settingRepository = settingRepository; this.notificationRepository = notificationRepository; this.reportRepository = reportRepository; this.reportTemplateRepository = reportTemplateRepository; this.importRepository = importRepository; this.projectRepository = projectRepository; this.userRepository = userRepository; this.scopeGuard = scopeGuard; this.permissionEvaluator = permissionEvaluator; this.auditService = auditService; this.storageService = storageService; this.objectMapper = objectMapper;
         this.regionRepository = regionRepository; this.departmentRepository = departmentRepository; this.communeRepository = communeRepository; this.villageRepository = villageRepository;
         this.beneficiaryRepository = beneficiaryRepository; this.indicatorRepository = indicatorRepository; this.reportShareRepository = reportShareRepository; this.reportShareAuditRepository = reportShareAuditRepository; this.jdbcTemplate = jdbcTemplate;
     }
@@ -215,7 +219,31 @@ public class TransversalService {
         } else {
             job.setOrganization(user.getOrganization());
         }
-        job.setFilters(writeJson(req.filters() == null ? Map.of() : req.filters()));
+        Map<String, Object> filters = req.filters() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(req.filters());
+        List<String> sections = req.sections() == null ? List.of() : req.sections().stream().filter(v -> v != null && !v.isBlank()).map(v -> v.trim().toUpperCase(Locale.ROOT)).distinct().toList();
+        if (req.templateCode() != null && !req.templateCode().isBlank()) {
+            ReportTemplate template = reportTemplateRepository.findByCodeIgnoreCase(req.templateCode().trim())
+                    .orElseThrow(() -> new NotFoundException("Gabarit de rapport introuvable."));
+            if (!template.isActive()) throw new ValidationException("templateCode", "gabarit inactif");
+            if (!template.getReportType().equalsIgnoreCase(job.getReportType())) {
+                throw new ValidationException("templateCode", "gabarit incompatible avec le type de rapport");
+            }
+            job.setTemplateCode(template.getCode());
+            if (sections.isEmpty()) {
+                sections = readStringList(template.getSections());
+            } else {
+                List<String> allowed = readStringList(template.getSections());
+                for (String section : sections) {
+                    if (!allowed.contains(section)) {
+                        throw new ValidationException("sections", "section non autorisee pour ce gabarit: " + section);
+                    }
+                }
+            }
+            filters.put("templateCode", template.getCode());
+        }
+        job.setSections(writeJson(sections));
+        filters.put("sections", sections);
+        job.setFilters(writeJson(filters));
         job.setPeriodStart(req.periodStart()); job.setPeriodEnd(req.periodEnd());
         job.setRequestedBy(user);
         job.setStatus(JobStatus.RUNNING);
@@ -569,9 +597,37 @@ public class TransversalService {
         }
         return job;
     }
+        @Transactional(readOnly = true)
+    public List<ReportTemplateView> listReportTemplates(String reportType) {
+        List<ReportTemplate> items = (reportType == null || reportType.isBlank())
+                ? reportTemplateRepository.findByActiveTrueOrderByNameAsc()
+                : reportTemplateRepository.findByReportTypeIgnoreCaseAndActiveTrueOrderByNameAsc(reportType.trim());
+        return items.stream().map(this::toTemplateView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ReportTemplateView getReportTemplate(String code) {
+        ReportTemplate t = reportTemplateRepository.findByCodeIgnoreCase(code == null ? "" : code.trim())
+                .orElseThrow(() -> new NotFoundException("Gabarit de rapport introuvable."));
+        return toTemplateView(t);
+    }
+
+    private ReportTemplateView toTemplateView(ReportTemplate t) {
+        return new ReportTemplateView(t.getId(), t.getCode(), t.getName(), t.getReportType(), t.getDescription(), readStringList(t.getSections()), t.isActive());
+    }
+
+    private List<String> readStringList(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<String>>() { });
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
     private ReportJobView toReportView(ReportJob j) {
         String url = (j.getStatus() == JobStatus.SUCCESS || j.getStatus() == JobStatus.PUBLISHED) && j.getStorageKey() != null ? "/api/v1/reports/" + j.getId() + "/download" : null;
-        return new ReportJobView(j.getId(), j.getReportType(), j.getProject() == null ? null : j.getProject().getId(), j.getFormat(), j.getStatus().name(), j.getWorkflowStatus(), j.getFileName(), url, j.getPublishedAt(), j.getExtractionDate(), j.getCreatedAt(), j.getCompletedAt(), j.getErrorMessage(), j.getReviewComment());
+        return new ReportJobView(j.getId(), j.getReportType(), j.getProject() == null ? null : j.getProject().getId(), j.getFormat(), j.getStatus().name(), j.getWorkflowStatus(), j.getFileName(), url, j.getPublishedAt(), j.getExtractionDate(), j.getCreatedAt(), j.getCompletedAt(), j.getErrorMessage(), j.getReviewComment(), j.getTemplateCode(), readStringList(j.getSections()));
     }
     private ImportJobView toImportView(ImportJob j) { return new ImportJobView(j.getId(), j.getImportType(), j.getStatus().name(), j.getFileName(), j.getTotalRows(), j.getAcceptedRows(), j.getRejectedRows(), j.getWarningRows(), j.getCreatedAt(), j.getCompletedAt()); }
     private boolean canReadImport(AuthenticatedUser actor, ImportJob job) {
