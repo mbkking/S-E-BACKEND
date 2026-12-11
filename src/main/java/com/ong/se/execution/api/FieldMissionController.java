@@ -80,7 +80,7 @@ public class FieldMissionController {
     }
 
     @PostMapping("/field-missions/{missionId}/status")
-    @PreAuthorize("hasAuthority('field_mission:update')")
+    @PreAuthorize("hasAnyAuthority('field_mission:update','field_mission:read')")
     @Operation(summary = "Changer statut mission terrain")
     public ResponseEntity<ApiResponse<FieldMissionView>> updateStatus(@PathVariable UUID missionId,
             @RequestBody FieldMissionStatusRequest request, @AuthenticationPrincipal AuthenticatedUser principal,

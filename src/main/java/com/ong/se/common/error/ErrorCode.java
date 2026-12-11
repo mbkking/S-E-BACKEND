@@ -11,6 +11,7 @@ public enum ErrorCode {
 	BAD_REQUEST(HttpStatus.BAD_REQUEST, "Requête invalide"),
 	UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentification requise"),
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Identifiants invalides"),
+	MFA_REQUIRED(HttpStatus.UNAUTHORIZED, "Code de double authentification requis"),
 	INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Jeton de rafraîchissement invalide"),
 	INVALID_RESET_TOKEN(HttpStatus.UNAUTHORIZED, "Jeton de réinitialisation invalide"),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Accès refusé"),

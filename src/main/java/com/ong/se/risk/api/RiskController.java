@@ -149,6 +149,14 @@ public class RiskController {
         return ResponseEntity.ok(responseFactory.ok(service.progressMitigation(principal, mitigationId, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
     }
 
+    @GetMapping("/mitigations/{mitigationId}/updates")
+    @PreAuthorize("hasAuthority('risk:read')")
+    @Operation(summary = "Historique des avancements d'une mitigation", description = "Mises a jour d'avancement "
+            + "(taux, etat, commentaire, preuve, auteur), de la plus ancienne a la plus recente. B39. Droit: risk:read.")
+    public ResponseEntity<ApiResponse<List<com.ong.se.risk.api.dto.MitigationUpdateView>>> listMitigationUpdates(@PathVariable UUID mitigationId, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(responseFactory.ok(service.listMitigationUpdates(principal, mitigationId)));
+    }
+
     @PostMapping("/mitigations/{mitigationId}/verify")
     @PreAuthorize("hasAuthority('risk:verify_mitigation')")
     @Operation(summary = "Verifier mitigation")

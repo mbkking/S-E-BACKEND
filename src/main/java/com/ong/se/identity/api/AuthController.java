@@ -69,7 +69,8 @@ public class AuthController {
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
 					description = "Validation des champs en échec (VALIDATION_ERROR)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
-					description = "Identifiants invalides ou compte indisponible (INVALID_CREDENTIALS)"),
+					description = "Identifiants invalides ou compte indisponible (INVALID_CREDENTIALS) ; "
+							+ "mot de passe correct mais code de double authentification absent ou faux (MFA_REQUIRED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "429",
 					description = "Fenêtre de débit dépassée (TOO_MANY_REQUESTS)") })
 	public ResponseEntity<ApiResponse<TokenResponse>> login(@Valid @RequestBody LoginRequest request,
@@ -218,6 +219,8 @@ public class AuthController {
 			case RATE_LIMITED -> throw new TooManyRequestsException(
 					"Trop de tentatives. Réessayez plus tard.");
 			case REJECTED -> throw new ApiException(rejectionCode, rejectionMessage(rejectionCode));
+			case MFA_REQUIRED -> throw new ApiException(ErrorCode.MFA_REQUIRED,
+					"Saisissez le code de double authentification (ou un code de secours).");
 		};
 	}
 

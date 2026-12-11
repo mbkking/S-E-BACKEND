@@ -401,6 +401,19 @@ public class RiskService {
         return toMitigationView(m);
     }
 
+    /** B39 : historique des avancements d'une mesure, du plus ancien au plus recent. */
+    @Transactional(readOnly = true)
+    public List<com.ong.se.risk.api.dto.MitigationUpdateView> listMitigationUpdates(AuthenticatedUser actor, UUID mitigationId) {
+        RiskMitigation m = mitigationRepository.findById(mitigationId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireRisk(actor, m.getRisk().getId());
+        return mitigationUpdateRepository.findByMitigationIdOrderByCreatedAtAsc(mitigationId).stream()
+                .map(u -> new com.ong.se.risk.api.dto.MitigationUpdateView(u.getId(), m.getId(), u.getProgress(),
+                        u.getStatus() == null ? null : u.getStatus().name(), u.getProgressComment(),
+                        u.getEvidenceDocumentId(), u.getCreatedBy() == null ? null : u.getCreatedBy().getId(),
+                        u.getCreatedAt()))
+                .toList();
+    }
+
     @Transactional
     public MitigationView verifyMitigation(AuthenticatedUser actor, UUID mitigationId, String ip, String ua) {
         if (!permissionEvaluator.hasPermission(actor.userId(), "risk:verify_mitigation")) {
