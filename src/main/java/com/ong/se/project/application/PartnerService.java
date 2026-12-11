@@ -214,8 +214,12 @@ public class PartnerService {
 		for (ProjectPartnerRequest item : requested) {
 			upsert(project, item);
 		}
+		// Identifiants entre guillemets : la trace est stockée en jsonb.
+		String partnerIds = ids.stream()
+				.map(id -> "\"" + id + "\"")
+				.collect(java.util.stream.Collectors.joining(",", "[", "]"));
 		audit(actor.userId(), "PROJECT_PARTNERS_REPLACED", null,
-				"{\"partnerIds\":" + ids + "}", projectId.toString(), ip, userAgent);
+				"{\"partnerIds\":" + partnerIds + "}", projectId.toString(), ip, userAgent);
 		return listProjectPartners(actor, projectId);
 	}
 
