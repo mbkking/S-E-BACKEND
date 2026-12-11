@@ -66,11 +66,11 @@ public class DocumentController {
 
     @GetMapping("/documents")
     @PreAuthorize("hasAuthority('document:read')")
-    @Operation(summary = "Lister documents", description = "Liste paginee des documents selon filtres projet/categorie/confidentialite/recherche. Droit: document:read.")
+    @Operation(summary = "Lister documents", description = "Liste paginee des documents selon filtres projet/categorie/confidentialite/recherche/lien entite/tag. Droit: document:read.")
     @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Page de documents"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Parametre invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
-    public ResponseEntity<ApiResponse<PageResponse<DocumentView>>> list(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) String category, @RequestParam(required=false) String confidentiality, @RequestParam(required=false) String q, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
+    public ResponseEntity<ApiResponse<PageResponse<DocumentView>>> list(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) String category, @RequestParam(required=false) String confidentiality, @RequestParam(required=false) String q, @RequestParam(required=false) String relatedEntityType, @RequestParam(required=false) UUID relatedEntityId, @RequestParam(required=false) String tag, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
         Pageable pageable = pageRequestFactory.create(page, size, sort == null ? List.of() : List.of(sort), SORT);
-        Page<DocumentView> result = service.list(principal, projectId, category, confidentiality, q, pageable);
+        Page<DocumentView> result = service.list(principal, projectId, category, confidentiality, q, relatedEntityType, relatedEntityId, tag, pageable);
         return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
     }
 
@@ -223,8 +223,8 @@ public class DocumentController {
     @PreAuthorize("hasAuthority('document:read')")
     @Operation(summary = "Rechercher documents", description = "Recherche paginee de documents. Droit: document:read.")
     @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Resultats recherche"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Parametre invalide"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse")})
-    public ResponseEntity<ApiResponse<PageResponse<DocumentView>>> search(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) String category, @RequestParam(required=false) String confidentiality, @RequestParam(required=false) String q, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
-        return list(projectId, category, confidentiality, q, page, size, sort, principal);
+    public ResponseEntity<ApiResponse<PageResponse<DocumentView>>> search(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) String category, @RequestParam(required=false) String confidentiality, @RequestParam(required=false) String q, @RequestParam(required=false) String relatedEntityType, @RequestParam(required=false) UUID relatedEntityId, @RequestParam(required=false) String tag, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal) {
+        return list(projectId, category, confidentiality, q, relatedEntityType, relatedEntityId, tag, page, size, sort, principal);
     }
 
     @GetMapping("/documents/{documentId}/integrity")

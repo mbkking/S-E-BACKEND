@@ -114,6 +114,8 @@ public class DocumentService {
         }
         d.setOwner(user);
         d.setCategory(req.category());
+        d.setDescription(normalizeOptional(req.description()));
+        d.setTags(writeTags(req.tags()));
         d.setConfidentiality(parseConf(req.confidentiality()));
         d.setRelatedEntityType(normalizeOptional(req.relatedEntityType()));
         d.setRelatedEntityId(req.relatedEntityId());
@@ -252,6 +254,11 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public Page<DocumentView> list(AuthenticatedUser actor, UUID projectId, String category, String confidentiality, String q, Pageable pageable) {
+        return list(actor, projectId, category, confidentiality, q, null, null, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<DocumentView> list(AuthenticatedUser actor, UUID projectId, String category, String confidentiality, String q, String relatedEntityType, UUID relatedEntityId, String tag, Pageable pageable) {
         User user = currentUser(actor);
         if (projectId != null) {
             try { scopeGuard.requireProject(actor.userId(), projectId); }
@@ -267,7 +274,23 @@ public class DocumentService {
             }
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
             if (confidentiality != null && !confidentiality.isBlank()) ps.add(cb.equal(root.get("confidentiality"), parseConf(confidentiality)));
-            if (q != null && !q.isBlank()) ps.add(cb.like(cb.lower(root.get("title")), "%" + q.toLowerCase(Locale.ROOT).trim() + "%"));
+            if (q != null && !q.isBlank()) {
+                String like = "%" + q.toLowerCase(Locale.ROOT).trim() + "%";
+                Predicate title = cb.like(cb.lower(root.get("title")), like);
+                Predicate description = cb.like(cb.lower(cb.coalesce(root.get("description"), "")), like);
+                ps.add(cb.or(title, description));
+            }
+            if (relatedEntityType != null && !relatedEntityType.isBlank()) {
+                ps.add(cb.equal(cb.lower(root.get("relatedEntityType")), relatedEntityType.toLowerCase(Locale.ROOT).trim()));
+            }
+            if (relatedEntityId != null) {
+                ps.add(cb.equal(root.get("relatedEntityId"), relatedEntityId));
+            }
+            if (tag != null && !tag.isBlank()) {
+                // simple JSONB text match fallback; tags stored as lowercased JSON array
+                String tagLike = "%" + tag.toLowerCase(Locale.ROOT).trim() + "%";
+                ps.add(cb.like(cb.lower(cb.function("text", String.class, root.get("tags"))), tagLike));
+            }
             if (!canReadSensitive) {
                 ps.add(root.get("confidentiality").in(DocumentConfidentiality.PUBLIC_PROJECT, DocumentConfidentiality.PROJECT));
             }
@@ -372,6 +395,8 @@ public class DocumentService {
         Document d = requireDocument(actor, documentId);
         if (req.title() != null && !req.title().isBlank()) d.setTitle(req.title().trim());
         if (req.category() != null) d.setCategory(req.category());
+        if (req.description() != null) d.setDescription(normalizeOptional(req.description()));
+        if (req.tags() != null) d.setTags(writeTags(req.tags()));
         if (req.confidentiality() != null && !req.confidentiality().isBlank()) d.setConfidentiality(parseConf(req.confidentiality()));
         if (req.relatedEntityType() != null) d.setRelatedEntityType(normalizeOptional(req.relatedEntityType()));
         if (req.relatedEntityId() != null) d.setRelatedEntityId(req.relatedEntityId());
@@ -475,7 +500,41 @@ public class DocumentService {
         return versionRepository.findTopByDocumentIdOrderByVersionNumberDesc(documentId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
     }
 
-    private DocumentView toView(Document d) {
+    private List<String> readTags(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            String v = json.trim();
+            if (!v.startsWith("[") || !v.endsWith("]")) return List.of();
+            v = v.substring(1, v.length() - 1).trim();
+            if (v.isEmpty()) return List.of();
+            List<String> out = new ArrayList<>();
+            for (String part : v.split(",")) {
+                String t = part.trim();
+                if (t.startsWith("\"") && t.endsWith("\"") && t.length() >= 2) t = t.substring(1, t.length() - 1);
+                if (!t.isBlank()) out.add(t);
+            }
+            return out;
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+        private String writeTags(List<String> tags) {
+        if (tags == null) return "[]";
+        List<String> cleaned = tags.stream().filter(t -> t != null && !t.isBlank())
+                .map(t -> t.trim().toLowerCase(Locale.ROOT))
+                .distinct().toList();
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < cleaned.size(); i++) {
+            if (i > 0) sb.append(',');
+            String val = cleaned.get(i).replace("\\", "\\\\").replace("\"", "\\\"");
+            sb.append('"').append(val).append('"');
+        }
+        sb.append(']');
+        return sb.toString();
+    }
+
+private DocumentView toView(Document d) {
         DocumentVersion v = d.getCurrentVersion();
         return new DocumentView(
                 d.getId(),
@@ -484,6 +543,8 @@ public class DocumentService {
                 d.getOwner() == null ? null : d.getOwner().getId(),
                 d.getTitle(),
                 d.getCategory(),
+                d.getDescription(),
+                readTags(d.getTags()),
                 d.getConfidentiality().name(),
                 d.getRelatedEntityType(),
                 d.getRelatedEntityId(),
