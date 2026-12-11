@@ -87,6 +87,17 @@ public class PlatformAdminService {
         roleProvisioningService.provisionForOrganization(org);
 
         PlatformClient client = new PlatformClient(org, name, req.contactEmail(), actor.userId());
+        client.setAcronym(trimToNull(req.acronym()));
+        client.setOrganizationType(trimToNull(req.organizationType()));
+        client.setCountry(trimToNull(req.country()));
+        client.setCity(trimToNull(req.city()));
+        client.setAddress(trimToNull(req.address()));
+        client.setPhone(trimToNull(req.phone()));
+        client.setWebsite(trimToNull(req.website()));
+        client.setContactName(trimToNull(req.contactName()));
+        client.setContactRole(trimToNull(req.contactRole()));
+        client.setContactPersonEmail(trimToNull(req.contactPersonEmail()));
+        client.setContactPhone(trimToNull(req.contactPhone()));
         client.setNotes(req.notes());
         clientRepository.save(client);
 
@@ -290,6 +301,7 @@ public class PlatformAdminService {
     private PlatformClient requireClient(UUID id) { return clientRepository.findById(id).orElseThrow(() -> new NotFoundException("Client introuvable")); }
 
     private String normalizeEmail(String email){ if(email==null||email.isBlank()) throw new ValidationException("email","email requis"); return email.trim().toLowerCase(Locale.ROOT); }
+    private String trimToNull(String v){ return v==null||v.isBlank()?null:v.trim(); }
 
     private String normalizeLicenseStatus(String status){ String s = status==null?"ACTIVE":status.trim().toUpperCase(Locale.ROOT); if(!List.of("ACTIVE","SUSPENDED","EXPIRED").contains(s)) throw new ValidationException("status","statut invalide"); return s; }
 
@@ -297,7 +309,7 @@ public class PlatformAdminService {
 
     private String hash(String raw){ try { MessageDigest md=MessageDigest.getInstance("SHA-256"); return HexFormat.of().formatHex(md.digest(raw.getBytes(StandardCharsets.UTF_8))); } catch(Exception e){ throw new IllegalStateException(e);} }
 
-    private PlatformClientView toClientView(PlatformClient c){ return new PlatformClientView(c.getId(), c.getOrganization().getId(), c.getOrganization().getCode(), c.getDisplayName(), c.getContactEmail(), c.getStatus(), c.getProvisionedAt()); }
+    private PlatformClientView toClientView(PlatformClient c){ return new PlatformClientView(c.getId(), c.getOrganization().getId(), c.getOrganization().getCode(), c.getDisplayName(), c.getAcronym(), c.getOrganizationType(), c.getCountry(), c.getCity(), c.getAddress(), c.getContactEmail(), c.getPhone(), c.getWebsite(), c.getContactName(), c.getContactRole(), c.getContactPersonEmail(), c.getContactPhone(), c.getStatus(), c.getProvisionedAt()); }
     private PlatformLicenseView toLicenseView(PlatformLicense l){ return new PlatformLicenseView(l.getId(), l.getClient().getId(), l.getPlanCode(), l.getStatus(), l.getStartsAt(), l.getEndsAt(), l.getMaxUsers(), l.getNotes()); }
     private PlatformModuleView toModuleView(PlatformModule m){ return new PlatformModuleView(m.getId(), m.getCode(), m.getName(), m.getDescription(), m.isActive()); }
     private PlatformClientModuleView toClientModuleView(PlatformClientModule cm){ return new PlatformClientModuleView(cm.getClientId(), cm.getModuleId(), cm.isEnabled()); }
