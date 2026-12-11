@@ -1290,4 +1290,22 @@ rapport sans approbation, login MFA en INVALID_CREDENTIALS) et devront etre ajus
 | `830aa4e` | B31, B32, B39, B50 |
 | `4efa271` | B35 (V77), B51, B52, B54 |
 
-Hors lot : B43 (connecteur Kobo/ODK), module M11 selon `M11_SPEC_BACKEND.md`.
+| (B43) | Connecteurs KoboToolbox / ODK Central (V78) |
+
+### B43 — connecteurs KoboToolbox / ODK Central (V78)
+- Table `collection_connectors` ; secret (jeton Kobo, mot de passe ODK) chiffre par `SecretCipher`,
+  jamais renvoye (`hasSecret`).
+- API : `GET|POST /projects/{id}/connectors`, `GET|PATCH|DELETE /connectors/{id}`,
+  `GET /connectors/{id}/source-fields` (test + champs), `POST /connectors/{id}/sync`.
+  Droits : `import:read` (lecture), `import:collections` (gestion, synchronisation).
+- Synchronisation : soumissions posterieures au curseur (date de soumission), 2000 au plus par
+  passage, `clientUuid` = UUID source (ou derive) pour le dedoublonnage, une transaction par
+  soumission, collectes creees soumises au nom de l'auteur du connecteur.
+- Periodique : `ConnectorScheduler`, `app.connectors.sync-interval-ms` (30 min), seulement si
+  l'auteur a encore `import:collections` sur le projet.
+- Securite reseau (`ConnectorHttp`) : HTTPS et adresse publique obligatoires, pas de redirection,
+  pagination limitee a l'hote, reponse plafonnee a 30 Mo ; assouplissements
+  `app.connectors.allow-http` et `app.connectors.allow-private-hosts` (serveur ODK interne).
+- Non teste contre un vrai serveur Kobo / ODK (pas d'acces depuis l'environnement de dev).
+
+Hors lot : module M11 selon `M11_SPEC_BACKEND.md`.
