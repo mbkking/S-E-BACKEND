@@ -1282,6 +1282,7 @@ public class ProjectService {
 		if (request.sortOrder() != null) c.setSortOrder(request.sortOrder());
 		if (request.budget() != null) c.setBudget(requireBudget(request.budget(), "budget"));
 		if (request.axisId() != null) c.setAxis(requireAxisInProject(request.axisId(), project.getId()));
+		else if (Boolean.TRUE.equals(request.detachAxis())) c.setAxis(null);
 		componentRepository.save(c);
 		requireComponentBudgetCoversSubcomponents(c);
 		requireProjectBudgetCoversComponents(project);
@@ -1320,6 +1321,13 @@ public class ProjectService {
 		if (request.description() != null) s.setDescription(trimToNull(request.description()));
 		if (request.sortOrder() != null) s.setSortOrder(request.sortOrder());
 		if (request.budget() != null) s.setBudget(requireBudget(request.budget(), "budget"));
+		ProjectComponent previous = s.getComponent();
+		if (request.componentId() != null && !request.componentId().equals(previous.getId())) {
+			ProjectComponent target = componentRepository.findById(request.componentId())
+					.filter(component -> component.getProject().getId().equals(project.getId()))
+					.orElseThrow(() -> new ValidationException("componentId", "composante hors projet"));
+			s.setComponent(target);
+		}
 		subcomponentRepository.save(s);
 		requireComponentBudgetCoversSubcomponents(s.getComponent());
 		audit(actor.userId(), "PROJECT_SUBCOMPONENT_UPDATED", null, "{\"subcomponentId\":\""+s.getId()+"\"}", project.getId().toString(), ip, userAgent);
