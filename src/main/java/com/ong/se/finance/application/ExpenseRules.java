@@ -110,7 +110,7 @@ final class ExpenseRules {
 
 		// Etat et circuit.
 		if (!action.kinds().contains(kind) || !action.from().contains(status) || !stateFits(action.code(), kind, status, facts)) {
-			return new ConflictException("Action « " + action.code() + " » impossible a l'etat " + status + ".");
+			return new ConflictException("Action « " + action.code() + " » impossible à l'état " + status + ".");
 		}
 
 		// Droit de l'etape.
@@ -126,7 +126,7 @@ final class ExpenseRules {
 			case "validate" -> validationRefusal(actor, requester, facts.requesterIsCoordinator());
 			case "pay" -> paymentRefusal(actor, expense, requester);
 			case "disburse" -> requester || actor.userId().equals(expense.getValidatedBy())
-					? new ApiException(ErrorCode.ACCESS_DENIED, "Le demandeur et le valideur ne decaissent pas (R3).")
+					? new ApiException(ErrorCode.ACCESS_DENIED, "Le demandeur et le valideur ne décaissent pas (R3).")
 					: null;
 			// Le demandeur ne fait aucune etape de controle ni de decision sur sa propre depense (R3).
 			case "impute", "check", "sign-po", "order-payment", "check-justification", "settle", "reject" -> requester
@@ -177,7 +177,7 @@ final class ExpenseRules {
 	private static ApiException paymentRefusal(Actor actor, Expense expense, boolean requester) {
 		if (actor.userId().equals(expense.getPaymentOrderedBy())) {
 			return new ApiException(ErrorCode.PAYMENT_SEPARATION_REQUIRED,
-					"Vous avez ordonne ce paiement : un autre que vous doit l'executer (R4).");
+					"Vous avez ordonné ce paiement : un autre que vous doit l'exécuter (R4).");
 		}
 		if (requester || actor.userId().equals(expense.getValidatedBy())) {
 			return new ApiException(ErrorCode.ACCESS_DENIED, "Le demandeur et le valideur ne paient pas (R3).");

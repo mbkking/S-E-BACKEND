@@ -254,7 +254,7 @@ public class ExpenseService {
 		Expense expense = requireReadable(actor, user, expenseId);
 		require("update", actor, expense);
 		if (request.kind() != null && parseKind(request.kind()) != expense.getKind()) {
-			throw new ValidationException("kind", "non modifiable : creez une autre demande");
+			throw new ValidationException("kind", "non modifiable : créez une autre demande");
 		}
 
 		BudgetLine line = requireBudgetLine(request.budgetLineId() != null ? request.budgetLineId() : expense.getBudgetLineId(),
@@ -275,7 +275,7 @@ public class ExpenseService {
 		// Une depense est dans la devise de sa ligne budgetaire : jamais de conversion.
 		String currency = line.getCurrency() == null ? "XOF" : line.getCurrency().toUpperCase(Locale.ROOT);
 		if (request.currency() != null && !request.currency().isBlank() && !request.currency().equalsIgnoreCase(currency)) {
-			throw new ValidationException("currency", "la ligne budgetaire est en " + currency);
+			throw new ValidationException("currency", "la ligne budgétaire est en " + currency);
 		}
 		expense.setCurrency(currency);
 		if (request.quoteDocumentIds() != null) {
@@ -300,24 +300,24 @@ public class ExpenseService {
 			}
 			case PETTY -> {
 				if (expense.getEstimatedAmount().compareTo(settings.getPettyExpenseCeiling()) > 0) {
-					throw new ApiException(ErrorCode.PETTY_CEILING_EXCEEDED, "Au-dela du plafond de "
+					throw new ApiException(ErrorCode.PETTY_CEILING_EXCEEDED, "Au-delà du plafond de "
 							+ settings.getPettyExpenseCeiling().toPlainString() + ", un bon de commande est obligatoire.");
 				}
 				expense.setSplitWarning(splitSuspected(expense, settings));
 			}
 			case ADVANCE -> {
 				long open = expenseRepository.countByRequestedByAndKindAndStatusIn(expense.getRequestedBy(), Kind.ADVANCE, OPEN_ADVANCE);
-				if (open > 0) throw new ConflictException("Une avance precedente n'est pas soldee : justifiez-la d'abord.");
+				if (open > 0) throw new ConflictException("Une avance précédente n'est pas soldée : justifiez-la d'abord.");
 			}
 		}
 
 		BudgetAvailability.LineExecution line = availability.line(expense.getBudgetLineId(), expense.getId());
 		if (line != null && line.available().signum() < 0) {
-			throw new ConflictException("La ligne " + line.code() + " est deja depassee : une revision du budget est necessaire.");
+			throw new ConflictException("La ligne " + line.code() + " est déjà dépassée : une révision du budget est nécessaire.");
 		}
 
 		return transition(user, actor, expense, "SUBMITTED", Status.SUBMITTED,
-				expense.isSplitWarning() ? "Alerte : petites depenses repetees sur la ligne (fractionnement possible)." : null,
+				expense.isSplitWarning() ? "Alerte : petites dépenses répétées sur la ligne (fractionnement possible)." : null,
 				List.of(), ip, ua);
 	}
 
@@ -361,14 +361,14 @@ public class ExpenseService {
 		Expense expense = requireReadable(actor, user, expenseId);
 		require("check", actor, expense);
 		if (request == null || !Boolean.TRUE.equals(request.eligible())) {
-			throw new ValidationException("eligible", "declarez la depense eligible chez le bailleur, ou rejetez-la");
+			throw new ValidationException("eligible", "déclarez la dépense éligible chez le bailleur, ou rejetez-la");
 		}
 
 		requireAvailable(expense, expense.effectiveAmount());
 		FinanceSettings settings = settings(expense.getOrganizationId());
 		if (expense.getKind() == Kind.PURCHASE_ORDER && expense.effectiveAmount().compareTo(settings.getQuotesRequiredAbove()) > 0
 				&& readIds(expense.getQuoteDocumentIds()).size() < settings.getQuotesRequiredCount()) {
-			throw new ConflictException("Au-dela de " + settings.getQuotesRequiredAbove().toPlainString() + ", "
+			throw new ConflictException("Au-delà de " + settings.getQuotesRequiredAbove().toPlainString() + ", "
 					+ settings.getQuotesRequiredCount() + " devis sont exiges.");
 		}
 		expense.setCheckedBy(user.userId());
@@ -399,7 +399,7 @@ public class ExpenseService {
 		PurchaseOrder order;
 		if (existing.isPresent()) {
 			order = existing.get();
-			if (order.isSigned()) throw new ConflictException("Bon de commande deja signe.");
+			if (order.isSigned()) throw new ConflictException("Bon de commande déjà signé.");
 			order.replace(supplier, total, linesJson, user.userId());
 		} else {
 			order = new PurchaseOrder(expense.getId(), numbering.next(expense.getOrganizationId(), "BC", LocalDate.now().getYear()),
@@ -421,7 +421,7 @@ public class ExpenseService {
 		require("sign-po", actor, expense);
 
 		PurchaseOrder order = purchaseOrderRepository.findByExpenseId(expense.getId())
-				.orElseThrow(() -> new ConflictException("Bon de commande a preparer d'abord."));
+				.orElseThrow(() -> new ConflictException("Bon de commande à préparer d'abord."));
 		requireAvailable(expense, order.getAmount());
 		order.sign(user.userId());
 		purchaseOrderRepository.save(order);
@@ -483,7 +483,7 @@ public class ExpenseService {
 				.divide(order.getAmount(), 2, RoundingMode.HALF_UP);
 		BigDecimal tolerance = settings(expense.getOrganizationId()).getInvoiceGapTolerancePercent();
 		if (gap.compareTo(tolerance) > 0) {
-			throw new ConflictException("Ecart facture / bon de commande de " + gap.toPlainString() + " % (tolerance "
+			throw new ConflictException("Écart facture / bon de commande de " + gap.toPlainString() + " % (tolérance "
 					+ tolerance.toPlainString() + " %) : ecart a faire valider, rejetez pour reprendre le circuit.");
 		}
 		if (request.documentId() != null) evidenceGuard.requireUsable(request.documentId(), projectRef(expense));
@@ -516,7 +516,7 @@ public class ExpenseService {
 		require("pay", actor, expense);
 
 		Invoice invoice = invoiceRepository.findFirstByExpenseIdOrderByCreatedAtDesc(expense.getId())
-				.orElseThrow(() -> new ConflictException("Facture absente : on ne paie pas ce qui n'est pas liquide (R8)."));
+				.orElseThrow(() -> new ConflictException("Facture absente : on ne paie pas ce qui n'est pas liquidé (R8)."));
 		PurchaseOrder order = purchaseOrderRepository.findByExpenseId(expense.getId())
 				.orElseThrow(() -> new ConflictException("Bon de commande introuvable."));
 		String method = parseMethod(request.method());
@@ -552,7 +552,7 @@ public class ExpenseService {
 		if (request.proofDocumentId() != null) evidenceGuard.requireUsable(request.proofDocumentId(), projectRef(expense));
 		entries.requireTreasury(expense, method, amount);
 
-		String label = (expense.getKind() == Kind.ADVANCE ? "Avance " : "Depense ") + expense.getReference() + " : " + expense.getObject();
+		String label = (expense.getKind() == Kind.ADVANCE ? "Avance " : "Dépense ") + expense.getReference() + " : " + expense.getObject();
 		JournalEntry entry = expense.getKind() == Kind.ADVANCE
 				? entries.advanceDisbursement(expense, method, amount, paidAt, label, user.userId())
 				: entries.pettyDisbursement(expense, method, amount, paidAt, label, user.userId());
@@ -601,11 +601,11 @@ public class ExpenseService {
 
 		BigDecimal disbursed = expense.effectiveAmount();
 		if (spent.add(returned).compareTo(disbursed) != 0) {
-			throw new ApiException(ErrorCode.UNBALANCED_ENTRY, "Pieces (" + spent.toPlainString() + ") + reliquat ("
-					+ returned.toPlainString() + ") doivent egaler le montant decaisse (" + disbursed.toPlainString() + ").");
+			throw new ApiException(ErrorCode.UNBALANCED_ENTRY, "Pièces (" + spent.toPlainString() + ") + reliquat ("
+					+ returned.toPlainString() + ") doivent égaler le montant décaissé (" + disbursed.toPlainString() + ").");
 		}
 		if (expense.getKind() == Kind.PETTY && returned.signum() == 0 && lines.size() == 0) {
-			throw new ValidationException("lines", "au moins une piece");
+			throw new ValidationException("lines", "au moins une pièce");
 		}
 
 		String linesJson = objectMapper.writeValueAsString(lines);
@@ -614,7 +614,7 @@ public class ExpenseService {
 				.orElseGet(() -> new Justification(expense.getId(), linesJson, returned, user.userId()));
 		justificationRepository.save(justification);
 		return transition(user, actor, expense, "JUSTIFIED", Status.JUSTIFIED,
-				lines.size() + " piece(s), reliquat " + returned.toPlainString(), documents, ip, ua);
+				lines.size() + " pièce(s), reliquat " + returned.toPlainString(), documents, ip, ua);
 	}
 
 	/**
@@ -629,7 +629,7 @@ public class ExpenseService {
 		require("check-justification", actor, expense);
 
 		Justification justification = justificationRepository.findByExpenseId(expense.getId())
-				.orElseThrow(() -> new ConflictException("Aucune piece deposee."));
+				.orElseThrow(() -> new ConflictException("Aucune pièce déposée."));
 		LocalDate today = LocalDate.now();
 		List<String> numbers = new ArrayList<>();
 
@@ -670,7 +670,7 @@ public class ExpenseService {
 		require("settle", actor, expense);
 		BigDecimal balance = entries.advanceBalance(expense);
 		if (balance.signum() != 0) {
-			throw new ConflictException("Le compte 421 de cette avance n'est pas solde (" + balance.toPlainString() + ").");
+			throw new ConflictException("Le compte 421 de cette avance n'est pas soldé (" + balance.toPlainString() + ").");
 		}
 		return transition(user, actor, expense, "SETTLED", Status.SETTLED, commentOf(request), List.of(), ip, ua);
 	}
@@ -690,7 +690,7 @@ public class ExpenseService {
 		Expense expense = requireReadable(actor, user, expenseId);
 		require("reject", actor, expense);
 		String reason = request == null ? null : trimToNull(request.comment());
-		if (reason == null || reason.length() < 5) throw new ValidationException("comment", "motif obligatoire (5 caracteres au moins)");
+		if (reason == null || reason.length() < 5) throw new ValidationException("comment", "motif obligatoire (5 caractères au moins)");
 
 		if (expense.getStatus() == Status.JUSTIFIED) {
 			return transition(user, actor, expense, "JUSTIFICATION_REJECTED", Status.DISBURSED, reason, List.of(), ip, ua);
@@ -796,7 +796,7 @@ public class ExpenseService {
 	private BudgetLine requireBudgetLine(UUID budgetLineId, UUID projectId) {
 		if (budgetLineId == null) throw new ValidationException("budgetLineId", "requis");
 		BudgetLine line = budgetLineRepository.findById(budgetLineId)
-				.orElseThrow(() -> new ValidationException("budgetLineId", "ligne budgetaire introuvable"));
+				.orElseThrow(() -> new ValidationException("budgetLineId", "ligne budgétaire introuvable"));
 		if (!line.getProject().getId().equals(projectId)) throw new ValidationException("budgetLineId", "ligne hors projet");
 		return line;
 	}
@@ -812,7 +812,7 @@ public class ExpenseService {
 	}
 
 	private FinAccount requireCharge(Expense expense) {
-		if (expense.getAccount() == null) throw new ConflictException("Depense non imputee.");
+		if (expense.getAccount() == null) throw new ConflictException("Dépense non imputée.");
 		return expense.getAccount();
 	}
 
@@ -887,14 +887,14 @@ public class ExpenseService {
 		try {
 			return Status.valueOf(raw.trim().toUpperCase(Locale.ROOT));
 		} catch (IllegalArgumentException e) {
-			throw new ValidationException("status", "etat inconnu");
+			throw new ValidationException("status", "état inconnu");
 		}
 	}
 
 	private static String parseMethod(String raw) {
 		String method = raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT);
 		if (!METHODS.contains(method)) {
-			throw new ValidationException("method", "TRANSFER, CHEQUE ou CASH (mobile money non active)");
+			throw new ValidationException("method", "TRANSFER, CHEQUE ou CASH (mobile money non activé)");
 		}
 		return method;
 	}
@@ -905,7 +905,7 @@ public class ExpenseService {
 	}
 
 	private static BigDecimal nonNegative(BigDecimal value, String field) {
-		if (value.signum() < 0) throw new ValidationException(field, "montant negatif");
+		if (value.signum() < 0) throw new ValidationException(field, "montant négatif");
 		return value.setScale(2, RoundingMode.HALF_UP);
 	}
 

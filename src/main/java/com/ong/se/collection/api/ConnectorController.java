@@ -62,9 +62,9 @@ public class ConnectorController {
 
 	@PostMapping("/projects/{projectId}/connectors")
 	@PreAuthorize("hasAuthority('import:collections')")
-	@Operation(summary = "Creer un connecteur KoboToolbox ou ODK Central",
+	@Operation(summary = "Créer un connecteur KoboToolbox ou ODK Central",
 			description = "Kobo : sourceRef = identifiant de l'asset, secret = jeton d'API. ODK Central : "
-					+ "sourceRef = idProjet/idFormulaire, username = e-mail du compte de service, secret = mot de passe. "
+					+ "sourceRef = idProjet/idFormulaire, username = e-mail du compte de service, secret = mot de passé. "
 					+ "HTTPS et adresse publique obligatoires (configurable).")
 	public ResponseEntity<ApiResponse<ConnectorView>> create(@PathVariable UUID projectId,
 			@Valid @RequestBody ConnectorRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
@@ -75,7 +75,7 @@ public class ConnectorController {
 
 	@GetMapping("/connectors/{connectorId}")
 	@PreAuthorize("hasAuthority('import:read')")
-	@Operation(summary = "Detail d'un connecteur")
+	@Operation(summary = "Détail d'un connecteur")
 	public ResponseEntity<ApiResponse<ConnectorView>> get(@PathVariable UUID connectorId,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.ok(responseFactory.ok(service.get(principal, connectorId)));
@@ -94,7 +94,7 @@ public class ConnectorController {
 
 	@DeleteMapping("/connectors/{connectorId}")
 	@PreAuthorize("hasAuthority('import:collections')")
-	@Operation(summary = "Supprimer un connecteur", description = "Les collectes deja importees sont conservees.")
+	@Operation(summary = "Supprimer un connecteur", description = "Les collectes déjà importées sont conservées.")
 	public ResponseEntity<Void> delete(@PathVariable UUID connectorId, @AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
 		service.delete(principal, connectorId, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -104,7 +104,7 @@ public class ConnectorController {
 	@GetMapping("/connectors/{connectorId}/source-fields")
 	@PreAuthorize("hasAuthority('import:collections')")
 	@Operation(summary = "Champs du formulaire source", description = "Teste la connexion et liste les champs "
-			+ "(chemin, libelle, type) pour etablir la correspondance avec les questions BINOV.")
+			+ "(chemin, libellé, type) pour etablir la correspondance avec les questions BINOV.")
 	public ResponseEntity<ApiResponse<List<SourceField>>> sourceFields(@PathVariable UUID connectorId,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.ok(responseFactory.ok(service.sourceFields(principal, connectorId)));
@@ -112,8 +112,8 @@ public class ConnectorController {
 
 	@PostMapping("/connectors/{connectorId}/sync")
 	@PreAuthorize("hasAuthority('import:collections')")
-	@Operation(summary = "Synchroniser maintenant", description = "Recupere les nouvelles soumissions et les cree "
-			+ "comme collectes soumises, a valider par un autre utilisateur.")
+	@Operation(summary = "Synchroniser maintenant", description = "Récupère les nouvelles soumissions et les cree "
+			+ "comme collectes soumises, à valider par un autre utilisateur.")
 	public ResponseEntity<ApiResponse<ConnectorSyncView>> sync(@PathVariable UUID connectorId,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ResponseEntity.ok(responseFactory.ok(

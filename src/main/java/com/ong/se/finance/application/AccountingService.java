@@ -119,7 +119,7 @@ public class AccountingService {
 		String number = requireAccountNumber(request.number());
 		String label = required(request.label(), "label");
 		if (accountRepository.findByOrganizationIdAndNumber(org, number).isPresent()) {
-			throw new ConflictException("Le compte " + number + " existe deja.");
+			throw new ConflictException("Le compte " + number + " existe déjà.");
 		}
 
 		List<String> existing = accountRepository.findByOrganizationIdOrderByNumberAsc(org).stream()
@@ -136,7 +136,7 @@ public class AccountingService {
 	public AccountView updateAccount(AuthenticatedUser actor, UUID accountId, AccountRequest request, String ip, String ua) {
 		FinAccount account = requireAccount(organizationOf(actor), accountId);
 		if (request.number() != null && !request.number().trim().equals(account.getNumber())) {
-			throw new ValidationException("number", "non modifiable : creez un nouveau compte");
+			throw new ValidationException("number", "non modifiable : créez un nouveau compte");
 		}
 		if (request.label() != null) account.setLabel(required(request.label(), "label"));
 		if (request.active() != null) account.setActive(request.active());
@@ -187,9 +187,9 @@ public class AccountingService {
 	public JournalView createJournal(AuthenticatedUser actor, JournalRequest request, String ip, String ua) {
 		UUID org = organizationOf(actor);
 		String code = request.code().trim().toUpperCase(Locale.ROOT);
-		if (!code.matches("[A-Z0-9]{1,10}")) throw new ValidationException("code", "1 a 10 lettres ou chiffres");
+		if (!code.matches("[A-Z0-9]{1,10}")) throw new ValidationException("code", "1 à 10 lettres ou chiffres");
 		if (journalRepository.findByOrganizationIdAndCode(org, code).isPresent()) {
-			throw new ConflictException("Le journal " + code + " existe deja.");
+			throw new ConflictException("Le journal " + code + " existe déjà.");
 		}
 
 		FinJournal.Type type;
@@ -226,18 +226,18 @@ public class AccountingService {
 		FiscalPeriod period = periodRepository.findById(periodId)
 				.filter(item -> item.getOrganizationId().equals(org))
 				.orElseThrow(() -> new NotFoundException(NOT_FOUND));
-		if (!period.isOpen()) throw new ConflictException("Cette periode est deja cloturee.");
+		if (!period.isOpen()) throw new ConflictException("Cette période est déjà clôturée.");
 
 		LocalDate first = LocalDate.of(period.getYear(), period.getMonth(), 1);
 		LocalDate last = first.withDayOfMonth(first.lengthOfMonth());
 		long drafts = entryRepository.countDrafts(org, first, last);
 		if (drafts > 0) {
-			throw new ConflictException(drafts + " ecriture(s) en brouillon dans ce mois : validez-les ou supprimez-les.");
+			throw new ConflictException(drafts + " écriture(s) en brouillon dans ce mois : validez-les ou supprimez-les.");
 		}
 
 		boolean earlierOpen = periodRepository.findByOrganizationIdOrderByYearDescMonthDesc(org).stream()
 				.anyMatch(item -> item.isOpen() && (item.getYear() * 12 + item.getMonth()) < (period.getYear() * 12 + period.getMonth()));
-		if (earlierOpen) throw new ConflictException("Cloturez d'abord les mois precedents.");
+		if (earlierOpen) throw new ConflictException("Clôturez d'abord les mois précédents.");
 
 		period.close(actor.userId());
 		periodRepository.save(period);
@@ -252,7 +252,7 @@ public class AccountingService {
 				.orElseGet(() -> periodRepository.save(new FiscalPeriod(org, date.getYear(), date.getMonthValue())));
 		if (!period.isOpen()) {
 			throw new ApiException(ErrorCode.PERIOD_CLOSED,
-					"La periode " + String.format("%02d/%d", date.getMonthValue(), date.getYear()) + " est cloturee.");
+					"La période " + String.format("%02d/%d", date.getMonthValue(), date.getYear()) + " est clôturée.");
 		}
 		return period;
 	}
@@ -341,9 +341,9 @@ public class AccountingService {
 	@Transactional
 	public EntryView postEntry(AuthenticatedUser actor, UUID entryId, String ip, String ua) {
 		JournalEntry entry = requireReadableEntry(actor, entryId);
-		if (entry.isPosted()) throw new ConflictException("Cette ecriture est deja validee.");
+		if (entry.isPosted()) throw new ConflictException("Cette écriture est déjà validée.");
 		if (actor.userId().equals(entry.getCreatedBy())) {
-			throw new ApiException(ErrorCode.ACCESS_DENIED, "Vous ne pouvez pas valider votre propre ecriture.");
+			throw new ApiException(ErrorCode.ACCESS_DENIED, "Vous ne pouvez pas valider votre propre écriture.");
 		}
 
 		post(entry, actor.userId());
@@ -359,7 +359,7 @@ public class AccountingService {
 	public EntryView reverseEntry(AuthenticatedUser actor, UUID entryId, ReverseRequest request, String ip, String ua) {
 		JournalEntry original = requireReadableEntry(actor, entryId);
 		if (!original.isPosted()) throw new ConflictException("Un brouillon se supprime, il ne s'extourne pas.");
-		if (original.getReversedBy() != null) throw new ConflictException("Cette ecriture est deja extournee.");
+		if (original.getReversedBy() != null) throw new ConflictException("Cette écriture est déjà extournée.");
 		if (original.getReversalOf() != null) throw new ConflictException("Une extourne ne s'extourne pas.");
 
 		LocalDate date = request == null || request.entryDate() == null ? LocalDate.now() : request.entryDate();
@@ -403,13 +403,13 @@ public class AccountingService {
 
 	private static void requireBalanced(JournalEntry entry) {
 		if (entry.getLines().size() < 2) {
-			throw new ApiException(ErrorCode.UNBALANCED_ENTRY, "Une ecriture compte au moins deux lignes.");
+			throw new ApiException(ErrorCode.UNBALANCED_ENTRY, "Une écriture compte au moins deux lignes.");
 		}
 		BigDecimal debit = entry.totalDebit();
 		BigDecimal credit = entry.totalCredit();
 		if (debit.signum() <= 0 || debit.compareTo(credit) != 0) {
 			throw new ApiException(ErrorCode.UNBALANCED_ENTRY,
-					"Ecriture desequilibree : debit " + debit.toPlainString() + ", credit " + credit.toPlainString() + ".");
+					"Écriture déséquilibrée : débit " + debit.toPlainString() + ", crédit " + credit.toPlainString() + ".");
 		}
 	}
 
@@ -426,7 +426,7 @@ public class AccountingService {
 			BigDecimal debit = amount(input.debit(), field + ".debit");
 			BigDecimal credit = amount(input.credit(), field + ".credit");
 			if ((debit.signum() > 0) == (credit.signum() > 0)) {
-				throw new ValidationException(field, "un montant au debit OU au credit, strictement positif");
+				throw new ValidationException(field, "un montant au débit OU au crédit, strictement positif");
 			}
 			if (input.projectId() != null) requireProjectInOrganization(actor, org, input.projectId(), field);
 
@@ -459,9 +459,9 @@ public class AccountingService {
 
 	private static BigDecimal amount(BigDecimal value, String field) {
 		if (value == null) return BigDecimal.ZERO;
-		if (value.signum() < 0) throw new ValidationException(field, "montant negatif");
+		if (value.signum() < 0) throw new ValidationException(field, "montant négatif");
 		if (value.scale() > 2 && value.stripTrailingZeros().scale() > 2) {
-			throw new ValidationException(field, "deux decimales au plus");
+			throw new ValidationException(field, "deux décimales au plus");
 		}
 		return value.setScale(2, java.math.RoundingMode.UNNECESSARY);
 	}
@@ -509,7 +509,7 @@ public class AccountingService {
 	/** Brouillon modifiable par son auteur, ou par un valideur (journal:approve). */
 	private JournalEntry requireDraftEditable(AuthenticatedUser actor, UUID entryId) {
 		JournalEntry entry = requireReadableEntry(actor, entryId);
-		if (entry.isPosted()) throw new ConflictException("Ecriture validee : utilisez l'extourne.");
+		if (entry.isPosted()) throw new ConflictException("Écriture validée : utilisez l'extourne.");
 		boolean author = actor.userId().equals(entry.getCreatedBy());
 		if (!author && !permissionEvaluator.hasPermission(actor.userId(), "journal:approve")) {
 			throw new ApiException(ErrorCode.ACCESS_DENIED, "Seul l'auteur ou un valideur modifie ce brouillon.");
@@ -567,7 +567,7 @@ public class AccountingService {
 	private static String requireAccountNumber(String raw) {
 		String number = raw == null ? "" : raw.trim();
 		if (!number.matches("[1-9][0-9]{1,19}")) {
-			throw new ValidationException("number", "2 a 20 chiffres, le premier (classe) de 1 a 9");
+			throw new ValidationException("number", "2 à 20 chiffres, le premier (classe) de 1 à 9");
 		}
 		return number;
 	}
@@ -575,7 +575,7 @@ public class AccountingService {
 	private static String currencyOf(String raw) {
 		if (raw == null || raw.isBlank()) return DEFAULT_CURRENCY;
 		String currency = raw.trim().toUpperCase(Locale.ROOT);
-		if (!currency.matches("[A-Z]{3}")) throw new ValidationException("currency", "code ISO a 3 lettres");
+		if (!currency.matches("[A-Z]{3}")) throw new ValidationException("currency", "code ISO à 3 lettres");
 		return currency;
 	}
 

@@ -90,8 +90,8 @@ public class AccountingController {
 
 	@PostMapping("/accounts")
 	@PreAuthorize("hasAuthority('finance:settings')")
-	@Operation(summary = "Creer un compte ou un sous-compte", description = "Numero de 2 a 20 chiffres ; classe et "
-			+ "nature deduites du premier chiffre ; compte parent rattache automatiquement.")
+	@Operation(summary = "Créer un compte ou un sous-compte", description = "Numero de 2 a 20 chiffres ; classe et "
+			+ "nature déduites du premier chiffre ; compte parent rattaché automatiquement.")
 	public ResponseEntity<ApiResponse<AccountView>> createAccount(@Valid @RequestBody AccountRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		AccountView created = accounting.createAccount(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -100,7 +100,7 @@ public class AccountingController {
 
 	@PatchMapping("/accounts/{accountId}")
 	@PreAuthorize("hasAuthority('finance:settings')")
-	@Operation(summary = "Renommer ou desactiver un compte", description = "Le numero n'est pas modifiable.")
+	@Operation(summary = "Renommer ou désactiver un compte", description = "Le numéro n'est pas modifiable.")
 	public ResponseEntity<ApiResponse<AccountView>> updateAccount(@PathVariable UUID accountId,
 			@Valid @RequestBody AccountRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
@@ -110,8 +110,8 @@ public class AccountingController {
 
 	@PostMapping("/accounts/initialize")
 	@PreAuthorize("hasAuthority('finance:settings')")
-	@Operation(summary = "Installer le plan de comptes et les journaux par defaut", description = "Comptes usuels "
-			+ "SYCEBNL (a valider par l'expert-comptable) et journaux ACH, BQ1, CA1, OD. Sans effet sur l'existant.")
+	@Operation(summary = "Installer le plan de comptes et les journaux par défaut", description = "Comptes usuels "
+			+ "SYCEBNL (à valider par l'expert-comptable) et journaux ACH, BQ1, CA1, OD. Sans effet sur l'existant.")
 	public ResponseEntity<ApiResponse<Map<String, Integer>>> initialize(@AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
 		return ResponseEntity.ok(responseFactory.ok(
@@ -127,7 +127,7 @@ public class AccountingController {
 
 	@PostMapping("/journals")
 	@PreAuthorize("hasAuthority('finance:settings')")
-	@Operation(summary = "Creer un journal")
+	@Operation(summary = "Créer un journal")
 	public ResponseEntity<ApiResponse<JournalView>> createJournal(@Valid @RequestBody JournalRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		JournalView created = accounting.createJournal(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -138,15 +138,15 @@ public class AccountingController {
 
 	@GetMapping("/periods")
 	@PreAuthorize("hasAuthority('finance:read')")
-	@Operation(summary = "Periodes comptables", description = "Un mois est ouvert automatiquement a sa premiere ecriture.")
+	@Operation(summary = "Périodes comptables", description = "Un mois est ouvert automatiquement à sa première écriture.")
 	public ResponseEntity<ApiResponse<List<PeriodView>>> periods(@AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.ok(responseFactory.ok(accounting.periods(principal)));
 	}
 
 	@PostMapping("/periods/{periodId}/close")
 	@PreAuthorize("hasAuthority('period:close')")
-	@Operation(summary = "Cloturer un mois", description = "Refuse s'il reste des brouillons dans le mois ou si un "
-			+ "mois anterieur est ouvert. Une periode cloturee n'accepte plus d'ecriture (R7).")
+	@Operation(summary = "Clôturer un mois", description = "Refuse s'il reste des brouillons dans le mois ou si un "
+			+ "mois antérieur est ouvert. Une période clôturée n'accepte plus d'écriture (R7).")
 	public ResponseEntity<ApiResponse<PeriodView>> closePeriod(@PathVariable UUID periodId,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ResponseEntity.ok(responseFactory.ok(
@@ -157,7 +157,7 @@ public class AccountingController {
 
 	@GetMapping("/entries")
 	@PreAuthorize("hasAuthority('finance:read')")
-	@Operation(summary = "Ecritures", description = "Filtres : journal, periode, statut (DRAFT, POSTED), projet.")
+	@Operation(summary = "Écritures", description = "Filtres : journal, période, statut (DRAFT, POSTED), projet.")
 	public ResponseEntity<ApiResponse<PageResponse<EntryView>>> entries(
 			@RequestParam(required = false) UUID journalId,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -175,7 +175,7 @@ public class AccountingController {
 
 	@GetMapping("/entries/{entryId}")
 	@PreAuthorize("hasAuthority('finance:read')")
-	@Operation(summary = "Detail d'une ecriture", description = "availableActions : POST, UPDATE, DELETE, REVERSE.")
+	@Operation(summary = "Détail d'une écriture", description = "availableActions : POST, UPDATE, DELETE, REVERSE.")
 	public ResponseEntity<ApiResponse<EntryView>> entry(@PathVariable UUID entryId,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.ok(responseFactory.ok(accounting.entry(principal, entryId)));
@@ -183,8 +183,8 @@ public class AccountingController {
 
 	@PostMapping("/entries")
 	@PreAuthorize("hasAuthority('journal:write')")
-	@Operation(summary = "Saisir une ecriture manuelle (brouillon)", description = "Sans numero tant qu'elle n'est "
-			+ "pas validee. Chaque ligne : debit OU credit ; une seule devise par ecriture.")
+	@Operation(summary = "Saisir une écriture manuelle (brouillon)", description = "Sans numéro tant qu'elle n'est "
+			+ "pas validée. Chaque ligne : débit OU crédit ; une seule devise par écriture.")
 	public ResponseEntity<ApiResponse<EntryView>> createEntry(@Valid @RequestBody EntryRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		EntryView created = accounting.createEntry(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -193,7 +193,7 @@ public class AccountingController {
 
 	@PutMapping("/entries/{entryId}")
 	@PreAuthorize("hasAnyAuthority('journal:write','journal:approve')")
-	@Operation(summary = "Modifier un brouillon", description = "Brouillon seulement ; une ecriture validee s'extourne.")
+	@Operation(summary = "Modifier un brouillon", description = "Brouillon seulement ; une écriture validée s'extourne.")
 	public ResponseEntity<ApiResponse<EntryView>> updateEntry(@PathVariable UUID entryId,
 			@Valid @RequestBody EntryRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
@@ -203,7 +203,7 @@ public class AccountingController {
 
 	@DeleteMapping("/entries/{entryId}")
 	@PreAuthorize("hasAnyAuthority('journal:write','journal:approve')")
-	@Operation(summary = "Supprimer un brouillon", description = "Impossible pour une ecriture validee (R5).")
+	@Operation(summary = "Supprimer un brouillon", description = "Impossible pour une écriture validée (R5).")
 	public ResponseEntity<Void> deleteEntry(@PathVariable UUID entryId, @AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
 		accounting.deleteEntry(principal, entryId, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -212,8 +212,8 @@ public class AccountingController {
 
 	@PostMapping("/entries/{entryId}/post")
 	@PreAuthorize("hasAuthority('journal:approve')")
-	@Operation(summary = "Valider une ecriture", description = "Par un autre que son auteur ; ecriture equilibree "
-			+ "(422 UNBALANCED_ENTRY) ; periode ouverte (409 PERIOD_CLOSED) ; numero continu du journal.")
+	@Operation(summary = "Valider une écriture", description = "Par un autre que son auteur ; écriture équilibrée "
+			+ "(422 UNBALANCED_ENTRY) ; période ouverte (409 PERIOD_CLOSED) ; numéro continu du journal.")
 	public ResponseEntity<ApiResponse<EntryView>> postEntry(@PathVariable UUID entryId,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ResponseEntity.ok(responseFactory.ok(
@@ -222,8 +222,8 @@ public class AccountingController {
 
 	@PostMapping("/entries/{entryId}/reverse")
 	@PreAuthorize("hasAuthority('journal:approve')")
-	@Operation(summary = "Extourner une ecriture validee", description = "Cree et valide l'ecriture inverse ; "
-			+ "les deux ecritures sont conservees.")
+	@Operation(summary = "Extourner une écriture validée", description = "Crée et valide l'écriture inverse ; "
+			+ "les deux écritures sont conservées.")
 	public ResponseEntity<ApiResponse<EntryView>> reverseEntry(@PathVariable UUID entryId,
 			@RequestBody(required = false) ReverseRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
@@ -235,8 +235,8 @@ public class AccountingController {
 
 	@GetMapping("/general-ledger")
 	@PreAuthorize("hasAuthority('finance:read')")
-	@Operation(summary = "Grand livre", description = "accountNumber : numero ou debut de numero (ex. 6, 521). "
-			+ "Par defaut du 1er janvier a aujourd'hui. Un compte par devise.")
+	@Operation(summary = "Grand livre", description = "accountNumber : numéro ou debut de numéro (ex. 6, 521). "
+			+ "Par défaut du 1er janvier a aujourd'hui. Un compte par devise.")
 	public ResponseEntity<ApiResponse<List<LedgerAccount>>> generalLedger(@RequestParam String accountNumber,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
@@ -247,8 +247,8 @@ public class AccountingController {
 
 	@GetMapping("/trial-balance")
 	@PreAuthorize("hasAuthority('finance:read')")
-	@Operation(summary = "Balance generale", description = "Soldes d'ouverture, mouvements et soldes de cloture par "
-			+ "compte ; totaux par devise (jamais additionnees).")
+	@Operation(summary = "Balance générale", description = "Soldes d'ouverture, mouvements et soldes de clôture par "
+			+ "compte ; totaux par devise (jamais additionnées).")
 	public ResponseEntity<ApiResponse<TrialBalance>> trialBalance(
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,

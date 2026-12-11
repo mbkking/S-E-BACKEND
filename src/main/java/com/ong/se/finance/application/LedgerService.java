@@ -61,7 +61,7 @@ public class LedgerService {
 	public List<LedgerAccount> generalLedger(AuthenticatedUser actor, String accountPrefix, LocalDate from,
 			LocalDate to, UUID projectId) {
 		if (accountPrefix == null || !accountPrefix.trim().matches("[1-9][0-9]{0,19}")) {
-			throw new ValidationException("accountNumber", "numero ou debut de numero de compte requis");
+			throw new ValidationException("accountNumber", "numéro ou début de numéro de compte requis");
 		}
 		Scope scope = scope(actor, from, to, projectId);
 		MapSqlParameterSource params = scope.params().addValue("prefix", accountPrefix.trim() + "%");
@@ -185,7 +185,7 @@ public class LedgerService {
 
 		LocalDate end = to == null ? LocalDate.now() : to;
 		LocalDate start = from == null ? LocalDate.of(end.getYear(), 1, 1) : from;
-		if (start.isAfter(end)) throw new ValidationException("from", "doit preceder la date de fin");
+		if (start.isAfter(end)) throw new ValidationException("from", "doit précéder la date de fin");
 
 		Set<UUID> projects = null;
 		if (projectId != null) {

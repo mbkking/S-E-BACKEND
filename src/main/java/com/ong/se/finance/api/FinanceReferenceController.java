@@ -49,15 +49,15 @@ public class FinanceReferenceController {
 
 	@GetMapping("/finance/settings")
 	@PreAuthorize("isAuthenticated()")
-	@Operation(summary = "Parametres financiers", description = "Plafond des petites depenses, devis, tolerance des "
-			+ "factures, delais de justification, visa du chef de projet.")
+	@Operation(summary = "Paramètres financiers", description = "Plafond des petites dépenses, devis, tolérance des "
+			+ "factures, délais de justification, visa du chef de projet.")
 	public ResponseEntity<ApiResponse<SettingsView>> settings(@AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.ok(responseFactory.ok(service.settings(principal)));
 	}
 
 	@PatchMapping("/finance/settings")
 	@PreAuthorize("hasAuthority('finance:settings')")
-	@Operation(summary = "Modifier les parametres financiers")
+	@Operation(summary = "Modifier les paramètres financiers")
 	public ResponseEntity<ApiResponse<SettingsView>> updateSettings(@RequestBody SettingsRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ResponseEntity.ok(responseFactory.ok(service.updateSettings(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
@@ -72,7 +72,7 @@ public class FinanceReferenceController {
 
 	@PostMapping("/finance/suppliers")
 	@PreAuthorize("hasAnyAuthority('expense:impute','finance:settings')")
-	@Operation(summary = "Creer un fournisseur")
+	@Operation(summary = "Créer un fournisseur")
 	public ResponseEntity<ApiResponse<SupplierView>> createSupplier(@Valid @RequestBody SupplierRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		SupplierView created = service.createSupplier(principal, request, ClientInfo.ip(http), ClientInfo.userAgent(http));
@@ -89,7 +89,7 @@ public class FinanceReferenceController {
 
 	@GetMapping("/projects/{projectId}/budget-execution")
 	@PreAuthorize("hasAnyAuthority('finance:read','expense:request')")
-	@Operation(summary = "Execution budgetaire du projet", description = "Par ligne : budget, engage, paye, en attente, "
+	@Operation(summary = "Exécution budgétaire du projet", description = "Par ligne : budget, engagé, payé, en attente, "
 			+ "disponible et taux, dans la devise de la ligne.")
 	public ResponseEntity<ApiResponse<List<LineExecution>>> budgetExecution(@PathVariable UUID projectId,
 			@AuthenticationPrincipal AuthenticatedUser principal) {

@@ -126,7 +126,7 @@ class ExpenseEntries {
 				where e.organization_id = ? and e.status = 'POSTED' and e.currency = ? and a.number like ?
 				""", BigDecimal.class, expense.getOrganizationId(), expense.getCurrency(), prefix + "%");
 		if (balance == null || balance.compareTo(amount) < 0) {
-			throw new ConflictException("Tresorerie insuffisante (" + (isCash(method) ? "caisse" : "banque") + ") : solde "
+			throw new ConflictException("Trésorerie insuffisante (" + (isCash(method) ? "caisse" : "banque") + ") : solde "
 					+ (balance == null ? "0" : balance.toPlainString()) + " " + expense.getCurrency() + ".");
 		}
 	}
@@ -193,14 +193,14 @@ class ExpenseEntries {
 	}
 
 	private FinAccount charge(Expense expense) {
-		if (expense.getAccount() == null) throw new ConflictException("Depense non imputee : compte de charge manquant.");
+		if (expense.getAccount() == null) throw new ConflictException("Dépense non imputée : compte de charge manquant.");
 		return expense.getAccount();
 	}
 
 	private FinJournal journal(Expense expense, String code) {
 		return journalRepository.findByOrganizationIdAndCode(expense.getOrganizationId(), code)
 				.filter(FinJournal::isActive)
-				.orElseThrow(() -> new ConflictException("Journal " + code + " absent : installez les journaux par defaut."));
+				.orElseThrow(() -> new ConflictException("Journal " + code + " absent : installez les journaux par défaut."));
 	}
 
 	private FinJournal treasuryJournal(Expense expense, String method) {

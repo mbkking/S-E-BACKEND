@@ -51,10 +51,10 @@ public class EvidenceGuard {
 		for (UUID id : distinct) {
 			Document document = found.get(id);
 			if (document == null || !belongsTo(document, project)) {
-				throw new ValidationException(FIELD, "piece introuvable : " + id);
+				throw new ValidationException(FIELD, "pièce introuvable : " + id);
 			}
 			if (document.getStatus() != DocumentStatus.ACTIVE) {
-				throw new ValidationException(FIELD, "piece non finalisee : " + id);
+				throw new ValidationException(FIELD, "pièce non finalisée : " + id);
 			}
 		}
 	}

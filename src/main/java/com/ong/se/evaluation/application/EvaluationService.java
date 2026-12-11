@@ -370,7 +370,7 @@ public class EvaluationService {
     private static void requireNotSubmitter(AuthenticatedUser actor, Evaluation evaluation) {
         if (evaluation.getSubmittedBy() != null && evaluation.getSubmittedBy().getId().equals(actor.userId())) {
             throw new ApiException(ErrorCode.CONFLICT,
-                    "Celui qui a soumis l'evaluation ne peut pas l'approuver ni la publier.");
+                    "Celui qui a soumis l'évaluation ne peut pas l'approuver ni la publier.");
         }
     }
 

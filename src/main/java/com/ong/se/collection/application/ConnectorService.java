@@ -155,7 +155,7 @@ public class ConnectorService {
 		ConnectorEntity connector = requireConnector(actor, connectorId);
 		if (request.formId() != null) connector.setForm(requireFormInProject(request.formId(), connector.getProjectId()));
 		if (request.provider() != null && parseProvider(request.provider()) != connector.getProvider()) {
-			throw new ValidationException("provider", "non modifiable : creez un autre connecteur");
+			throw new ValidationException("provider", "non modifiable : créez un autre connecteur");
 		}
 		apply(connector, request, false);
 		if (Boolean.TRUE.equals(request.resetCursor())) connector.resetCursor();
@@ -194,7 +194,7 @@ public class ConnectorService {
 	@Transactional
 	public ConnectorSyncView sync(AuthenticatedUser actor, UUID connectorId, String ip, String ua) {
 		ConnectorEntity connector = requireConnector(actor, connectorId);
-		if (!connector.isActive()) throw new ValidationException("active", "connecteur desactive");
+		if (!connector.isActive()) throw new ValidationException("active", "connecteur désactivé");
 		return run(connector, actor, ip, ua);
 	}
 
@@ -228,7 +228,7 @@ public class ConnectorService {
 		FormEntity form = connector.getForm();
 		FormVersionEntity version = form.getPublishedVersion();
 		if (version == null) {
-			return fail(connector, actor, "Le formulaire BINOV n'est pas publie.", ip, ua);
+			return fail(connector, actor, "Le formulaire BINOV n'est pas publié.", ip, ua);
 		}
 
 		List<SourceRecord> records;
@@ -254,7 +254,7 @@ public class ConnectorService {
 				var existing = submissionRepository.findByClientUuid(clientUuid);
 				if (existing.isPresent()) {
 					if (!existing.get().getProject().getId().equals(connector.getProjectId())) {
-						throw new ValidationException("clientUuid", "deja utilise par un autre projet");
+						throw new ValidationException("clientUuid", "déjà utilisé par un autre projet");
 					}
 					duplicates++;
 					continue;
@@ -280,7 +280,7 @@ public class ConnectorService {
 
 		String status = errorCount == 0 ? "SUCCESS" : "PARTIAL";
 		String message = records.isEmpty() ? "Aucune nouvelle soumission."
-				: imported + " importee(s), " + duplicates + " deja presente(s), " + errorCount + " en erreur.";
+				: imported + " importée(s), " + duplicates + " déjà présente(s), " + errorCount + " en erreur.";
 		connector.recordSync(status, message, imported, duplicates, errorCount, cursor);
 		connectorRepository.save(connector);
 		audit(actor, "COLLECTION_CONNECTOR_SYNCED", connector, ip, ua);

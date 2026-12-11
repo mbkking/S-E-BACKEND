@@ -423,13 +423,13 @@ public class RiskService {
         Risk r = requireRisk(actor, m.getRisk().getId());
         // B34 : on verifie une mesure engagee, et jamais la sienne.
         if (m.getStatus() != MitigationStatus.IN_PROGRESS && m.getStatus() != MitigationStatus.DONE) {
-            throw new ApiException(ErrorCode.CONFLICT, "Seule une mesure en cours ou realisee peut etre verifiee.");
+            throw new ApiException(ErrorCode.CONFLICT, "Seule une mesure en cours ou réalisée peut être vérifiée.");
         }
         if (m.getVerifiedAt() != null) {
-            throw new ApiException(ErrorCode.CONFLICT, "Cette mesure est deja verifiee.");
+            throw new ApiException(ErrorCode.CONFLICT, "Cette mesure est déjà vérifiée.");
         }
         if (m.getOwner() != null && m.getOwner().getId().equals(actor.userId())) {
-            throw new ApiException(ErrorCode.CONFLICT, "Le responsable d'une mesure ne peut pas la verifier.");
+            throw new ApiException(ErrorCode.CONFLICT, "Le responsable d'une mesure ne peut pas la vérifier.");
         }
         m.setStatus(MitigationStatus.DONE);
         m.setVerifiedAt(Instant.now());

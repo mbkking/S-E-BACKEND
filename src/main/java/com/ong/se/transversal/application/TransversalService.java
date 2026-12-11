@@ -316,7 +316,7 @@ public class TransversalService {
         if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
         if (job.getStatus() != JobStatus.SUCCESS && job.getStatus() != JobStatus.PUBLISHED) throw new ApiException(ErrorCode.CONFLICT, "Rapport non publiable");
         // B48 : seul un rapport approuve est publie (un brouillon ne court-circuite pas la revue).
-        if (!"APPROVED".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non approuve");
+        if (!"APPROVED".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non approuvé");
         job.setStatus(JobStatus.PUBLISHED); job.setPublishedAt(Instant.now()); job.setWorkflowStatus("PUBLISHED");
         if (job.getExtractionDate() == null) job.setExtractionDate(Instant.now());
         reportRepository.save(job);

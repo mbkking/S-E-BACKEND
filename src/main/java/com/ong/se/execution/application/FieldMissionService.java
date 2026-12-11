@@ -168,12 +168,12 @@ public class FieldMissionService {
         if (permissionEvaluator.hasPermission(actor.userId(), "field_mission:update")) return;
 
         boolean isAgent = m.getAgent() != null && m.getAgent().getId().equals(actor.userId());
-        if (!isAgent) throw new ApiException(ErrorCode.ACCESS_DENIED, "Seul le chef de mission peut mettre a jour sa mission.");
+        if (!isAgent) throw new ApiException(ErrorCode.ACCESS_DENIED, "Seul le chef de mission peut mettre à jour sa mission.");
 
         if (req.status() != null && !req.status().isBlank()) {
             String target = normalizeStatus(req.status());
             if (!"IN_PROGRESS".equals(target) && !"DONE".equals(target)) {
-                throw new ApiException(ErrorCode.ACCESS_DENIED, "Le chef de mission declare seulement son depart ou son retour.");
+                throw new ApiException(ErrorCode.ACCESS_DENIED, "Le chef de mission déclare seulement son départ ou son retour.");
             }
         }
     }
@@ -197,7 +197,7 @@ public class FieldMissionService {
                 case "findings" -> m.setFindings(null);
                 case "actualStart" -> m.setActualStart(null);
                 case "actualEnd" -> m.setActualEnd(null);
-                default -> throw new ValidationException("clearFields", "champ non effacable : " + field);
+                default -> throw new ValidationException("clearFields", "champ non effaçable : " + field);
             }
         }
     }

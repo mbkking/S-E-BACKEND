@@ -77,8 +77,8 @@ public class ReportDataBuilder {
 			case "RISKS" -> query(type, RISKS, params);
 			case "EVALUATIONS" -> query(type, EVALUATIONS, params);
 			case "BENEFICIARIES" -> query(type, BENEFICIARIES, params);
-			default -> new ReportData(type, List.of("Rapport", "Etat"),
-					List.of(row("Rapport", type, "Etat", "Type de rapport non pris en charge")));
+			default -> new ReportData(type, List.of("Rapport", "État"),
+					List.of(row("Rapport", type, "État", "Type de rapport non pris en charge")));
 		};
 	}
 
@@ -112,10 +112,10 @@ public class ReportDataBuilder {
 	}
 
 	private static final ReportQuery PROJECTS = new ReportQuery(
-			List.of("Code", "Projet", "Statut", "Debut", "Fin", "Budget", "Devise"),
+			List.of("Code", "Projet", "Statut", "Début", "Fin", "Budget", "Devise"),
 			"""
 					select p.code as "Code", p.name as "Projet", p.status as "Statut",
-					       p.start_date as "Debut", p.end_date as "Fin",
+					       p.start_date as "Début", p.end_date as "Fin",
 					       p.budget_amount as "Budget", p.currency as "Devise"
 					from projects p
 					where p.id in (:projectIds)
@@ -126,10 +126,10 @@ public class ReportDataBuilder {
 					""");
 
 	private static final ReportQuery INDICATORS = new ReportQuery(
-			List.of("Projet", "Code", "Indicateur", "Niveau", "Type", "Unite", "Reference", "Sens", "Statut"),
+			List.of("Projet", "Code", "Indicateur", "Niveau", "Type", "Unité", "Référence", "Sens", "Statut"),
 			"""
 					select p.code as "Projet", i.code as "Code", i.title as "Indicateur", i.level as "Niveau",
-					       i.indicator_type as "Type", i.unit as "Unite", i.baseline as "Reference",
+					       i.indicator_type as "Type", i.unit as "Unité", i.baseline as "Référence",
 					       i.direction as "Sens", i.status as "Statut"
 					from indicators i
 					join projects p on p.id = i.project_id
@@ -139,11 +139,11 @@ public class ReportDataBuilder {
 					""");
 
 	private static final ReportQuery REALISATIONS = new ReportQuery(
-			List.of("Projet", "Indicateur", "Debut de periode", "Fin de periode", "Valeur", "Observation",
+			List.of("Projet", "Indicateur", "Début de période", "Fin de période", "Valeur", "Observation",
 					"Ventilation", "Zone", "Statut"),
 			"""
 					select p.code as "Projet", i.code as "Indicateur",
-					       r.period_start as "Debut de periode", r.period_end as "Fin de periode",
+					       r.period_start as "Début de période", r.period_end as "Fin de période",
 					       r.value as "Valeur", r.text_value as "Observation",
 					       r.disaggregation_value as "Ventilation", r.zone_label as "Zone", r.status as "Statut"
 					from indicator_realisations r
@@ -157,13 +157,13 @@ public class ReportDataBuilder {
 					""");
 
 	private static final ReportQuery ACTIVITIES = new ReportQuery(
-			List.of("Projet", "Code", "Activite", "Statut", "Debut prevu", "Fin prevue", "Quantite prevue",
+			List.of("Projet", "Code", "Activité", "Statut", "Début prévu", "Fin prévue", "Quantité prévue",
 					"Unite", "Bloquee"),
 			"""
-					select p.code as "Projet", a.code as "Code", a.name as "Activite", a.status as "Statut",
-					       a.start_date as "Debut prevu", a.end_date as "Fin prevue",
-					       a.quantity as "Quantite prevue", a.unit as "Unite",
-					       case when a.blocked then 'oui' else 'non' end as "Bloquee"
+					select p.code as "Projet", a.code as "Code", a.name as "Activité", a.status as "Statut",
+					       a.start_date as "Début prévu", a.end_date as "Fin prévue",
+					       a.quantity as "Quantité prévue", a.unit as "Unité",
+					       case when a.blocked then 'oui' else 'non' end as "Bloquée"
 					from project_activities a
 					join projects p on p.id = a.project_id
 					where a.project_id in (:projectIds)
@@ -174,12 +174,12 @@ public class ReportDataBuilder {
 					""");
 
 	private static final ReportQuery RISKS = new ReportQuery(
-			List.of("Projet", "Code", "Risque", "Categorie", "Probabilite", "Impact", "Criticite", "Statut",
+			List.of("Projet", "Code", "Risque", "Catégorie", "Probabilité", "Impact", "Criticité", "Statut",
 					"Identifie le"),
 			"""
-					select p.code as "Projet", k.code as "Code", k.title as "Risque", k.category as "Categorie",
-					       k.probability as "Probabilite", k.impact as "Impact", k.criticality as "Criticite",
-					       k.status as "Statut", k.identified_at as "Identifie le"
+					select p.code as "Projet", k.code as "Code", k.title as "Risque", k.category as "Catégorie",
+					       k.probability as "Probabilité", k.impact as "Impact", k.criticality as "Criticité",
+					       k.status as "Statut", k.identified_at as "Identifié le"
 					from risks k
 					join projects p on p.id = k.project_id
 					where k.project_id in (:projectIds)
@@ -189,10 +189,10 @@ public class ReportDataBuilder {
 					""");
 
 	private static final ReportQuery EVALUATIONS = new ReportQuery(
-			List.of("Projet", "Evaluation", "Type", "Statut", "Debut prevu", "Fin prevue"),
+			List.of("Projet", "Évaluation", "Type", "Statut", "Début prévu", "Fin prévue"),
 			"""
-					select p.code as "Projet", e.title as "Evaluation", e.type as "Type", e.status as "Statut",
-					       e.planned_start as "Debut prevu", e.planned_end as "Fin prevue"
+					select p.code as "Projet", e.title as "Évaluation", e.type as "Type", e.status as "Statut",
+					       e.planned_start as "Début prévu", e.planned_end as "Fin prévue"
 					from evaluations e
 					join projects p on p.id = e.project_id
 					where e.project_id in (:projectIds)
@@ -204,11 +204,11 @@ public class ReportDataBuilder {
 
 	/** Decompte de beneficiaires uniques par projet, sexe et vulnerabilite : aucun nom. */
 	private static final ReportQuery BENEFICIARIES = new ReportQuery(
-			List.of("Projet", "Sexe", "Vulnerabilite", "Beneficiaires"),
+			List.of("Projet", "Sexe", "Vulnérabilité", "Bénéficiaires"),
 			"""
-					select p.code as "Projet", coalesce(b.gender, 'non renseigne') as "Sexe",
-					       coalesce(b.vulnerability_category, 'non renseignee') as "Vulnerabilite",
-					       count(distinct b.id) as "Beneficiaires"
+					select p.code as "Projet", coalesce(b.gender, 'non renseigné') as "Sexe",
+					       coalesce(b.vulnerability_category, 'non renseignée') as "Vulnérabilité",
+					       count(distinct b.id) as "Bénéficiaires"
 					from beneficiary_projects bp
 					join beneficiaries b on b.id = bp.beneficiary_id and b.merged_into_id is null
 					join projects p on p.id = bp.project_id
@@ -233,7 +233,7 @@ public class ReportDataBuilder {
 			case "RISKS" -> RISKS.columns();
 			case "EVALUATIONS" -> EVALUATIONS.columns();
 			case "BENEFICIARIES" -> BENEFICIARIES.columns();
-			default -> List.of("Rapport", "Etat");
+			default -> List.of("Rapport", "État");
 		};
 	}
 
@@ -248,7 +248,7 @@ public class ReportDataBuilder {
 	/** Periode lisible pour l'en-tete d'un rapport. */
 	public static String periodLabel(LocalDate from, LocalDate to) {
 		if (from == null && to == null) {
-			return "toute la periode";
+			return "toute la période";
 		}
 		return (from == null ? "..." : from.toString()) + " au " + (to == null ? "..." : to.toString());
 	}

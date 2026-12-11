@@ -85,17 +85,17 @@ public class ConnectorHttp {
 			try (InputStream body = response.body()) {
 				int status = response.statusCode();
 				if (status == 401 || status == 403) {
-					throw new ApiException(ErrorCode.BAD_REQUEST, "Identifiants refuses par le serveur source.");
+					throw new ApiException(ErrorCode.BAD_REQUEST, "Identifiants refusés par le serveur source.");
 				}
 				if (status == 404) {
 					throw new ApiException(ErrorCode.BAD_REQUEST, "Formulaire introuvable sur le serveur source.");
 				}
 				if (status < 200 || status >= 300) {
-					throw new ApiException(ErrorCode.BAD_REQUEST, "Le serveur source a repondu " + status + ".");
+					throw new ApiException(ErrorCode.BAD_REQUEST, "Le serveur source a répondu " + status + ".");
 				}
 				byte[] bytes = body.readNBytes((int) MAX_BYTES + 1);
 				if (bytes.length > MAX_BYTES) {
-					throw new ApiException(ErrorCode.BAD_REQUEST, "Reponse du serveur source trop volumineuse.");
+					throw new ApiException(ErrorCode.BAD_REQUEST, "Réponse du serveur source trop volumineuse.");
 				}
 				return objectMapper.readTree(bytes);
 			}
@@ -134,7 +134,7 @@ public class ConnectorHttp {
 			for (InetAddress address : InetAddress.getAllByName(uri.getHost())) {
 				if (address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress()
 						|| address.isAnyLocalAddress() || address.isMulticastAddress() || isUniqueLocalIpv6(address)) {
-					throw new ValidationException("serverUrl", "adresse reseau interne refusee");
+					throw new ValidationException("serverUrl", "adresse réseau interne refusée");
 				}
 			}
 		} catch (UnknownHostException e) {
