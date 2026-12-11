@@ -33,6 +33,8 @@ public class RoleProvisioningService {
         // pick template roles from any other org (prefer one that has system roles)
         List<Role> templates = roleRepository.findAll().stream()
                 .filter(r -> r.getOrganization() != null && !r.getOrganization().getId().equals(orgId))
+                .filter(r -> r.getCode() == null || !r.getCode().toUpperCase(java.util.Locale.ROOT).startsWith("PLATFORM_"))
+                .filter(r -> r.getOrganization().getCode() == null || !"BINOV_PLATFORM".equalsIgnoreCase(r.getOrganization().getCode()))
                 .toList();
         // keep one template per code
         java.util.Map<String, Role> byCode = new java.util.LinkedHashMap<>();

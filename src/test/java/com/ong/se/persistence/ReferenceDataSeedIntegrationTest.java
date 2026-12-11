@@ -26,7 +26,7 @@ class ReferenceDataSeedIntegrationTest extends PostgresIntegrationTest {
 	@Test
 	void seedsTheNineStableRoleCodesPerOrganization() {
 		List<String> orgIds = jdbcTemplate.queryForList(
-				"SELECT DISTINCT organization_id::text FROM roles WHERE organization_id IS NOT NULL", String.class);
+				"SELECT DISTINCT r.organization_id::text FROM roles r JOIN organizations o ON o.id = r.organization_id WHERE r.organization_id IS NOT NULL AND o.code <> 'BINOV_PLATFORM'", String.class);
 		if (orgIds.isEmpty()) {
 			List<String> codes = jdbcTemplate.queryForList(
 					"SELECT code FROM roles WHERE organization_id IS NULL ORDER BY code", String.class);
@@ -95,7 +95,7 @@ class ReferenceDataSeedIntegrationTest extends PostgresIntegrationTest {
 
 	private String anyOrgId() {
 		List<String> ids = jdbcTemplate.queryForList(
-				"SELECT organization_id::text FROM roles WHERE organization_id IS NOT NULL LIMIT 1", String.class);
+				"SELECT r.organization_id::text FROM roles r JOIN organizations o ON o.id = r.organization_id WHERE r.organization_id IS NOT NULL AND o.code <> 'BINOV_PLATFORM' LIMIT 1", String.class);
 		return ids.isEmpty() ? null : ids.get(0);
 	}
 
