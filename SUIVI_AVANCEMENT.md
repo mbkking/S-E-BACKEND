@@ -1342,9 +1342,16 @@ JUnit non ecrits (consigne utilisateur).
 
 ## M11 Gestion financiere — lot 2 « chaine de la depense » (V80, 2026-12-11)
 
-Statut : `LIVRE` — compile ; V80 appliquee, contexte Spring demarre (health UP). Scenario de
-bout en bout **non execute** : il faut des comptes CP, COORD et DIR de test et un projet avec
-lignes budgetaires (accord utilisateur en attente). Tests JUnit non ecrits (consigne).
+Statut : `LIVRE` — compile ; V80 appliquee ; scenario de bout en bout execute le 2026-12-11 sur
+le backend local : **67/67 controles OK** (script `scratchpad/m11/lot2_check.py`) : projet et
+lignes budgetaires, bon de commande complet (engagement, visa, validation COORD, service fait,
+ecart de facture refuse, liquidation, ordre, paiement), petite depense (plafond, reliquat),
+avance (blocage d'une seconde avance, justification, solde), demande d'un coordinateur
+validee par le directeur, rejet motive, balance equilibree, 401 et 421 soldes, banque
+24 500 000, caisse 190 000, execution budgetaire par ligne. Comptes de test CP, COORD, DIR,
+COMPTA, FIN en base locale. R4 (ordonnateur ayant aussi le droit d'executer) verifie par le
+code, pas en conditions reelles (aucun compte de test ne cumule les deux droits). Tests JUnit
+non ecrits (consigne).
 
 - Droits du lot 2 (specification section 2) et repartition par role.
 - Tables `fin_settings`, `fin_sequences`, `fin_suppliers`, `fin_expenses`, `fin_purchase_orders`,
