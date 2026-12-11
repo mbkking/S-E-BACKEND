@@ -100,11 +100,12 @@ public final class ExpenseDtos {
 			List<UUID> quoteDocumentIds, boolean splitWarning, LocalDate dueJustificationAt, boolean overdue,
 			UUID validatedBy, Instant validatedAt, Instant createdAt, Instant updatedAt, long version,
 			PurchaseOrderView purchaseOrder, DeliveryView delivery, InvoiceView invoice, PaymentView payment,
-			JustificationView justificationRecord, BigDecimal available, List<String> availableActions) {
+			JustificationView justificationRecord, BigDecimal available, List<String> availableActions,
+			String requestedByName, String validatedByName) {
 	}
 
 	public record ExpenseEventView(String action, String fromStatus, String toStatus, UUID actorId, String comment,
-			List<UUID> documentIds, Instant occurredAt) {
+			List<UUID> documentIds, Instant occurredAt, String actorName) {
 	}
 
 	// Parametres et fournisseurs -----------------------------------------------------------------

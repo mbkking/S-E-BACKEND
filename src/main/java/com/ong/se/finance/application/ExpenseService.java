@@ -220,7 +220,8 @@ public class ExpenseService {
 		requireReadable(actor(user), user, expenseId);
 		return eventRepository.findByExpenseIdOrderByOccurredAtAsc(expenseId).stream()
 				.map(event -> new ExpenseEventView(event.getAction(), event.getFromStatus(), event.getToStatus(),
-						event.getActorId(), event.getComment(), readIds(event.getDocumentIds()), event.getOccurredAt()))
+						event.getActorId(), event.getComment(), readIds(event.getDocumentIds()), event.getOccurredAt(),
+						nameOf(event.getActorId())))
 				.toList();
 	}
 
@@ -908,7 +909,22 @@ public class ExpenseService {
 						payment.getEntryId()),
 				justification == null ? null : new JustificationView(justification.getLinesJson(), justification.getReturnedAmount(),
 						justification.getSubmittedBy(), justification.getSubmittedAt(), justification.getCheckedBy()),
-				available, ExpenseRules.available(actor, e, facts));
+				available, ExpenseRules.available(actor, e, facts),
+				detailed ? nameOf(e.getRequestedBy()) : null,
+				detailed ? nameOf(e.getValidatedBy()) : null);
+	}
+
+	/**
+	 * Nom affiche d'un utilisateur de l'organisation. Envoye avec la depense : sans cela, un
+	 * profil qui ne lit pas l'annuaire (le comptable) ne verrait que des identifiants.
+	 */
+	private String nameOf(UUID userId) {
+		if (userId == null) {
+			return null;
+		}
+		return userRepository.findById(userId)
+				.map(user -> (user.getFirstName() + " " + user.getLastName()).trim())
+				.orElse(null);
 	}
 
 	private static Kind parseKind(String raw) {
