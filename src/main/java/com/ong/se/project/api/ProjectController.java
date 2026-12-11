@@ -49,6 +49,7 @@ import com.ong.se.project.api.dto.ProjectHistoryView;
 import com.ong.se.project.api.dto.ProjectListItem;
 import com.ong.se.project.api.dto.ProjectStructureNodeView;
 import com.ong.se.project.api.dto.ProjectSummaryView;
+import com.ong.se.project.api.dto.ProjectSummaryDetailView;
 import com.ong.se.project.api.dto.ProjectTeamView;
 import com.ong.se.project.api.dto.ProjectZoneView;
 import com.ong.se.project.api.dto.ProjectProgressMethodRequest;
@@ -57,6 +58,7 @@ import com.ong.se.project.api.dto.ReplaceProjectZonesRequest;
 import com.ong.se.project.api.dto.SuspendProjectRequest;
 import com.ong.se.project.api.dto.UpdateProjectRequest;
 import com.ong.se.project.application.ProjectService;
+import com.ong.se.project.application.ProjectSummaryService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -72,13 +74,15 @@ import jakarta.validation.Valid;
 public class ProjectController {
 
 	private final ProjectService projectService;
+	private final ProjectSummaryService summaryService;
 	private final DocumentService documentService;
 	private final PageRequestFactory pageRequestFactory;
 	private final ApiResponseFactory responseFactory;
 
-	public ProjectController(ProjectService projectService, DocumentService documentService,
-			PageRequestFactory pageRequestFactory, ApiResponseFactory responseFactory) {
+	public ProjectController(ProjectService projectService, ProjectSummaryService summaryService,
+			DocumentService documentService, PageRequestFactory pageRequestFactory, ApiResponseFactory responseFactory) {
 		this.projectService = projectService;
+		this.summaryService = summaryService;
 		this.documentService = documentService;
 		this.pageRequestFactory = pageRequestFactory;
 		this.responseFactory = responseFactory;
