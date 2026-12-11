@@ -810,6 +810,7 @@ public class TransversalService {
     private String buildReportContent(ReportJob job) {
         String type = job.getReportType() == null ? "PROJECT" : job.getReportType().toUpperCase(Locale.ROOT);
         UUID projectId = job.getProject() == null ? null : job.getProject().getId();
+        List<String> selectedSections = readStringList(job.getSections());
         List<String> columns;
         List<Map<String, Object>> rows = new ArrayList<>();
         switch (type) {
@@ -869,6 +870,8 @@ public class TransversalService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("reportId", job.getId()); payload.put("type", type); payload.put("status", job.getStatus().name());
         payload.put("projectId", projectId); payload.put("filters", readMap(job.getFilters()));
+        payload.put("templateCode", job.getTemplateCode());
+        payload.put("sections", selectedSections);
         payload.put("periodStart", job.getPeriodStart()); payload.put("periodEnd", job.getPeriodEnd());
         payload.put("generatedAt", Instant.now().toString()); payload.put("calculationVersion", "M11-V2");
         payload.put("columns", columns); payload.put("rowCount", rows.size()); payload.put("rows", rows);

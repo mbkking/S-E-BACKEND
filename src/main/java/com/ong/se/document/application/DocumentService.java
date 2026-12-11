@@ -278,7 +278,9 @@ public class DocumentService {
                 String like = "%" + q.toLowerCase(Locale.ROOT).trim() + "%";
                 Predicate title = cb.like(cb.lower(root.get("title")), like);
                 Predicate description = cb.like(cb.lower(cb.coalesce(root.get("description"), "")), like);
-                ps.add(cb.or(title, description));
+                Predicate categoryLike = cb.like(cb.lower(cb.coalesce(root.get("category"), "")), like);
+                Predicate tags = cb.like(cb.lower(cb.function("text", String.class, root.get("tags"))), like);
+                ps.add(cb.or(title, description, categoryLike, tags));
             }
             if (relatedEntityType != null && !relatedEntityType.isBlank()) {
                 ps.add(cb.equal(cb.lower(root.get("relatedEntityType")), relatedEntityType.toLowerCase(Locale.ROOT).trim()));
