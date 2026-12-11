@@ -127,6 +127,7 @@ public class ExpenseService {
 	private final ScopeGuard scopeGuard;
 	private final AuditService auditService;
 	private final ObjectMapper objectMapper;
+	private final TreasuryService treasuryService;
 
 	public ExpenseService(ExpenseRepository expenseRepository, PurchaseOrderRepository purchaseOrderRepository,
 			DeliveryRepository deliveryRepository, InvoiceRepository invoiceRepository,
@@ -136,7 +137,7 @@ public class ExpenseService {
 			BudgetLineRepository budgetLineRepository, UserRepository userRepository,
 			UserRoleAssignmentRepository roleAssignments, BudgetAvailability availability, ExpenseEntries entries,
 			AccountingService accounting, FinanceNumbering numbering, EvidenceGuard evidenceGuard,
-			ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper) {
+			ScopeGuard scopeGuard, AuditService auditService, ObjectMapper objectMapper, TreasuryService treasuryService) {
 		this.expenseRepository = expenseRepository;
 		this.purchaseOrderRepository = purchaseOrderRepository;
 		this.deliveryRepository = deliveryRepository;
@@ -158,6 +159,7 @@ public class ExpenseService {
 		this.scopeGuard = scopeGuard;
 		this.auditService = auditService;
 		this.objectMapper = objectMapper;
+		this.treasuryService = treasuryService;
 	}
 
 	// =========================================================================
@@ -522,14 +524,16 @@ public class ExpenseService {
 		String method = parseMethod(request.method());
 		LocalDate paidAt = request.paidAt() == null ? LocalDate.now() : request.paidAt();
 		if (request.proofDocumentId() != null) evidenceGuard.requireUsable(request.proofDocumentId(), projectRef(expense));
-		entries.requireTreasury(expense, method, invoice.getAmount());
+		TreasuryService.Treasury chosen = chosenTreasury(expense, request);
+		requireFunds(expense, method, chosen, invoice.getAmount());
 
 		String label = "Paiement " + order.getNumber() + " / facture " + invoice.getNumber();
-		JournalEntry entry = entries.supplierPayment(expense, supplierAccount(expense, order.getSupplier()), method,
-				invoice.getAmount(), paidAt, label, user.userId());
+		JournalEntry entry = entries.supplierPayment(expense, supplierAccount(expense, order.getSupplier()),
+				entries.treasury(expense, method, chosen), invoice.getAmount(), paidAt, label, user.userId());
 		Payment payment = new Payment(expense.getId(), entry.getJournal(), method, invoice.getAmount(), paidAt,
 				expense.getPaymentOrderedBy(), user.userId(), request.proofDocumentId());
 		payment.setEntryId(entry.getId());
+		if (chosen != null) payment.setTreasuryAccountId(chosen.id());
 		paymentRepository.save(payment);
 		expense.setPaidBy(user.userId());
 		return transition(user, actor, expense, "PAID", Status.PAID, label + " -> " + entry.getNumber(),
@@ -550,15 +554,18 @@ public class ExpenseService {
 		LocalDate paidAt = request.paidAt() == null ? LocalDate.now() : request.paidAt();
 		BigDecimal amount = expense.effectiveAmount();
 		if (request.proofDocumentId() != null) evidenceGuard.requireUsable(request.proofDocumentId(), projectRef(expense));
-		entries.requireTreasury(expense, method, amount);
+		TreasuryService.Treasury chosen = chosenTreasury(expense, request);
+		requireFunds(expense, method, chosen, amount);
+		ExpenseEntries.Treasury treasury = entries.treasury(expense, method, chosen);
 
 		String label = (expense.getKind() == Kind.ADVANCE ? "Avance " : "Dépense ") + expense.getReference() + " : " + expense.getObject();
 		JournalEntry entry = expense.getKind() == Kind.ADVANCE
-				? entries.advanceDisbursement(expense, method, amount, paidAt, label, user.userId())
-				: entries.pettyDisbursement(expense, method, amount, paidAt, label, user.userId());
+				? entries.advanceDisbursement(expense, treasury, amount, paidAt, label, user.userId())
+				: entries.pettyDisbursement(expense, treasury, amount, paidAt, label, user.userId());
 		Payment payment = new Payment(expense.getId(), entry.getJournal(), method, amount, paidAt, null, user.userId(),
 				request.proofDocumentId());
 		payment.setEntryId(entry.getId());
+		if (chosen != null) payment.setTreasuryAccountId(chosen.id());
 		paymentRepository.save(payment);
 
 		FinanceSettings settings = settings(expense.getOrganizationId());
@@ -730,6 +737,24 @@ public class ExpenseService {
 				user.userId(), comment, writeIds(documents)));
 		auditService.record(AuditService.ACTOR_USER, user.userId(), "EXPENSE_" + action, AuditService.OUTCOME_SUCCESS, null,
 				"Expense", expense.getId().toString(), ip, ua);
+	}
+
+	/** Compte de tresorerie choisi (lot 3) : meme devise, et caisse pour un paiement en especes. */
+	private TreasuryService.Treasury chosenTreasury(Expense expense, PaymentRequest request) {
+		if (request.treasuryAccountId() == null) return null;
+		TreasuryService.Treasury treasury = treasuryService.load(expense.getOrganizationId(), request.treasuryAccountId());
+		if (!treasury.currency().equals(expense.getCurrency())) {
+			throw new ValidationException("treasuryAccountId", "le compte est en " + treasury.currency() + ", la dépense en " + expense.getCurrency());
+		}
+		if (ExpenseEntries.isCash(parseMethod(request.method())) != treasury.isCash()) {
+			throw new ValidationException("treasuryAccountId", "espèces : choisissez une caisse ; virement ou chèque : un compte bancaire");
+		}
+		return treasury;
+	}
+
+	private void requireFunds(Expense expense, String method, TreasuryService.Treasury chosen, BigDecimal amount) {
+		if (chosen != null) treasuryService.requireFunds(chosen, amount);
+		else entries.requireTreasury(expense, method, amount);
 	}
 
 	private void require(String action, ExpenseRules.Actor actor, Expense expense) {

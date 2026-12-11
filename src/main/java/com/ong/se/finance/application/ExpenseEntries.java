@@ -74,25 +74,34 @@ class ExpenseEntries {
 				new Movement(supplierAccount, false, amount, label, false)));
 	}
 
-	JournalEntry supplierPayment(Expense expense, FinAccount supplierAccount, String method, BigDecimal amount,
+	/** Journal et compte de tresorerie : le compte choisi (lot 3), sinon la banque ou la caisse principale. */
+	record Treasury(FinJournal journal, FinAccount account) {
+	}
+
+	Treasury treasury(Expense expense, String method, TreasuryService.Treasury chosen) {
+		return chosen != null ? new Treasury(chosen.journal(), chosen.account())
+				: new Treasury(treasuryJournal(expense, method), treasuryAccount(expense, method));
+	}
+
+	JournalEntry supplierPayment(Expense expense, FinAccount supplierAccount, Treasury treasury, BigDecimal amount,
 			LocalDate date, String label, UUID actor) {
-		return post(expense, treasuryJournal(expense, method), date, label, "PAYMENT", actor, List.of(
+		return post(expense, treasury.journal(), date, label, "PAYMENT", actor, List.of(
 				new Movement(supplierAccount, true, amount, label, false),
-				new Movement(treasuryAccount(expense, method), false, amount, label, false)));
+				new Movement(treasury.account(), false, amount, label, false)));
 	}
 
-	JournalEntry pettyDisbursement(Expense expense, String method, BigDecimal amount, LocalDate date, String label,
+	JournalEntry pettyDisbursement(Expense expense, Treasury treasury, BigDecimal amount, LocalDate date, String label,
 			UUID actor) {
-		return post(expense, treasuryJournal(expense, method), date, label, "PETTY_DISBURSEMENT", actor, List.of(
+		return post(expense, treasury.journal(), date, label, "PETTY_DISBURSEMENT", actor, List.of(
 				new Movement(charge(expense), true, amount, label, true),
-				new Movement(treasuryAccount(expense, method), false, amount, label, false)));
+				new Movement(treasury.account(), false, amount, label, false)));
 	}
 
-	JournalEntry advanceDisbursement(Expense expense, String method, BigDecimal amount, LocalDate date, String label,
+	JournalEntry advanceDisbursement(Expense expense, Treasury treasury, BigDecimal amount, LocalDate date, String label,
 			UUID actor) {
-		return post(expense, treasuryJournal(expense, method), date, label, "ADVANCE_DISBURSEMENT", actor, List.of(
+		return post(expense, treasury.journal(), date, label, "ADVANCE_DISBURSEMENT", actor, List.of(
 				new Movement(account(expense, STAFF_ADVANCES), true, amount, label, false),
-				new Movement(treasuryAccount(expense, method), false, amount, label, false)));
+				new Movement(treasury.account(), false, amount, label, false)));
 	}
 
 	/** Charges justifiees d'une avance : une ligne de charge par piece, contrepartie 421. */

@@ -101,6 +101,7 @@ public final class ExpenseRecords {
 		@Column(name = "executed_by") private UUID executedBy;
 		@Column(name = "proof_document_id") private UUID proofDocumentId;
 		@Column(name = "entry_id") private UUID entryId;
+		@Column(name = "treasury_account_id") private UUID treasuryAccountId;
 		@Column(name = "created_at", nullable = false) private Instant createdAt;
 
 		protected Payment() {}
@@ -120,6 +121,8 @@ public final class ExpenseRecords {
 		@PrePersist void prePersist() { if (id == null) id = UUID.randomUUID(); if (createdAt == null) createdAt = Instant.now(); }
 
 		public void setEntryId(UUID entryId) { this.entryId = entryId; }
+		public void setTreasuryAccountId(UUID treasuryAccountId) { this.treasuryAccountId = treasuryAccountId; }
+		public UUID getTreasuryAccountId() { return treasuryAccountId; }
 		public UUID getId() { return id; }
 		public FinJournal getJournal() { return journal; }
 		public String getMethod() { return method; }

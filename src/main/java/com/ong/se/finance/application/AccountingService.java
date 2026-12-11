@@ -247,9 +247,16 @@ public class AccountingService {
 
 	/** Periode du mois de la date, creee ouverte si besoin ; refus si elle est cloturee (R7). */
 	private FiscalPeriod requireOpenPeriod(UUID org, LocalDate date) {
-		FiscalPeriod period = periodRepository
-				.findByOrganizationIdAndYearAndMonth(org, (short) date.getYear(), (short) date.getMonthValue())
-				.orElseGet(() -> periodRepository.save(new FiscalPeriod(org, date.getYear(), date.getMonthValue())));
+		short year = (short) date.getYear();
+		short month = (short) date.getMonthValue();
+		FiscalPeriod period = periodRepository.findByOrganizationIdAndYearAndMonth(org, year, month).orElse(null);
+		// Mois jamais ouvert, mais un mois posterieur est clos (cloture mensuelle ou annuelle) :
+		// on ne rouvre pas le passe.
+		if (period == null && periodRepository.existsClosedAfter(org, year, month)) {
+			throw new ApiException(ErrorCode.PERIOD_CLOSED,
+					"La période " + String.format("%02d/%d", date.getMonthValue(), date.getYear()) + " est clôturée.");
+		}
+		if (period == null) period = periodRepository.save(new FiscalPeriod(org, date.getYear(), date.getMonthValue()));
 		if (!period.isOpen()) {
 			throw new ApiException(ErrorCode.PERIOD_CLOSED,
 					"La période " + String.format("%02d/%d", date.getMonthValue(), date.getYear()) + " est clôturée.");

@@ -54,6 +54,7 @@ public class FinJournal {
 	public void setLabel(String label) { this.label = label; }
 	public Type getType() { return type; }
 	public UUID getTreasuryAccountId() { return treasuryAccountId; }
+	public void setTreasuryAccountId(UUID treasuryAccountId) { this.treasuryAccountId = treasuryAccountId; }
 	public int getNextNumber() { return nextNumber; }
 	public boolean isActive() { return active; }
 	public void setActive(boolean active) { this.active = active; }

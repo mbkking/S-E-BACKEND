@@ -57,7 +57,7 @@ public final class ExpenseDtos {
 	}
 
 	/** Paiement ou decaissement : TRANSFER, CHEQUE, CASH (MOBILE_MONEY desactive par defaut). */
-	public record PaymentRequest(@NotBlank String method, LocalDate paidAt, UUID proofDocumentId) {
+	public record PaymentRequest(@NotBlank String method, LocalDate paidAt, UUID proofDocumentId, UUID treasuryAccountId) {
 	}
 
 	public record JustificationLineInput(@NotBlank @Size(max = 255) String label, @NotNull BigDecimal amount,
