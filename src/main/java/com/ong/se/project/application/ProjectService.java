@@ -172,6 +172,8 @@ public class ProjectService {
 	private final VillageRepository villageRepository;
 	private final ScopeGuard scopeGuard;
 	private final PermissionEvaluator permissionEvaluator;
+	private ProjectNotifications notifications;
+
 	private final AuditService auditService;
 
 	private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
@@ -640,7 +642,14 @@ public class ProjectService {
 		User actorUser = requireActor(actor);
 		recordHistory(project, action, from.name(), target.name(), actorUser, comment);
 		audit(actor.userId(), action, "{\"status\":\"" + from.name() + "\"}", "{\"status\":\"" + target.name() + "\"}", project.getId().toString(), ip, userAgent);
+		notifications.afterTransition(project, actor.userId(), action, comment);
 		return toDetail(actor, project);
+	}
+
+	/** Notifications du cycle de vie ; injectees par setter pour ne pas alourdir le constructeur. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setNotifications(ProjectNotifications notifications) {
+		this.notifications = notifications;
 	}
 
 	private void requireSubmissionReady(ProjectRef project) {

@@ -106,6 +106,8 @@ public class ExpenseService {
 	private static final EnumSet<Status> OPEN_ADVANCE = EnumSet.of(Status.SUBMITTED, Status.IMPUTED, Status.CHECKED,
 			Status.VALIDATED, Status.DISBURSED, Status.JUSTIFIED, Status.CHECKED_JUSTIFICATION);
 
+	private ExpenseNotifications notifications;
+
 	private final ExpenseRepository expenseRepository;
 	private final PurchaseOrderRepository purchaseOrderRepository;
 	private final DeliveryRepository deliveryRepository;
@@ -737,6 +739,15 @@ public class ExpenseService {
 				user.userId(), comment, writeIds(documents)));
 		auditService.record(AuditService.ACTOR_USER, user.userId(), "EXPENSE_" + action, AuditService.OUTCOME_SUCCESS, null,
 				"Expense", expense.getId().toString(), ip, ua);
+		if (!"CREATED".equals(action) && !"UPDATED".equals(action)) {
+			notifications.afterStep(user.userId(), expense, action, facts(expense), comment);
+		}
+	}
+
+	/** Notifications du circuit ; injectees par setter pour ne pas alourdir le constructeur. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setNotifications(ExpenseNotifications notifications) {
+		this.notifications = notifications;
 	}
 
 	/** Compte de tresorerie choisi (lot 3) : meme devise, et caisse pour un paiement en especes. */
