@@ -29,8 +29,12 @@ public class SubmissionService {
  private final BeneficiaryRepository beneficiaryRepository; private final UserRepository userRepository;
  private final UserRoleAssignmentRepository assignmentRepository;
  private final ScopeGuard scopeGuard; private final AuditService auditService; private final SubmissionValidator validator;
+ private final com.ong.se.common.security.PermissionEvaluator permissionEvaluator;
+ private final AttachmentLinker attachmentLinker;
 
- public SubmissionService(SubmissionRepository submissionRepository, SubmissionVersionRepository versionRepository, SubmissionDecisionRepository decisionRepository, FormRepository formRepository, FormVersionRepository formVersionRepository, ProjectRefRepository projectRepository, ProjectZoneRepository zoneRepository, BeneficiaryRepository beneficiaryRepository, UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard, AuditService auditService, SubmissionValidator validator){
+ public SubmissionService(SubmissionRepository submissionRepository, SubmissionVersionRepository versionRepository, SubmissionDecisionRepository decisionRepository, FormRepository formRepository, FormVersionRepository formVersionRepository, ProjectRefRepository projectRepository, ProjectZoneRepository zoneRepository, BeneficiaryRepository beneficiaryRepository, UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard, AuditService auditService, SubmissionValidator validator, com.ong.se.common.security.PermissionEvaluator permissionEvaluator, AttachmentLinker attachmentLinker){
+  this.attachmentLinker=attachmentLinker;
+  this.permissionEvaluator=permissionEvaluator;
   this.submissionRepository=submissionRepository; this.versionRepository=versionRepository; this.decisionRepository=decisionRepository; this.formRepository=formRepository; this.formVersionRepository=formVersionRepository; this.projectRepository=projectRepository; this.zoneRepository=zoneRepository; this.beneficiaryRepository=beneficiaryRepository; this.userRepository=userRepository; this.assignmentRepository=assignmentRepository; this.scopeGuard=scopeGuard; this.auditService=auditService; this.validator=validator;
  }
 
@@ -58,9 +62,15 @@ public class SubmissionService {
   if (projectId!=null) spec = spec.and((root,q,cb)->cb.equal(root.get("project").get("id"), projectId));
   if (formId!=null) spec = spec.and((root,q,cb)->cb.equal(root.get("form").get("id"), formId));
   if (status!=null && !status.isBlank()) spec = spec.and((root,q,cb)->cb.equal(root.get("status"), parseStatus(status)));
-  if (Boolean.TRUE.equals(assignedToMe)) {
+  // B41 : sans submission:read, on ne liste que ses propres collectes (creees ou confiees).
+  if (Boolean.TRUE.equals(assignedToMe) || !canReadAll(actor)) {
    // Collecte attribuee a l'agent : createur ou agent explicitement affecte.
-   spec = spec.and((root,q,cb)->cb.or(cb.equal(root.get("createdBy").get("id"), actor.userId()), cb.equal(root.get("assignedTo").get("id"), actor.userId())));
+   // Jointures externes : une collecte sans agent affecte reste visible de son createur.
+   spec = spec.and((root,q,cb)->{
+    var creator = root.join("createdBy", jakarta.persistence.criteria.JoinType.LEFT);
+    var assignee = root.join("assignedTo", jakarta.persistence.criteria.JoinType.LEFT);
+    return cb.or(cb.equal(creator.get("id"), actor.userId()), cb.equal(assignee.get("id"), actor.userId()));
+   });
   }
   return submissionRepository.findAll(spec, pageable).map(this::toListItem);
  }
@@ -86,6 +96,7 @@ public class SubmissionService {
   submissionRepository.save(s);
   SubmissionVersionEntity sv = new SubmissionVersionEntity(s, 1, payload, user);
   versionRepository.save(sv);
+  attachmentLinker.link(actor, s, payload);
   audit(actor,"SUBMISSION_CREATED","SUBMISSION",s.getId().toString(),ip,ua);
   return toView(s, sv);
  }
@@ -107,6 +118,7 @@ public class SubmissionService {
    validator.validate(s.getFormVersion().getSchemaJson(), req.payloadJson(), false);
    SubmissionVersionEntity nv = new SubmissionVersionEntity(s, latest.getVersionNumber()+1, req.payloadJson(), userRepository.findById(actor.userId()).orElse(null));
    versionRepository.save(nv); latest = nv;
+   attachmentLinker.link(actor, s, req.payloadJson());
   }
   if (req.latitude()!=null) s.setLatitude(req.latitude());
   if (req.longitude()!=null) s.setLongitude(req.longitude());
@@ -190,6 +202,7 @@ public class SubmissionService {
   validator.validate(s.getFormVersion().getSchemaJson(), payload, false);
   SubmissionVersionEntity nv = new SubmissionVersionEntity(s, latest.getVersionNumber()+1, payload, userRepository.findById(actor.userId()).orElse(null));
   versionRepository.save(nv);
+  attachmentLinker.link(actor, s, payload);
   if (req!=null && req.latitude()!=null) s.setLatitude(req.latitude());
   if (req!=null && req.longitude()!=null) s.setLongitude(req.longitude());
   s.setStatus(SubmissionStatus.DRAFT); submissionRepository.save(s);
@@ -254,7 +267,19 @@ public class SubmissionService {
  private SubmissionEntity requireSubmission(AuthenticatedUser actor, UUID id){
   SubmissionEntity s = submissionRepository.findById(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
   scopeGuard.requireProject(actor.userId(), s.getProject().getId());
+  if (!canReadAll(actor) && !isOwn(actor, s)) throw new NotFoundException(NOT_FOUND);
   return s;
+ }
+
+ /** B41 : submission:read donne toutes les collectes du perimetre ; sinon seulement les siennes. */
+ private boolean canReadAll(AuthenticatedUser actor){
+  return permissionEvaluator.hasPermission(actor.userId(), "submission:read");
+ }
+
+ private static boolean isOwn(AuthenticatedUser actor, SubmissionEntity s){
+  boolean creator = s.getCreatedBy()!=null && s.getCreatedBy().getId().equals(actor.userId());
+  boolean assignee = s.getAssignedTo()!=null && s.getAssignedTo().getId().equals(actor.userId());
+  return creator || assignee;
  }
  private void requireCreator(AuthenticatedUser actor, SubmissionEntity s){
   if (s.getCreatedBy()==null || !s.getCreatedBy().getId().equals(actor.userId())) throw new ApiException(ErrorCode.ACCESS_DENIED, "Seul le créateur peut effectuer cette action.");

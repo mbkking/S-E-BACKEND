@@ -258,12 +258,21 @@ public class DocumentService {
             catch (RuntimeException ex) { throw new NotFoundException(NOT_FOUND); }
         }
         boolean canReadSensitive = permissionEvaluator.hasPermission(actor.userId(), "document:read_sensitive");
+        // B36 : sans projet demande, une portee restreinte ne voit que ses projets et les documents sans projet.
+        java.util.Optional<java.util.Set<UUID>> restriction = projectId == null
+                ? scopeGuard.projectRestriction(actor.userId()) : java.util.Optional.empty();
         Specification<Document> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             ps.add(cb.notEqual(root.get("status"), DocumentStatus.DELETED));
             ps.add(cb.equal(root.get("organization").get("id"), user.getOrganization().getId()));
             if (projectId != null) {
                 ps.add(cb.equal(root.get("project").get("id"), projectId));
+            } else if (restriction.isPresent()) {
+                jakarta.persistence.criteria.Join<Document, ?> project =
+                        root.join("project", jakarta.persistence.criteria.JoinType.LEFT);
+                ps.add(restriction.get().isEmpty()
+                        ? cb.isNull(project.get("id"))
+                        : cb.or(cb.isNull(project.get("id")), project.get("id").in(restriction.get())));
             }
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
             if (confidentiality != null && !confidentiality.isBlank()) ps.add(cb.equal(root.get("confidentiality"), parseConf(confidentiality)));
@@ -405,9 +414,23 @@ public class DocumentService {
     public void deleteLogical(AuthenticatedUser actor, UUID documentId, String ip, String ua) {
         Document d = requireDocument(actor, documentId);
         if (d.getStatus() == DocumentStatus.DELETED) return;
+        requireDeletable(actor, d);
         d.setStatus(DocumentStatus.DELETED);
         documentRepository.save(d);
         audit(actor, "DOCUMENT_DELETED_LOGICAL", d.getId().toString(), ip, ua);
+    }
+
+    /**
+     * B37 : document:delete supprime tout document ; sans ce droit, l'auteur peut retirer
+     * son brouillon dont l'envoi n'a pas abouti (il ne restait sinon jamais en DRAFT).
+     */
+    private void requireDeletable(AuthenticatedUser actor, Document d) {
+        if (permissionEvaluator.hasPermission(actor.userId(), "document:delete")) return;
+        boolean ownDraft = d.getStatus() == DocumentStatus.DRAFT
+                && d.getOwner() != null && d.getOwner().getId().equals(actor.userId());
+        if (!ownDraft) {
+            throw new ApiException(ErrorCode.ACCESS_DENIED, "Droit requis : document:delete");
+        }
     }
 
     @Transactional(readOnly = true)
