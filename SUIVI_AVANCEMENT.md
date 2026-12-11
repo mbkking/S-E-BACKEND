@@ -1309,3 +1309,28 @@ rapport sans approbation, login MFA en INVALID_CREDENTIALS) et devront etre ajus
 - Non teste contre un vrai serveur Kobo / ODK (pas d'acces depuis l'environnement de dev).
 
 Hors lot : module M11 selon `M11_SPEC_BACKEND.md`.
+
+
+## M11 Gestion financiere — lot 1 « socle comptable » (V79, 2026-12-11)
+
+Specification : `suivie_front/docs/cadrage/M11_SPEC_BACKEND.md` (sections 2, 3.1, 3.6, 11).
+Statut : `LIVRE` — compile ; V79 appliquee et validee (`ddl-auto=validate`) ; declencheurs R5
+verifies en base (modification, modification de ligne et suppression d'une ecriture POSTED
+refusees). Scenario HTTP de bout en bout prepare mais non execute (identifiants admin de dev
+perimes). Tests d'integration non ecrits (consigne utilisateur).
+
+- Role `COMPTA` ; droits `finance:read`, `finance:settings`, `journal:write`,
+  `journal:approve`, `period:close` (repartition de la specification, section 2).
+- Tables `fin_accounts`, `fin_journals`, `fin_fiscal_periods`, `fin_journal_entries`,
+  `fin_journal_lines` (prefixe `fin_` : distinctes de la chaine V72, hors cadrage).
+- R5 : numero continu par journal attribue a la validation sous verrou pessimiste ; aucune
+  modification ni suppression d'une ecriture validee (API + declencheurs) ; extourne.
+- R6 : debit = credit et non nul avant validation (422 `UNBALANCED_ENTRY`).
+- R7 : periode creee ouverte a la premiere ecriture ; cloture dans l'ordre, sans brouillon
+  restant ; aucune ecriture dans une periode cloturee (409 `PERIOD_CLOSED`).
+- R3 applique aux ecritures manuelles : l'auteur ne valide pas sa propre ecriture.
+- R9 : une devise par ecriture ; grand livre et balance ventiles par devise.
+- Plan de comptes par defaut (SYCEBNL, base SYSCOHADA) et journaux ACH, BQ1, CA1, OD,
+  installes par `POST /finance/accounts/initialize` : **a valider par l'expert-comptable**.
+- Hors lot : licence M11 (`MODULE_NOT_LICENSED`, pas de gestion de licence au backend),
+  lien des journaux BANK/CASH aux comptes de tresorerie (lot 3).
