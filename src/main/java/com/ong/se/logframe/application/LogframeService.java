@@ -41,6 +41,8 @@ import com.ong.se.logframe.api.dto.TheoryOfChangeView;
 import com.ong.se.logframe.api.dto.UpdateAssumptionRequest;
 import com.ong.se.logframe.api.dto.UpdateLogframeRequest;
 import com.ong.se.logframe.api.dto.UpdateResultRequest;
+import com.ong.se.logframe.api.dto.CausalLinkView;
+import com.ong.se.logframe.api.dto.CreateCausalLinkRequest;
 import com.ong.se.logframe.domain.Logframe;
 import com.ong.se.logframe.domain.LogframeAssumption;
 import com.ong.se.logframe.domain.LogframeAssumptionType;
@@ -53,6 +55,8 @@ import com.ong.se.logframe.infrastructure.LogframeAssumptionRepository;
 import com.ong.se.logframe.infrastructure.LogframeHistoryRepository;
 import com.ong.se.logframe.infrastructure.LogframeRepository;
 import com.ong.se.logframe.infrastructure.LogframeResultRepository;
+import com.ong.se.logframe.domain.LogframeCausalLink;
+import com.ong.se.logframe.infrastructure.LogframeCausalLinkRepository;
 import com.ong.se.project.domain.ProjectActivity;
 import com.ong.se.project.domain.ProjectObjective;
 import com.ong.se.project.domain.ProjectRef;
@@ -71,6 +75,7 @@ public class LogframeService {
 	private final LogframeResultRepository resultRepository;
 	private final LogframeAssumptionRepository assumptionRepository;
 	private final LogframeHistoryRepository historyRepository;
+	private final LogframeCausalLinkRepository causalLinkRepository;
 	private final ProjectRefRepository projectRepository;
 	private final ProjectActivityRepository activityRepository;
 	private final ProjectObjectiveRepository objectiveRepository;
@@ -80,6 +85,7 @@ public class LogframeService {
 
 	public LogframeService(LogframeRepository logframeRepository, LogframeResultRepository resultRepository,
 			LogframeAssumptionRepository assumptionRepository, LogframeHistoryRepository historyRepository,
+			LogframeCausalLinkRepository causalLinkRepository,
 			ProjectRefRepository projectRepository, ProjectActivityRepository activityRepository,
 			ProjectObjectiveRepository objectiveRepository, UserRepository userRepository, ScopeGuard scopeGuard,
 			AuditService auditService) {
@@ -87,6 +93,7 @@ public class LogframeService {
 		this.resultRepository = resultRepository;
 		this.assumptionRepository = assumptionRepository;
 		this.historyRepository = historyRepository;
+		this.causalLinkRepository = causalLinkRepository;
 		this.projectRepository = projectRepository;
 		this.activityRepository = activityRepository;
 		this.objectiveRepository = objectiveRepository;
@@ -1070,5 +1077,65 @@ public class LogframeService {
 
 	private static String trimToNull(String value) {
 		return value == null || value.isBlank() ? null : value.trim();
+	}
+
+	// --- Causal links (M02, option B) ---
+
+	public List<CausalLinkView> listCausalLinks(AuthenticatedUser actor, UUID logframeId) {
+		requireLogframe(actor, logframeId);
+		return causalLinkRepository.findByLogframeIdOrderByCreatedAtAsc(logframeId).stream()
+				.map(this::toCausalLinkView).toList();
+	}
+
+	public List<CausalLinkView> listCausalLinksByResult(AuthenticatedUser actor, UUID resultId) {
+		LogframeResult r = requireResult(actor, resultId);
+		return causalLinkRepository.findBySourceResultIdOrderByCreatedAtAsc(r.getId()).stream()
+				.map(this::toCausalLinkView).toList();
+	}
+
+	@Transactional
+	public CausalLinkView addCausalLink(AuthenticatedUser actor, UUID sourceResultId, CreateCausalLinkRequest request,
+			String ip, String userAgent) {
+		LogframeResult source = requireResult(actor, sourceResultId);
+		Logframe lf = requireDraft(actor, source.getLogframe().getId());
+		if (request == null || request.targetResultId() == null) {
+			throw new ValidationException("targetResultId", "cible obligatoire");
+		}
+		if (sourceResultId.equals(request.targetResultId())) {
+			throw new ValidationException("targetResultId", "un resultat ne peut pas etre lie a lui-meme");
+		}
+		LogframeResult target = resultRepository.findById(request.targetResultId())
+				.orElseThrow(() -> new ValidationException("targetResultId", "resultat cible introuvable"));
+		if (!target.getLogframe().getId().equals(lf.getId())) {
+			throw new ValidationException("targetResultId", "les deux resultats doivent appartenir au meme cadre logique");
+		}
+		String linkType = (request.linkType() == null || request.linkType().isBlank())
+				? "CONTRIBUE_A" : request.linkType().trim().toUpperCase();
+		if (causalLinkRepository.existsBySourceResultIdAndTargetResultIdAndLinkType(sourceResultId, target.getId(), linkType)) {
+			throw new ConflictException("Ce lien causal existe deja.");
+		}
+		LogframeCausalLink link = new LogframeCausalLink(lf, source, target, linkType, trimToNull(request.description()), actor.userId());
+		causalLinkRepository.save(link);
+		recordHistory(lf, source.getId(), "LOGFRAME_CAUSAL_LINK_ADDED", null, null, requireActor(actor),
+				"{\"targetResultId\":\"" + target.getId() + "\",\"linkType\":\"" + linkType + "\"}");
+		audit(actor, "LOGFRAME_CAUSAL_LINK_ADDED", lf.getId(), ip, userAgent);
+		return toCausalLinkView(link);
+	}
+
+	@Transactional
+	public void deleteCausalLink(AuthenticatedUser actor, UUID sourceResultId, UUID linkId, String ip, String userAgent) {
+		LogframeResult source = requireResult(actor, sourceResultId);
+		Logframe lf = requireDraft(actor, source.getLogframe().getId());
+		LogframeCausalLink link = causalLinkRepository.findByIdAndSourceResultId(linkId, sourceResultId)
+				.orElseThrow(() -> new NotFoundException("Lien causal introuvable"));
+		String payload = "{\"targetResultId\":\"" + link.getTargetResult().getId() + "\",\"linkType\":\"" + link.getLinkType() + "\"}";
+		causalLinkRepository.delete(link);
+		recordHistory(lf, source.getId(), "LOGFRAME_CAUSAL_LINK_DELETED", null, null, requireActor(actor), payload);
+		audit(actor, "LOGFRAME_CAUSAL_LINK_DELETED", lf.getId(), ip, userAgent);
+	}
+
+	private CausalLinkView toCausalLinkView(LogframeCausalLink link) {
+		return new CausalLinkView(link.getId(), link.getLogframe().getId(), link.getSourceResult().getId(),
+				link.getTargetResult().getId(), link.getLinkType(), link.getDescription(), link.getCreatedAt());
 	}
 }

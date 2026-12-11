@@ -22,6 +22,8 @@ import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.web.ClientInfo;
 import com.ong.se.logframe.api.dto.AssumptionView;
 import com.ong.se.logframe.api.dto.CreateAssumptionRequest;
+import com.ong.se.logframe.api.dto.CausalLinkView;
+import com.ong.se.logframe.api.dto.CreateCausalLinkRequest;
 import com.ong.se.logframe.api.dto.LinkActivitiesRequest;
 import com.ong.se.logframe.api.dto.LinkIndicatorsRequest;
 import com.ong.se.logframe.api.dto.LinkObjectivesRequest;
@@ -182,6 +184,34 @@ public class LogframeResultController {
 			HttpServletRequest http) {
 		service.deleteAssumptionForResult(principal, resultId, assumptionId, ClientInfo.ip(http),
 				ClientInfo.userAgent(http));
+		return ResponseEntity.ok(responseFactory.ok(null));
+	}
+
+	@GetMapping("/{resultId}/causal-links")
+	@PreAuthorize("hasAuthority('logframe:read')")
+	@Operation(summary = "Lister les liens causaux d'un r?sultat (source)")
+	public ResponseEntity<ApiResponse<java.util.List<CausalLinkView>>> listCausalLinks(@PathVariable UUID resultId,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(service.listCausalLinksByResult(principal, resultId)));
+	}
+
+	@PostMapping("/{resultId}/causal-links")
+	@PreAuthorize("hasAuthority('logframe:update')")
+	@Operation(summary = "Ajouter un lien causal depuis ce r?sultat")
+	public ResponseEntity<ApiResponse<CausalLinkView>> addCausalLink(@PathVariable UUID resultId,
+			@Valid @RequestBody CreateCausalLinkRequest request,
+			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
+		return ResponseEntity.ok(responseFactory.ok(service.addCausalLink(principal, resultId, request,
+				ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@DeleteMapping("/{resultId}/causal-links/{linkId}")
+	@PreAuthorize("hasAuthority('logframe:update')")
+	@Operation(summary = "Supprimer un lien causal")
+	public ResponseEntity<ApiResponse<Void>> deleteCausalLink(@PathVariable UUID resultId,
+			@PathVariable UUID linkId, @AuthenticationPrincipal AuthenticatedUser principal,
+			HttpServletRequest http) {
+		service.deleteCausalLink(principal, resultId, linkId, ClientInfo.ip(http), ClientInfo.userAgent(http));
 		return ResponseEntity.ok(responseFactory.ok(null));
 	}
 }
