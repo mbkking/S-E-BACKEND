@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ong.se.audit.AuditService;
+import com.ong.se.transversal.application.NotificationInboxService;
 import com.ong.se.common.error.ApiException;
 import com.ong.se.common.error.ConflictException;
 import com.ong.se.common.error.ErrorCode;
@@ -99,6 +100,7 @@ public class FinanceService {
 	private final ScopeGuard scopeGuard;
 	private final AuditService auditService;
 	private final UserRepository userRepository;
+	private final NotificationInboxService notificationInboxService;
 
 	public FinanceService(BudgetLineRepository budgetLineRepository, ProjectRefRepository projectRepository,
 			ProjectComponentRepository componentRepository, ProjectSubcomponentRepository subcomponentRepository,
@@ -106,7 +108,8 @@ public class FinanceService {
 			FinanceConventionRepository conventionRepository, FinanceTrancheRepository trancheRepository,
 			FinanceEventRepository eventRepository, FinanceCommitmentRepository commitmentRepository,
 			FinanceExpenseRepository expenseRepository, FinanceReallocationRepository reallocationRepository,
-			ScopeGuard scopeGuard, AuditService auditService, UserRepository userRepository) {
+			ScopeGuard scopeGuard, AuditService auditService, UserRepository userRepository,
+			NotificationInboxService notificationInboxService) {
 		this.budgetLineRepository = budgetLineRepository;
 		this.projectRepository = projectRepository;
 		this.componentRepository = componentRepository;
@@ -122,6 +125,7 @@ public class FinanceService {
 		this.scopeGuard = scopeGuard;
 		this.auditService = auditService;
 		this.userRepository = userRepository;
+		this.notificationInboxService = notificationInboxService;
 	}
 
 	// ------------------------------------------------------------------ lecture
@@ -477,6 +481,7 @@ public class FinanceService {
 				overrunReason.isBlank() ? null : overrunReason, "recorded", null, null, null, actor.userId());
 		expense = expenseRepository.save(expense);
 		audit(actor, projectId, "FINANCE_EXPENSE_CREATED", "FinanceExpense", expense.getId().toString(), null, ip, userAgent);
+		notifyBudgetOverrunIfNeeded(project, line, actor.userId());
 		return toExpenseView(expense);
 	}
 
@@ -512,6 +517,10 @@ public class FinanceService {
 		expense = expenseRepository.save(expense);
 		audit(actor, projectId, "FINANCE_EXPENSE_" + decision.toUpperCase(), "FinanceExpense", expense.getId().toString(),
 				decision, ip, userAgent);
+		if ("validated".equals(decision)) {
+			ProjectRef project = projectRepository.findById(projectId).orElse(null);
+			notifyBudgetOverrunIfNeeded(project, expense.getLine(), actor.userId());
+		}
 		return toExpenseView(expense);
 	}
 
@@ -819,6 +828,18 @@ public class FinanceService {
 			case "open->settled", "open->cancelled", "settled->cancelled", "cancelled->open" -> true;
 			default -> false;
 		};
+	}
+
+	private void notifyBudgetOverrunIfNeeded(ProjectRef project, BudgetLine line, UUID actorUserId) {
+		if (project == null || line == null || notificationInboxService == null || actorUserId == null) return;
+		List<FinanceCommitment> commitments = commitmentRepository.findByProjectIdOrderByDateDesc(project.getId());
+		List<FinanceExpense> expenses = expenseRepository.findByProjectIdOrderByDateDesc(project.getId());
+		FinanceLineFigures figures = figures(line, commitments, expenses);
+		if (figures.budget().compareTo(java.math.BigDecimal.ZERO) <= 0) return;
+		if (figures.spent().add(figures.pending()).compareTo(figures.budget()) <= 0 && figures.committed().compareTo(figures.budget()) <= 0) return;
+		String title = "D?passement budget";
+		String body = "La ligne budg?taire '" + line.getLabel() + "' d?passe le budget pr?vu (" + figures.budget() + " " + line.getCurrency() + ").";
+		notificationInboxService.publishToUser(actorUserId, "BUDGET_OVERRUN", title, body, "BUDGET_LINE", line.getId());
 	}
 
 	@Transactional(readOnly = true)

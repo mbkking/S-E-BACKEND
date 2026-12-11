@@ -14,6 +14,7 @@ import com.ong.se.collection.api.dto.*;
 import com.ong.se.collection.domain.*;
 import com.ong.se.collection.infrastructure.*;
 import com.ong.se.common.error.*; import com.ong.se.common.security.AuthenticatedUser; import com.ong.se.common.security.ScopeGuard;
+import com.ong.se.transversal.application.NotificationInboxService;
 import com.ong.se.common.web.SortWhitelist;
 import com.ong.se.identity.domain.User; import com.ong.se.identity.domain.UserRoleAssignment;
 import com.ong.se.identity.infrastructure.persistence.UserRepository; import com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository;
@@ -29,9 +30,10 @@ public class SubmissionService {
  private final BeneficiaryRepository beneficiaryRepository; private final UserRepository userRepository;
  private final UserRoleAssignmentRepository assignmentRepository;
  private final ScopeGuard scopeGuard; private final AuditService auditService; private final SubmissionValidator validator;
+ private final NotificationInboxService notificationInboxService;
 
- public SubmissionService(SubmissionRepository submissionRepository, SubmissionVersionRepository versionRepository, SubmissionDecisionRepository decisionRepository, FormRepository formRepository, FormVersionRepository formVersionRepository, ProjectRefRepository projectRepository, ProjectZoneRepository zoneRepository, BeneficiaryRepository beneficiaryRepository, UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard, AuditService auditService, SubmissionValidator validator){
-  this.submissionRepository=submissionRepository; this.versionRepository=versionRepository; this.decisionRepository=decisionRepository; this.formRepository=formRepository; this.formVersionRepository=formVersionRepository; this.projectRepository=projectRepository; this.zoneRepository=zoneRepository; this.beneficiaryRepository=beneficiaryRepository; this.userRepository=userRepository; this.assignmentRepository=assignmentRepository; this.scopeGuard=scopeGuard; this.auditService=auditService; this.validator=validator;
+ public SubmissionService(SubmissionRepository submissionRepository, SubmissionVersionRepository versionRepository, SubmissionDecisionRepository decisionRepository, FormRepository formRepository, FormVersionRepository formVersionRepository, ProjectRefRepository projectRepository, ProjectZoneRepository zoneRepository, BeneficiaryRepository beneficiaryRepository, UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard, AuditService auditService, SubmissionValidator validator, NotificationInboxService notificationInboxService){
+  this.submissionRepository=submissionRepository; this.versionRepository=versionRepository; this.decisionRepository=decisionRepository; this.formRepository=formRepository; this.formVersionRepository=formVersionRepository; this.projectRepository=projectRepository; this.zoneRepository=zoneRepository; this.beneficiaryRepository=beneficiaryRepository; this.userRepository=userRepository; this.assignmentRepository=assignmentRepository; this.scopeGuard=scopeGuard; this.auditService=auditService; this.validator=validator; this.notificationInboxService=notificationInboxService;
  }
 
  @Transactional(readOnly=true)
@@ -150,6 +152,12 @@ public class SubmissionService {
   submissionRepository.save(s);
   decisionRepository.save(new SubmissionDecisionEntity(s, SubmissionDecisionType.SUBMIT, null, user));
   audit(actor,"SUBMISSION_SUBMITTED","SUBMISSION",s.getId().toString(),ip,ua);
+  if (notificationInboxService != null && s.getAssignedTo() != null && s.getAssignedTo().getId() != null) {
+   notificationInboxService.publishToUser(s.getAssignedTo().getId(), "SUBMISSION_VALIDATION_REQUIRED",
+     "Soumission ? valider",
+     "Une soumission a ?t? soumise et attend validation.",
+     "SUBMISSION", s.getId());
+  }
   return toView(s, latest);
  }
 
