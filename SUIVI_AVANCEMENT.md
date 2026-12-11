@@ -1316,8 +1316,12 @@ Hors lot : module M11 selon `M11_SPEC_BACKEND.md`.
 Specification : `suivie_front/docs/cadrage/M11_SPEC_BACKEND.md` (sections 2, 3.1, 3.6, 11).
 Statut : `LIVRE` — compile ; V79 appliquee et validee (`ddl-auto=validate`) ; declencheurs R5
 verifies en base (modification, modification de ligne et suppression d'une ecriture POSTED
-refusees). Scenario HTTP de bout en bout prepare mais non execute (identifiants admin de dev
-perimes). Tests d'integration non ecrits (consigne utilisateur).
+refusees). Scenario HTTP de bout en bout execute sur le backend local le 2026-12-11 :
+14/14 controles OK (comptable sans droit de validation, numero attribue, R5 modification et
+suppression refusees, R6 422, extourne et numerotation continue, double extourne refusee,
+balance equilibree, grand livre solde, cloture de novembre, R7 409). Comptes de test
+`compta.test@binov.local` et `fin.test@binov.local` en base locale. Tests d'integration
+JUnit non ecrits (consigne utilisateur).
 
 - Role `COMPTA` ; droits `finance:read`, `finance:settings`, `journal:write`,
   `journal:approve`, `period:close` (repartition de la specification, section 2).
