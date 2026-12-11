@@ -1338,3 +1338,33 @@ JUnit non ecrits (consigne utilisateur).
   installes par `POST /finance/accounts/initialize` : **a valider par l'expert-comptable**.
 - Hors lot : licence M11 (`MODULE_NOT_LICENSED`, pas de gestion de licence au backend),
   lien des journaux BANK/CASH aux comptes de tresorerie (lot 3).
+
+
+## M11 Gestion financiere — lot 2 « chaine de la depense » (V80, 2026-12-11)
+
+Statut : `LIVRE` — compile ; V80 appliquee, contexte Spring demarre (health UP). Scenario de
+bout en bout **non execute** : il faut des comptes CP, COORD et DIR de test et un projet avec
+lignes budgetaires (accord utilisateur en attente). Tests JUnit non ecrits (consigne).
+
+- Droits du lot 2 (specification section 2) et repartition par role.
+- Tables `fin_settings`, `fin_sequences`, `fin_suppliers`, `fin_expenses`, `fin_purchase_orders`,
+  `fin_deliveries`, `fin_invoices`, `fin_payments`, `fin_justifications`, `fin_expense_events`
+  (trace immuable, declencheur) ; `budget_lines.account_id`.
+- Circuits PURCHASE_ORDER, PETTY, ADVANCE avec leurs etats (specification 4.1 a 4.3).
+- `ExpenseRules` : une seule source pour refuser une action et calculer `availableActions`
+  (critere 11). R1 validation avant tout decaissement ; R2 DIR seulement pour une demande de
+  coordinateur ; R3 le demandeur ne traite pas sa demande, le valideur ne paie ni ne decaisse ;
+  R4 l'ordonnateur n'execute pas (403 `PAYMENT_SEPARATION_REQUIRED`) ; R8 pas de paiement sans
+  service fait ni facture ; R10 rejet motive (5 caracteres), engagement libere, facture
+  liquidee extournee ; R11 trace de chaque etape.
+- Controles : devis (1 au moins, 3 au-dela de 3 000 000), plafond petite depense (422),
+  fractionnement (alerte), avance non soldee (409), disponible de la ligne (409), ecart
+  facture / bon (409 au-dela de 5 %), tresorerie suffisante, pieces + reliquat = decaisse.
+- Ecritures generees et validees dans la transaction de l'etape : liquidation (ACH),
+  paiement (BQ1/CA1), petite depense, avance (421), justification (OD), reliquat.
+- Disponible calcule a la demande (`BudgetAvailability`) ;
+  `GET /projects/{id}/budget-execution`.
+- Parametres (`/finance/settings`) et fournisseurs (`/finance/suppliers`).
+- Ecarts assumes pour ce lot : tresorerie par comptes 521/571 et journaux BQ1/CA1 (comptes
+  de tresorerie au lot 3) ; preuve de paiement facultative ; validation des petites depenses
+  une par une (mode « etat de caisse » non livre).
