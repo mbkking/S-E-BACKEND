@@ -1725,7 +1725,7 @@ public class BeneficiaryService {
                 || (vulnerabilityNotes != null && !vulnerabilityNotes.isBlank());
         if (hasSensitive && !canReadBeneficiarySensitive(actor)) {
             throw new ApiException(ErrorCode.ACCESS_DENIED,
-                    "La saisie de donnees de vulnerabilite requiert beneficiary:read_sensitive.");
+                    "Votre profil ne peut pas saisir la vulnérabilité (donnée sensible) : laissez ce champ vide, le SE la complétera.");
         }
         if (vulnerabilityCategory != null) {
             beneficiary.setVulnerabilityCategory(parseVulnerabilityCategory(vulnerabilityCategory));
