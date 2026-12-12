@@ -1100,7 +1100,10 @@ public class DashboardService {
 					indicator.getCalculationMethod(), from, to);
 			BigDecimal targetValue = target == null ? null : target.getTargetValue();
 			BigDecimal rate = achievementRate(indicator.getDirection(), realised, targetValue);
-			snapshots.add(new IndicatorSnapshot(indicator, target, realised, targetValue, rate));
+			long validatedCount = realisations.getOrDefault(indicator.getId(), List.of()).stream()
+					.filter(realisation -> matchesPeriod(realisation, from, to))
+					.count();
+			snapshots.add(new IndicatorSnapshot(indicator, target, realised, targetValue, rate, validatedCount));
 		}
 		return snapshots;
 	}
@@ -1467,6 +1470,7 @@ public class DashboardService {
 			details.put("target", snapshot.target());
 			details.put("realised", snapshot.realised());
 			details.put("achievementRate", snapshot.rate());
+			details.put("validatedCount", snapshot.validatedCount());
 			details.put("targetPeriodStart", snapshot.targetPeriod() == null ? null : snapshot.targetPeriod().getPeriodStart());
 			details.put("targetPeriodEnd", snapshot.targetPeriod() == null ? null : snapshot.targetPeriod().getPeriodEnd());
 			return details;
@@ -1576,8 +1580,9 @@ public class DashboardService {
 		}
 	}
 
+	/** {@code validatedCount} : mesures validées retenues ; 0 signifie « pas encore mesuré ». */
 	private record IndicatorSnapshot(Indicator indicator, IndicatorTarget targetPeriod, BigDecimal realised,
-			BigDecimal target, BigDecimal rate) {
+			BigDecimal target, BigDecimal rate, long validatedCount) {
 		String unit() {
 			return indicator.getUnit();
 		}
