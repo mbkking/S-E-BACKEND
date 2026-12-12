@@ -210,7 +210,14 @@ public class DashboardService {
 					"projects.budget_amount", AVAILABLE));
 			if (budget.hasLines()) {
 				metrics.add(metric("BUDGET_SPENT", scope.period(), "currency", budget.actual(), null, null,
-						"budget_lines.actual_amount", AVAILABLE));
+						"fin_journal_lines", AVAILABLE));
+				metrics.add(metric("BUDGET_COMMITTED", scope.period(), "currency", budget.committed(), null, null,
+						"fin_expenses", AVAILABLE));
+				BigDecimal allocated = budget.currencies().values().stream()
+						.map(values -> values.getOrDefault("linePlanned", BigDecimal.ZERO))
+						.reduce(BigDecimal.ZERO, BigDecimal::add);
+				metrics.add(metric("BUDGET_ALLOCATED", scope.period(), "currency", allocated, null, null,
+						"budget_lines.planned_amount", AVAILABLE));
 			} else {
 				metrics.add(metric("BUDGET_SPENT", scope.period(), "currency", null, null, null, "budget_lines",
 						NOT_AVAILABLE));
