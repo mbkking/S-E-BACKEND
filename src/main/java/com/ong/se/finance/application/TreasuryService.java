@@ -60,6 +60,13 @@ import com.ong.se.identity.infrastructure.persistence.UserRepository;
 @Service
 public class TreasuryService {
 
+	/** Date d'une opération de trésorerie : aujourd'hui par défaut, jamais dans le futur. */
+	private static LocalDate notFuture(LocalDate date, String field, String what) {
+		LocalDate value = date == null ? LocalDate.now() : date;
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(value, field, what);
+		return value;
+	}
+
 	private static final String NOT_FOUND = "Ressource introuvable.";
 
 	private final NamedParameterJdbcTemplate jdbc;
@@ -245,7 +252,7 @@ public class TreasuryService {
 				values (:id, :org, :from, :to, :amount, :date, :label, :user)
 				""", new MapSqlParameterSource().addValue("id", id).addValue("org", org).addValue("from", from.id())
 				.addValue("to", to.id()).addValue("amount", request.amount())
-				.addValue("date", Date.valueOf(request.transferDate() == null ? LocalDate.now() : request.transferDate()))
+				.addValue("date", Date.valueOf(notFuture(request.transferDate(), "transferDate", "Le virement")))
 				.addValue("label", blankToNull(request.label())).addValue("user", user.userId()));
 		audit(user, "CASH_TRANSFER_REQUESTED", "CashTransfer", id, ip, ua);
 		return transfers(user).stream().filter(item -> item.id().equals(id)).findFirst().orElseThrow();
@@ -319,7 +326,7 @@ public class TreasuryService {
 		if (!treasury.isCash()) throw new ValidationException("treasuryAccountId", "un arrêté de caisse porte sur une caisse");
 		if (request.countedBalance().signum() < 0) throw new ValidationException("countedBalance", "montant négatif");
 
-		LocalDate date = request.countedAt() == null ? LocalDate.now() : request.countedAt();
+		LocalDate date = notFuture(request.countedAt(), "countedAt", "L'arrêté de caisse");
 		BigDecimal theoretical = balance(treasury.account().getId(), date);
 		BigDecimal difference = request.countedBalance().subtract(theoretical);
 		String comment = blankToNull(request.comment());
@@ -421,6 +428,7 @@ public class TreasuryService {
 	public ReconciliationView prepareReconciliation(AuthenticatedUser user, UUID treasuryId, ReconciliationRequest request, String ip, String ua) {
 		Treasury treasury = load(organizationOf(user), treasuryId);
 		if (treasury.isCash()) throw new ValidationException("treasuryAccountId", "le rapprochement porte sur un compte bancaire");
+		notFuture(request.statementDate(), "statementDate", "Le relevé bancaire");
 		Set<UUID> matched = new HashSet<>(request.matchedLineIds() == null ? List.of() : request.matchedLineIds());
 		List<ReconciliationLine> candidates = candidateLines(treasury, request.statementDate(), matched);
 		Set<UUID> known = new HashSet<>();

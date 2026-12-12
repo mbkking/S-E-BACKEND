@@ -95,6 +95,14 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class ExpenseService {
 
+	private com.ong.se.project.application.ProjectPeriod period;
+
+	/** Cohérence des dates avec la période du projet. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+		this.period = period;
+	}
+
 	private static final String NOT_FOUND = "Ressource introuvable.";
 	private static final int MAX_LIST = 500;
 	private static final Set<String> METHODS = Set.of("TRANSFER", "CHEQUE", "CASH");
@@ -468,6 +476,7 @@ public class ExpenseService {
 		evidenceGuard.requireUsable(request.documentIds(), projectRef(expense));
 
 		LocalDate receivedAt = request.receivedAt() == null ? LocalDate.now() : request.receivedAt();
+		period.requireObserved(expense.getProjectId(), receivedAt, "receivedAt", "La livraison");
 		deliveryRepository.save(new Delivery(expense.getId(), receivedAt, user.userId(), trimToNull(request.note()),
 				writeIds(request.documentIds())));
 		return transition(user, actor, expense, "DELIVERED", Status.DELIVERED, trimToNull(request.note()),
@@ -492,6 +501,7 @@ public class ExpenseService {
 					+ tolerance.toPlainString() + " %) : ecart a faire valider, rejetez pour reprendre le circuit.");
 		}
 		if (request.documentId() != null) evidenceGuard.requireUsable(request.documentId(), projectRef(expense));
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(request.invoiceDate(), "invoiceDate", "La facture");
 
 		Invoice invoice = new Invoice(expense.getId(), order.getSupplier().getId(), request.supplierInvoiceNumber().trim(),
 				request.invoiceDate(), amount, request.documentId(), gap, user.userId());
@@ -526,6 +536,7 @@ public class ExpenseService {
 				.orElseThrow(() -> new ConflictException("Bon de commande introuvable."));
 		String method = parseMethod(request.method());
 		LocalDate paidAt = request.paidAt() == null ? LocalDate.now() : request.paidAt();
+		requirePaymentDate(expense, paidAt);
 		if (request.proofDocumentId() != null) evidenceGuard.requireUsable(request.proofDocumentId(), projectRef(expense));
 		TreasuryService.Treasury chosen = chosenTreasury(expense, request);
 		requireFunds(expense, method, chosen, invoice.getAmount());
@@ -555,6 +566,7 @@ public class ExpenseService {
 
 		String method = parseMethod(request.method());
 		LocalDate paidAt = request.paidAt() == null ? LocalDate.now() : request.paidAt();
+		requirePaymentDate(expense, paidAt);
 		BigDecimal amount = expense.effectiveAmount();
 		if (request.proofDocumentId() != null) evidenceGuard.requireUsable(request.proofDocumentId(), projectRef(expense));
 		TreasuryService.Treasury chosen = chosenTreasury(expense, request);
@@ -925,6 +937,23 @@ public class ExpenseService {
 		return userRepository.findById(userId)
 				.map(user -> (user.getFirstName() + " " + user.getLastName()).trim())
 				.orElse(null);
+	}
+
+	/**
+	 * Un paiement est un fait constaté : pas dans le futur, dans la période du projet, et jamais
+	 * avant la validation qui l'autorise.
+	 */
+	private void requirePaymentDate(Expense expense, LocalDate paidAt) {
+		period.requireObserved(expense.getProjectId(), paidAt, "paidAt", "Le paiement");
+		if (expense.getValidatedAt() != null) {
+			LocalDate validated = expense.getValidatedAt().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+			if (paidAt.isBefore(validated)) {
+				throw new com.ong.se.common.error.ValidationException("paidAt", "Le paiement ("
+						+ paidAt.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+						+ ") ne peut pas précéder la validation de la dépense ("
+						+ validated.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+			}
+		}
 	}
 
 	private static Kind parseKind(String raw) {

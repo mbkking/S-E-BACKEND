@@ -173,6 +173,7 @@ public class ProjectService {
 	private final ScopeGuard scopeGuard;
 	private final PermissionEvaluator permissionEvaluator;
 	private ProjectNotifications notifications;
+	private ProjectPeriod period;
 
 	private final AuditService auditService;
 
@@ -513,6 +514,9 @@ public class ProjectService {
 			replaceFundings(project, request.getFundings());
 		}
 		validateDates(project.getStartDate(), project.getEndDate());
+		if (provided.contains("startDate") || provided.contains("endDate")) {
+			period.requireContainsExisting(project.getId(), project.getStartDate(), project.getEndDate());
+		}
 		syncGeneralObjective(project);
 
 		projectRepository.save(project);
@@ -650,6 +654,12 @@ public class ProjectService {
 	@org.springframework.beans.factory.annotation.Autowired
 	void setNotifications(ProjectNotifications notifications) {
 		this.notifications = notifications;
+	}
+
+	/** Cohérence des dates avec la période du projet (voir {@link ProjectPeriod}). */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setPeriod(ProjectPeriod period) {
+		this.period = period;
 	}
 
 	private void requireSubmissionReady(ProjectRef project) {
@@ -1391,6 +1401,7 @@ public class ProjectService {
 		if (request.status() != null && !request.status().isBlank()) a.setStatus(request.status().trim());
 		a.setStartDate(request.startDate()); a.setEndDate(request.endDate());
 		validateDates(a.getStartDate(), a.getEndDate());
+		period.requireRange(project.getId(), a.getStartDate(), a.getEndDate(), "startDate", "L'activité");
 		if (request.quantity() != null && request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity", "doit être >= 0");
 		a.setQuantity(request.quantity()); a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
@@ -1423,6 +1434,7 @@ public class ProjectService {
 		if (request.startDate() != null) a.setStartDate(request.startDate());
 		if (request.endDate() != null) a.setEndDate(request.endDate());
 		validateDates(a.getStartDate(), a.getEndDate());
+		period.requireRange(project.getId(), a.getStartDate(), a.getEndDate(), "startDate", "L'activité");
 		if (request.quantity() != null) { if (request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity","doit être >= 0"); a.setQuantity(request.quantity()); }
 		if (request.unit() != null) a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
@@ -1489,6 +1501,8 @@ public class ProjectService {
 				ProjectCalendarItem item = new ProjectCalendarItem(project, requireNonBlank(in.label(), "label"));
 				item.setDescription(trimToNull(in.description())); item.setStartDate(in.startDate()); item.setEndDate(in.endDate());
 				validateDates(item.getStartDate(), item.getEndDate());
+				period.requireRange(project.getId(), item.getStartDate(), item.getEndDate(), "items",
+						"Le jalon « " + item.getLabel() + " »");
 				item.setMilestone(Boolean.TRUE.equals(in.milestone())); item.setSortOrder(in.sortOrder() == null ? i : in.sortOrder());
 				calendarItemRepository.save(item); i++;
 			}

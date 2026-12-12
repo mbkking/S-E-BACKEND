@@ -74,6 +74,14 @@ import jakarta.persistence.criteria.Predicate;
 @Service
 public class IndicatorService {
 
+	private com.ong.se.project.application.ProjectPeriod period;
+
+	/** Cohérence des dates avec la période du projet. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+		this.period = period;
+	}
+
 	public static final SortWhitelist SORT_WHITELIST = SortWhitelist.of("code", "title", "createdAt", "level", "status")
 			.withDefault("createdAt", org.springframework.data.domain.Sort.Direction.DESC);
 
@@ -309,6 +317,8 @@ public class IndicatorService {
 			String ip, String userAgent) {
 		Indicator indicator = requireIndicator(actor, indicatorId);
 		validatePeriod(request.periodStart(), request.periodEnd(), "periodStart", "periodEnd");
+		period.requireRange(indicator.getProject().getId(), request.periodStart(), request.periodEnd(),
+				"periodStart", "La cible");
 		if (request.targetValue() == null) {
 			throw new ValidationException("targetValue", "requis");
 		}
@@ -336,6 +346,8 @@ public class IndicatorService {
 				.orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		Indicator indicator = requireIndicator(actor, target.getIndicator().getId());
 		validatePeriod(request.periodStart(), request.periodEnd(), "periodStart", "periodEnd");
+		period.requireRange(indicator.getProject().getId(), request.periodStart(), request.periodEnd(),
+				"periodStart", "La cible");
 		if (request.targetValue() == null) {
 			throw new ValidationException("targetValue", "requis");
 		}
@@ -442,12 +454,22 @@ public class IndicatorService {
 	// -------------------------------------------------------------------------
 
 	@Transactional
+	/**
+	 * Une mesure porte sur une période du projet déjà commencée : on ne mesure pas l'avenir.
+	 */
+	private void requireMeasurablePeriod(Indicator indicator, LocalDate start, LocalDate end) {
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(start, "periodStart",
+				"La période mesurée");
+		period.requireRange(indicator.getProject().getId(), start, end, "periodStart", "La période mesurée");
+	}
+
 	public RealisationView createRealisation(AuthenticatedUser actor, UUID indicatorId,
 			CreateRealisationRequest request, String ip, String userAgent) {
 		Indicator indicator = requireIndicator(actor, indicatorId);
 		ResolvedRealisationValue resolved = resolveRealisationValue(indicator, request.value(), request.numerator(),
 				request.denominator(), request.textValue());
 		validatePeriod(request.periodStart(), request.periodEnd(), "periodStart", "periodEnd");
+		requireMeasurablePeriod(indicator, request.periodStart(), request.periodEnd());
 		IndicatorDisaggregation disaggregation = resolveDisaggregation(indicator, request.disaggregationId(),
 				request.disaggregationValue(), "disaggregation");
 		String zone = trimToNull(request.zoneLabel());
@@ -536,6 +558,7 @@ public class IndicatorService {
 		LocalDate newStart = request.periodStart() == null ? realisation.getPeriodStart() : request.periodStart();
 		LocalDate newEnd = request.periodEnd() == null ? realisation.getPeriodEnd() : request.periodEnd();
 		validatePeriod(newStart, newEnd, "periodStart", "periodEnd");
+		requireMeasurablePeriod(indicator, newStart, newEnd);
 		IndicatorDisaggregation newDisaggregation = realisation.getDisaggregation();
 		String newDisaggregationValue = realisation.getDisaggregationValue();
 		if (request.disaggregationId() != null || request.disaggregationValue() != null) {

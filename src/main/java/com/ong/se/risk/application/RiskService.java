@@ -65,6 +65,14 @@ import jakarta.persistence.criteria.Predicate;
 
 @Service
 public class RiskService {
+
+    private com.ong.se.project.application.ProjectPeriod period;
+
+    /** Cohérence des dates avec la période du projet. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+        this.period = period;
+    }
     private static final String NOT_FOUND = "Ressource introuvable.";
     private static final int SCALE_MAX = 5;
     private static final int CRITICALITY_LOW_MAX = 4;
@@ -339,11 +347,19 @@ public class RiskService {
     // ------------------------------------------------------------------
     // Mesures d'attenuation, progression, verification.
     // ------------------------------------------------------------------
+    /** Échéance d'une mesure : dans la période du projet du risque. */
+    private void requireDueDate(Risk risk, java.time.LocalDate dueDate) {
+        if (risk.getProject() != null) {
+            period.requireDate(risk.getProject().getId(), dueDate, "dueDate", "L'échéance de la mesure");
+        }
+    }
+
     @Transactional
     public MitigationView addMitigation(AuthenticatedUser actor, UUID riskId, MitigationRequest req, String ip, String ua) {
         Risk r = requireRisk(actor, riskId);
         RiskMitigation m = new RiskMitigation(r, req.description().trim());
         if (req.ownerId() != null) m.setOwner(requireOrganizationMember(req.ownerId(), r));
+        requireDueDate(r, req.dueDate());
         m.setDueDate(req.dueDate());
         if (req.status() != null && !req.status().isBlank()) m.setStatus(parseMitigationStatus(req.status()));
         m.setBudgetAmount(req.budget());
@@ -367,7 +383,10 @@ public class RiskService {
         Risk r = requireRisk(actor, m.getRisk().getId());
         if (req.description() != null && !req.description().isBlank()) m.setDescription(req.description().trim());
         if (req.ownerId() != null) m.setOwner(requireOrganizationMember(req.ownerId(), r));
-        if (req.dueDate() != null) m.setDueDate(req.dueDate());
+        if (req.dueDate() != null) {
+            requireDueDate(r, req.dueDate());
+            m.setDueDate(req.dueDate());
+        }
         if (req.status() != null && !req.status().isBlank()) m.setStatus(parseMitigationStatus(req.status()));
         m.setBudgetAmount(req.budget());
         m.setOutcome(req.outcome());

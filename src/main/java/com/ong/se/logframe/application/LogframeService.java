@@ -78,6 +78,14 @@ public class LogframeService {
 	private final ScopeGuard scopeGuard;
 	private final AuditService auditService;
 
+	private com.ong.se.project.application.ProjectPeriod period;
+
+	/** Cohérence des dates avec la période du projet. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+		this.period = period;
+	}
+
 	public LogframeService(LogframeRepository logframeRepository, LogframeResultRepository resultRepository,
 			LogframeAssumptionRepository assumptionRepository, LogframeHistoryRepository historyRepository,
 			ProjectRefRepository projectRepository, ProjectActivityRepository activityRepository,
@@ -186,6 +194,8 @@ public class LogframeService {
 		r.setStartDate(request.startDate());
 		r.setEndDate(request.endDate());
 		validateDates(r.getStartDate(), r.getEndDate());
+		period.requireRange(lf.getProject().getId(), r.getStartDate(), r.getEndDate(), "startDate",
+				"Le résultat « " + r.getTitle() + " »");
 		r.setVerificationSources(trimToNull(request.verificationSources()));
 		applyResultLinks(r, request.activityIds(), request.indicatorIds(), request.riskIds(), request.objectiveIds());
 
@@ -226,6 +236,8 @@ public class LogframeService {
 		LocalDate startDate = request.startDate() != null ? request.startDate() : r.getStartDate();
 		LocalDate endDate = request.endDate() != null ? request.endDate() : r.getEndDate();
 		validateDates(startDate, endDate);
+		period.requireRange(r.getLogframe().getProject().getId(), startDate, endDate, "startDate",
+				"Le résultat « " + title + " »");
 		LogframeResultStatus status = request.status() != null && !request.status().isBlank()
 				? parseResultStatus(request.status()) : r.getStatus();
 		User manager = request.managerId() != null

@@ -50,6 +50,14 @@ import com.ong.se.finance.domain.JournalEntry;
 @Service
 public class DonorAgreementService {
 
+	private com.ong.se.project.application.ProjectPeriod period;
+
+	/** Cohérence des dates avec la période du projet. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+		this.period = period;
+	}
+
 	private static final String NOT_FOUND = "Ressource introuvable.";
 
 	private final NamedParameterJdbcTemplate jdbc;
@@ -85,6 +93,26 @@ public class DonorAgreementService {
 	}
 
 	@Transactional
+	/**
+	 * La convention finance le projet : sa période recoupe celle du projet, et chaque tranche est
+	 * attendue pendant la convention.
+	 */
+	private void requireCoherentAgreement(AgreementRequest request) {
+		com.ong.se.project.application.ProjectPeriod.Period project = period.of(request.projectId());
+		java.time.format.DateTimeFormatter day = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+		if ((project.end() != null && request.startDate().isAfter(project.end()))
+				|| (project.start() != null && request.endDate().isBefore(project.start()))) {
+			throw new ValidationException("startDate", "La convention (du " + request.startDate().format(day) + " au "
+					+ request.endDate().format(day) + ") ne recoupe pas la période du projet.");
+		}
+		for (TrancheInput tranche : request.tranches()) {
+			if (tranche.expectedDate().isBefore(request.startDate()) || tranche.expectedDate().isAfter(request.endDate())) {
+				throw new ValidationException("tranches", "La tranche « " + tranche.label() + " » est attendue le "
+						+ tranche.expectedDate().format(day) + ", hors de la période de la convention.");
+			}
+		}
+	}
+
 	public AgreementView create(AuthenticatedUser user, AgreementRequest request, String ip, String ua) {
 		UUID org = treasury.organizationOf(user);
 		scopeGuard.requireProject(user.userId(), request.projectId());
@@ -93,6 +121,7 @@ public class DonorAgreementService {
 		if (donor == null || donor == 0) throw new ValidationException("donorId", "bailleur introuvable");
 		if (request.amount().signum() <= 0) throw new ValidationException("amount", "montant strictement positif requis");
 		if (request.endDate().isBefore(request.startDate())) throw new ValidationException("endDate", "doit suivre la date de début");
+		requireCoherentAgreement(request);
 		BigDecimal tranches = request.tranches().stream().map(TrancheInput::expectedAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
 		if (tranches.compareTo(request.amount()) > 0) {
 			throw new ValidationException("tranches", "le total des tranches (" + tranches.toPlainString() + ") dépasse la convention");
@@ -140,6 +169,7 @@ public class DonorAgreementService {
 		BigDecimal amount = request.receivedAmount() == null ? tranche.expectedAmount() : request.receivedAmount();
 		if (amount.signum() <= 0) throw new ValidationException("receivedAmount", "montant strictement positif requis");
 		LocalDate date = request.receivedAt() == null ? LocalDate.now() : request.receivedAt();
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(date, "receivedAt", "La réception des fonds");
 
 		String label = tranche.label() + " — " + agreement.reference() + " (" + agreement.donorName() + ")";
 		JournalEntry entry = posting.post(org, account.journal(), date, label, agreement.currency(), "DONOR_FUNDS", trancheId, user.userId(), List.of(
