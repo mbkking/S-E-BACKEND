@@ -29,5 +29,10 @@ public record IndicatorView(
 		boolean active,
 		Instant createdAt,
 		Instant updatedAt,
-		long version) {
+		long version,
+		String dataSource,
+		UUID sourceActivityId,
+		String sourceActivityName,
+		String sourceInterventionType,
+		boolean automatic) {
 }

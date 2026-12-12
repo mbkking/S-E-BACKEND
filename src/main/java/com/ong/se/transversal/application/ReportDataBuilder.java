@@ -150,6 +150,7 @@ public class ReportDataBuilder {
 					join indicators i on i.id = r.indicator_id
 					join projects p on p.id = i.project_id
 					where i.project_id in (:projectIds)
+					  and i.data_source = 'MANUAL'
 					  and (cast(:from as date) is null or r.period_end is null or r.period_end >= :from)
 					  and (cast(:to as date) is null or r.period_start is null or r.period_start <= :to)
 					order by p.code, i.code, r.period_start

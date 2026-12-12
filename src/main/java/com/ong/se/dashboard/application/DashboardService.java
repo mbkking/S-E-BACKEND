@@ -83,6 +83,14 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class DashboardService {
 
+	private com.ong.se.indicator.application.IndicatorSourceCalculator sourceCalculator;
+
+	/** Indicateurs automatiques : même calcul que la fiche de l'indicateur. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setSourceCalculator(com.ong.se.indicator.application.IndicatorSourceCalculator sourceCalculator) {
+		this.sourceCalculator = sourceCalculator;
+	}
+
 	private static final String AVAILABLE = "AVAILABLE";
 	private static final String NOT_AVAILABLE = "NOT_AVAILABLE";
 	private static final String NOT_FOUND = "Ressource introuvable.";
@@ -1098,11 +1106,18 @@ public class DashboardService {
 			IndicatorTarget target = selectTarget(targets.getOrDefault(indicator.getId(), List.of()), from, to);
 			BigDecimal realised = aggregate(realisations.getOrDefault(indicator.getId(), List.of()),
 					indicator.getCalculationMethod(), from, to);
+			com.ong.se.indicator.application.IndicatorSourceCalculator.Computed computed = indicator.isAutomatic()
+					? sourceCalculator.compute(indicator, from, to)
+					: null;
+			if (computed != null) {
+				realised = computed.value();
+			}
 			BigDecimal targetValue = target == null ? null : target.getTargetValue();
 			BigDecimal rate = achievementRate(indicator.getDirection(), realised, targetValue);
-			long validatedCount = realisations.getOrDefault(indicator.getId(), List.of()).stream()
-					.filter(realisation -> matchesPeriod(realisation, from, to))
-					.count();
+			long validatedCount = computed != null ? computed.records()
+					: realisations.getOrDefault(indicator.getId(), List.of()).stream()
+							.filter(realisation -> matchesPeriod(realisation, from, to))
+							.count();
 			snapshots.add(new IndicatorSnapshot(indicator, target, realised, targetValue, rate, validatedCount));
 		}
 		return snapshots;

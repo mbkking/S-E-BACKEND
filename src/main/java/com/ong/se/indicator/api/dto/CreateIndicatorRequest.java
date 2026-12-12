@@ -25,5 +25,8 @@ public record CreateIndicatorRequest(
 		@Size(max = 255) String source,
 		@Size(max = 500) String meansOfVerification,
 		UUID managerId,
-		@Size(max = 20) String status) {
+		@Size(max = 20) String status,
+		@Size(max = 30) String dataSource,
+		UUID sourceActivityId,
+		@Size(max = 100) String sourceInterventionType) {
 }
