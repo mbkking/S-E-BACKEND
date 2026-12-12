@@ -1072,6 +1072,8 @@ public class ProjectService {
 			a.setZone(zone);
 		}
 		validateDates(a.getStartDate(), a.getEndDate());
+		period.requireRange(project.getId(), a.getStartDate(), a.getEndDate(), "startDate",
+				"L'affectation à l'équipe");
 		teamAssignmentRepository.save(a);
 		User actorUser = requireActor(actor);
 		recordHistory(project, "PROJECT_TEAM_ASSIGNED", project.getStatus().name(), project.getStatus().name(), actorUser, null);
@@ -1207,7 +1209,8 @@ public class ProjectService {
 	private ProjectTeamView toTeamView(ProjectTeamAssignment a) {
 		User user = a.getUser();
 		return new ProjectTeamView(a.getId(), user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
-				a.getRoleLabel(), a.getZone() == null ? null : a.getZone().getId(),
+				a.getRoleLabel() != null ? a.getRoleLabel() : period.roleName(user.getId()),
+				a.getZone() == null ? null : a.getZone().getId(),
 				a.getStartDate(), a.getEndDate(), a.isActive());
 	}
 

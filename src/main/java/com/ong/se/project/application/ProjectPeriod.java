@@ -93,6 +93,20 @@ public class ProjectPeriod {
 		requireDate(projectId, date, field, what);
 	}
 
+	/**
+	 * Rôle de la personne dans l'organisation (« Coordinateur ») : affiché quand l'équipe du
+	 * projet ne précise pas de fonction, pour qu'on reconnaisse qui est qui.
+	 */
+	public String roleName(UUID userId) {
+		return jdbc.query("""
+				select string_agg(distinct r.name, ', ' order by r.name)
+				from user_role_assignments a
+				join roles r on r.id = a.role_id
+				where a.user_id = :user
+				""", new MapSqlParameterSource("user", userId), (rs, i) -> rs.getString(1))
+				.stream().findFirst().orElse(null);
+	}
+
 	public static void requireOrdered(LocalDate start, LocalDate end, String field, String what) {
 		if (start != null && end != null && end.isBefore(start)) {
 			throw new ValidationException(field,
