@@ -71,14 +71,6 @@ public class FinanceReferenceService {
 		if (request.pettyJustificationDays() != null) settings.setPettyJustificationDays(range(request.pettyJustificationDays(), 1, 60, "pettyJustificationDays"));
 		if (request.advanceJustificationDays() != null) settings.setAdvanceJustificationDays(range(request.advanceJustificationDays(), 1, 90, "advanceJustificationDays"));
 		if (request.cpEndorsementRequired() != null) settings.setCpEndorsementRequired(request.cpEndorsementRequired());
-		// Une petite dépense se paie sans devis : son plafond ne peut pas atteindre le seuil de
-		// mise en concurrence, sinon on contournerait les devis exigés.
-		if (settings.getPettyExpenseCeiling().compareTo(settings.getQuotesRequiredAbove()) >= 0) {
-			throw new ValidationException("pettyExpenseCeiling", "Le plafond d'une petite dépense ("
-					+ settings.getPettyExpenseCeiling().toPlainString()
-					+ ") doit rester inférieur au seuil de mise en concurrence ("
-					+ settings.getQuotesRequiredAbove().toPlainString() + ").");
-		}
 		settingsRepository.save(settings);
 		audit(user, "FINANCE_SETTINGS_UPDATED", "FinanceSettings", org, ip, ua);
 		return toView(settings);

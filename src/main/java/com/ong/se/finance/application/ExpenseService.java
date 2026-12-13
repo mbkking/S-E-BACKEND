@@ -378,12 +378,6 @@ public class ExpenseService {
 		}
 
 		requireAvailable(expense, expense.effectiveAmount());
-		FinanceSettings settings = settings(expense.getOrganizationId());
-		if (expense.getKind() == Kind.PURCHASE_ORDER && expense.effectiveAmount().compareTo(settings.getQuotesRequiredAbove()) > 0
-				&& readIds(expense.getQuoteDocumentIds()).size() < settings.getQuotesRequiredCount()) {
-			throw new ConflictException("Au-delà de " + settings.getQuotesRequiredAbove().toPlainString() + ", "
-					+ settings.getQuotesRequiredCount() + " devis sont exiges.");
-		}
 		expense.setCheckedBy(user.userId());
 		return transition(user, actor, expense, "CHECKED", Status.CHECKED, commentOf(request.comment()), List.of(), ip, ua);
 	}
