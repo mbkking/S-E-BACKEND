@@ -23,17 +23,12 @@ import com.ong.se.common.api.ApiResponseFactory;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.web.ClientInfo;
 import com.ong.se.finance.api.dto.AccountingDtos.EntryView;
-import com.ong.se.finance.api.dto.ExpenseDtos.CheckRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.CommentRequest;
-import com.ong.se.finance.api.dto.ExpenseDtos.DeliveryRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.ExpenseEventView;
 import com.ong.se.finance.api.dto.ExpenseDtos.ExpenseRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.ExpenseView;
-import com.ong.se.finance.api.dto.ExpenseDtos.ImputeRequest;
-import com.ong.se.finance.api.dto.ExpenseDtos.InvoiceRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.JustifyRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.PaymentRequest;
-import com.ong.se.finance.api.dto.ExpenseDtos.PurchaseOrderRequest;
 import com.ong.se.finance.application.ExpenseService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -133,88 +128,22 @@ public class ExpenseController {
 		return ok(service.cancel(principal, id, ClientInfo.ip(http), ClientInfo.userAgent(http)));
 	}
 
-	@PostMapping("/{id}/impute")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Imputer (comptable)", description = "Compte de charge et axes analytiques.")
-	public ResponseEntity<ApiResponse<ExpenseView>> impute(@PathVariable UUID id, @Valid @RequestBody ImputeRequest request,
-			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
-		return ok(service.impute(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
-	@PostMapping("/{id}/check")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Contrôle financier (financier)", description = "Disponible, nombre de devis, éligibilité.")
-	public ResponseEntity<ApiResponse<ExpenseView>> check(@PathVariable UUID id, @Valid @RequestBody CheckRequest request,
-			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
-		return ok(service.check(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
-	@PostMapping("/{id}/purchase-order")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Préparer le bon de commande (comptable)")
-	public ResponseEntity<ApiResponse<ExpenseView>> purchaseOrder(@PathVariable UUID id,
-			@Valid @RequestBody PurchaseOrderRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
-			HttpServletRequest http) {
-		return ok(service.preparePurchaseOrder(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
-	@PostMapping("/{id}/sign-po")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Signer le bon de commande (financier)", description = "Le montant est engagé sur la ligne.")
-	public ResponseEntity<ApiResponse<ExpenseView>> signPurchaseOrder(@PathVariable UUID id,
-			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
-		return ok(service.signPurchaseOrder(principal, id, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
-	@PostMapping("/{id}/endorse")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Visa du chef de projet")
-	public ResponseEntity<ApiResponse<ExpenseView>> endorse(@PathVariable UUID id,
-			@RequestBody(required = false) CommentRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
-			HttpServletRequest http) {
-		return ok(service.endorse(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
 	@PostMapping("/{id}/validate")
 	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Validation du coordinateur", description = "R1 a R3 : jamais par le demandeur ; le directeur "
-			+ "seulement pour une demande d'un coordinateur (403 SELF_VALIDATION_FORBIDDEN).")
+	@Operation(summary = "Approbation du coordinateur", description = "Engage le montant ; pour un achat, genere et signe "
+			+ "le bon de commande. Jamais par le demandeur ; le directeur seulement pour une demande d'un coordinateur "
+			+ "(403 SELF_VALIDATION_FORBIDDEN).")
 	public ResponseEntity<ApiResponse<ExpenseView>> validate(@PathVariable UUID id,
 			@RequestBody(required = false) CommentRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
 			HttpServletRequest http) {
 		return ok(service.validate(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
 	}
 
-	@PostMapping("/{id}/delivery")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Service fait", description = "Au moins une pièce (bon de livraison, PV de réception).")
-	public ResponseEntity<ApiResponse<ExpenseView>> delivery(@PathVariable UUID id, @Valid @RequestBody DeliveryRequest request,
-			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
-		return ok(service.recordDelivery(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
-	@PostMapping("/{id}/invoice")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Facture et liquidation (comptable)", description = "Écart facture / bon au-dela de la "
-			+ "tolérance : 409. Génère l'écriture d'achat.")
-	public ResponseEntity<ApiResponse<ExpenseView>> invoice(@PathVariable UUID id, @Valid @RequestBody InvoiceRequest request,
-			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
-		return ok(service.recordInvoice(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
-	@PostMapping("/{id}/order-payment")
-	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Ordre de paiement (financier)")
-	public ResponseEntity<ApiResponse<ExpenseView>> orderPayment(@PathVariable UUID id,
-			@RequestBody(required = false) CommentRequest request, @AuthenticationPrincipal AuthenticatedUser principal,
-			HttpServletRequest http) {
-		return ok(service.orderPayment(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
-	}
-
 	@PostMapping("/{id}/pay")
 	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Paiement (comptable)", description = "R4 : l'ordonnateur n'exécute pas "
-			+ "(403 PAYMENT_SEPARATION_REQUIRED) ; trésorerie suffisante ; génère l'écriture de paiement.")
+	@Operation(summary = "Paiement d'un achat (comptable)", description = "Compte de charge, facture du fournisseur "
+			+ "(écart limité avec le bon de commande) et règlement en une fois : écritures d'achat et de trésorerie. "
+			+ "Ni le demandeur ni l'approbateur ne paient.")
 	public ResponseEntity<ApiResponse<ExpenseView>> pay(@PathVariable UUID id, @Valid @RequestBody PaymentRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ok(service.pay(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));
@@ -222,7 +151,7 @@ public class ExpenseController {
 
 	@PostMapping("/{id}/disburse")
 	@PreAuthorize(ANY_FINANCE)
-	@Operation(summary = "Décaissement d'une petite dépense ou d'une avance (comptable)")
+	@Operation(summary = "Paiement d'une petite dépense (close) ou décaissement d'une avance (comptable)")
 	public ResponseEntity<ApiResponse<ExpenseView>> disburse(@PathVariable UUID id, @Valid @RequestBody PaymentRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
 		return ok(service.disburse(principal, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http)));

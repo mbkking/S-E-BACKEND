@@ -32,23 +32,17 @@ import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.security.ScopeGuard;
 import com.ong.se.document.application.EvidenceGuard;
 import com.ong.se.finance.api.dto.AccountingDtos.EntryView;
-import com.ong.se.finance.api.dto.ExpenseDtos.CheckRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.CommentRequest;
-import com.ong.se.finance.api.dto.ExpenseDtos.DeliveryRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.DeliveryView;
 import com.ong.se.finance.api.dto.ExpenseDtos.ExpenseEventView;
 import com.ong.se.finance.api.dto.ExpenseDtos.ExpenseRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.ExpenseView;
-import com.ong.se.finance.api.dto.ExpenseDtos.ImputeRequest;
-import com.ong.se.finance.api.dto.ExpenseDtos.InvoiceRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.InvoiceView;
 import com.ong.se.finance.api.dto.ExpenseDtos.JustificationLineInput;
 import com.ong.se.finance.api.dto.ExpenseDtos.JustificationView;
 import com.ong.se.finance.api.dto.ExpenseDtos.JustifyRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.PaymentRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.PaymentView;
-import com.ong.se.finance.api.dto.ExpenseDtos.PurchaseOrderLineInput;
-import com.ong.se.finance.api.dto.ExpenseDtos.PurchaseOrderRequest;
 import com.ong.se.finance.api.dto.ExpenseDtos.PurchaseOrderView;
 import com.ong.se.finance.application.ExpenseEntries.Movement;
 import com.ong.se.finance.domain.Expense;
@@ -83,8 +77,8 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Trois circuits (specification section 4), tous termines par la validation du coordinateur
- * avant tout decaissement (R1). Chaque etape :
+ * Trois circuits courts : demande, approbation (engagement), paiement ; l'avance ajoute la
+ * justification. Rien n'est paye ni decaisse sans approbation (R1). Chaque etape :
  * <ul>
  * <li>verifie l'etat, le droit et la separation des taches ({@link ExpenseRules}) ;</li>
  * <li>applique ses controles metier (disponible, devis, plafond, ecart de facture...) ;</li>
@@ -310,6 +304,9 @@ public class ExpenseService {
 				if (readIds(expense.getQuoteDocumentIds()).isEmpty()) {
 					throw new ValidationException("quoteDocumentIds", "au moins un devis est requis");
 				}
+				if (expense.getSupplier() == null) {
+					throw new ValidationException("supplierId", "choisissez le fournisseur");
+				}
 			}
 			case PETTY -> {
 				if (expense.getEstimatedAmount().compareTo(settings.getPettyExpenseCeiling()) > 0) {
@@ -343,209 +340,125 @@ public class ExpenseService {
 	}
 
 	// =========================================================================
-	// Imputation, controle, bon de commande, visa, validation
+	// Approbation et paiement
 	// =========================================================================
 
-	@Transactional
-	public ExpenseView impute(AuthenticatedUser user, UUID expenseId, ImputeRequest request, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("impute", actor, expense);
-
-		FinAccount account = resolveAccount(expense.getOrganizationId(), request.accountId(), request.accountNumber());
-		if (account.getAccountClass() != 6 && account.getAccountClass() != 2) {
-			throw new ValidationException("accountNumber", "compte de charge (classe 6) ou d'immobilisation (classe 2) attendu");
-		}
-		expense.setImputation(account, request.componentId(), request.subcomponentId(), request.activityId(),
-				request.donorId(), request.zoneId());
-		if (request.supplierId() != null) expense.setSupplier(requireSupplier(expense.getOrganizationId(), request.supplierId()));
-		if (request.amount() != null) expense.setAmount(positive(request.amount(), "amount"));
-		expense.setImputedBy(user.userId());
-
-		// La petite depense n'a pas de controle financier : le disponible se verifie ici.
-		if (expense.getKind() == Kind.PETTY) requireAvailable(expense, expense.effectiveAmount());
-
-		return transition(user, actor, expense, "IMPUTED", Status.IMPUTED, account.getNumber(), List.of(), ip, ua);
-	}
-
-	@Transactional
-	public ExpenseView check(AuthenticatedUser user, UUID expenseId, CheckRequest request, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("check", actor, expense);
-		if (request == null || !Boolean.TRUE.equals(request.eligible())) {
-			throw new ValidationException("eligible", "déclarez la dépense éligible chez le bailleur, ou rejetez-la");
-		}
-
-		requireAvailable(expense, expense.effectiveAmount());
-		expense.setCheckedBy(user.userId());
-		return transition(user, actor, expense, "CHECKED", Status.CHECKED, commentOf(request.comment()), List.of(), ip, ua);
-	}
-
-	/** Prepare (ou remplace, tant qu'il n'est pas signe) le bon de commande. */
-	@Transactional
-	public ExpenseView preparePurchaseOrder(AuthenticatedUser user, UUID expenseId, PurchaseOrderRequest request, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("purchase-order", actor, expense);
-
-		Supplier supplier = requireSupplier(expense.getOrganizationId(), request.supplierId());
-		if (!supplier.isActive()) throw new ValidationException("supplierId", "fournisseur inactif");
-		BigDecimal total = BigDecimal.ZERO;
-		List<Map<String, Object>> lines = new ArrayList<>();
-		for (PurchaseOrderLineInput input : request.lines()) {
-			BigDecimal quantity = positive(input.quantity(), "lines.quantity");
-			BigDecimal unitPrice = positive(input.unitPrice(), "lines.unitPrice");
-			BigDecimal amount = quantity.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
-			total = total.add(amount);
-			lines.add(Map.of("designation", input.designation().trim(), "quantity", quantity, "unitPrice", unitPrice, "amount", amount));
-		}
-		String linesJson = objectMapper.writeValueAsString(lines);
-
-		Optional<PurchaseOrder> existing = purchaseOrderRepository.findByExpenseId(expense.getId());
-		PurchaseOrder order;
-		if (existing.isPresent()) {
-			order = existing.get();
-			if (order.isSigned()) throw new ConflictException("Bon de commande déjà signé.");
-			order.replace(supplier, total, linesJson, user.userId());
-		} else {
-			order = new PurchaseOrder(expense.getId(), numbering.next(expense.getOrganizationId(), "BC", LocalDate.now().getYear()),
-					supplier, total, expense.getCurrency(), linesJson, user.userId());
-		}
-		purchaseOrderRepository.save(order);
-		expense.setSupplier(supplier);
-		expense.setAmount(total);
-		expenseRepository.save(expense);
-		record(user, expense, "PURCHASE_ORDER_PREPARED", expense.getStatus(), expense.getStatus(), order.getNumber(), List.of(), ip, ua);
-		return toView(actor, expense, true);
-	}
-
-	/** Signature : le montant est engage sur la ligne (disponible re-verifie). */
-	@Transactional
-	public ExpenseView signPurchaseOrder(AuthenticatedUser user, UUID expenseId, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("sign-po", actor, expense);
-
-		PurchaseOrder order = purchaseOrderRepository.findByExpenseId(expense.getId())
-				.orElseThrow(() -> new ConflictException("Bon de commande à préparer d'abord."));
-		requireAvailable(expense, order.getAmount());
-		order.sign(user.userId());
-		purchaseOrderRepository.save(order);
-
-		boolean endorsement = settings(expense.getOrganizationId()).isCpEndorsementRequired();
-		Status next = endorsement ? Status.COMMITTED : Status.ENDORSED;
-		return transition(user, actor, expense, "PURCHASE_ORDER_SIGNED", next,
-				endorsement ? order.getNumber() : order.getNumber() + " (visa du chef de projet non requis)", List.of(), ip, ua);
-	}
-
-	@Transactional
-	public ExpenseView endorse(AuthenticatedUser user, UUID expenseId, CommentRequest request, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("endorse", actor, expense);
-		return transition(user, actor, expense, "ENDORSED", Status.ENDORSED, commentOf(request), List.of(), ip, ua);
-	}
-
-	/** Validation finale (R1, R2, R3) : sans elle, rien n'est paye ni decaisse. */
+	/**
+	 * Approbation (R1, R2, R3) : le montant est engage sur la ligne. Pour un achat, le bon de
+	 * commande est genere, numerote et signe par l'approbateur.
+	 */
 	@Transactional
 	public ExpenseView validate(AuthenticatedUser user, UUID expenseId, CommentRequest request, String ip, String ua) {
 		ExpenseRules.Actor actor = actor(user);
 		Expense expense = requireReadable(actor, user, expenseId);
 		require("validate", actor, expense);
-		if (expense.getKind() != Kind.PURCHASE_ORDER) requireAvailable(expense, expense.effectiveAmount());
-		expense.validate(user.userId());
-		return transition(user, actor, expense, "VALIDATED", Status.VALIDATED, commentOf(request), List.of(), ip, ua);
-	}
+		requireAvailable(expense, expense.effectiveAmount());
 
-	// =========================================================================
-	// Bon de commande : service fait, facture, ordre, paiement
-	// =========================================================================
-
-	@Transactional
-	public ExpenseView recordDelivery(AuthenticatedUser user, UUID expenseId, DeliveryRequest request, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("delivery", actor, expense);
-		evidenceGuard.requireUsable(request.documentIds(), projectRef(expense));
-
-		LocalDate receivedAt = request.receivedAt() == null ? LocalDate.now() : request.receivedAt();
-		period.requireObserved(expense.getProjectId(), receivedAt, "receivedAt", "La livraison");
-		deliveryRepository.save(new Delivery(expense.getId(), receivedAt, user.userId(), trimToNull(request.note()),
-				writeIds(request.documentIds())));
-		return transition(user, actor, expense, "DELIVERED", Status.DELIVERED, trimToNull(request.note()),
-				request.documentIds(), ip, ua);
-	}
-
-	/** Facture rapprochee du bon de commande : liquidation et ecriture d'achat. */
-	@Transactional
-	public ExpenseView recordInvoice(AuthenticatedUser user, UUID expenseId, InvoiceRequest request, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("invoice", actor, expense);
-
-		PurchaseOrder order = purchaseOrderRepository.findByExpenseId(expense.getId())
-				.orElseThrow(() -> new ConflictException("Bon de commande introuvable."));
-		BigDecimal amount = positive(request.amount(), "amount");
-		BigDecimal gap = amount.subtract(order.getAmount()).abs().multiply(BigDecimal.valueOf(100))
-				.divide(order.getAmount(), 2, RoundingMode.HALF_UP);
-		BigDecimal tolerance = settings(expense.getOrganizationId()).getInvoiceGapTolerancePercent();
-		if (gap.compareTo(tolerance) > 0) {
-			throw new ConflictException("Écart facture / bon de commande de " + gap.toPlainString() + " % (tolérance "
-					+ tolerance.toPlainString() + " %) : ecart a faire valider, rejetez pour reprendre le circuit.");
+		String detail = commentOf(request);
+		if (expense.getKind() == Kind.PURCHASE_ORDER) {
+			PurchaseOrder order = issuePurchaseOrder(user, expense);
+			detail = detail == null ? order.getNumber() : order.getNumber() + " - " + detail;
 		}
-		if (request.documentId() != null) evidenceGuard.requireUsable(request.documentId(), projectRef(expense));
-		com.ong.se.project.application.ProjectPeriod.requireNotFuture(request.invoiceDate(), "invoiceDate", "La facture");
-
-		Invoice invoice = new Invoice(expense.getId(), order.getSupplier().getId(), request.supplierInvoiceNumber().trim(),
-				request.invoiceDate(), amount, request.documentId(), gap, user.userId());
-		String label = "Facture " + invoice.getNumber() + " / " + order.getNumber();
-		JournalEntry entry = entries.liquidation(expense, supplierAccount(expense, order.getSupplier()), amount,
-				request.invoiceDate(), label, user.userId());
-		invoice.setEntryId(entry.getId());
-		invoiceRepository.save(invoice);
-		return transition(user, actor, expense, "LIQUIDATED", Status.LIQUIDATED, label + " -> " + entry.getNumber(),
-				request.documentId() == null ? List.of() : List.of(request.documentId()), ip, ua);
+		expense.validate(user.userId());
+		return transition(user, actor, expense, "VALIDATED", Status.VALIDATED, detail, List.of(), ip, ua);
 	}
 
-	@Transactional
-	public ExpenseView orderPayment(AuthenticatedUser user, UUID expenseId, CommentRequest request, String ip, String ua) {
-		ExpenseRules.Actor actor = actor(user);
-		Expense expense = requireReadable(actor, user, expenseId);
-		require("order-payment", actor, expense);
-		expense.setPaymentOrderedBy(user.userId());
-		return transition(user, actor, expense, "PAYMENT_ORDERED", Status.PAYMENT_ORDERED, commentOf(request), List.of(), ip, ua);
+	/** Bon de commande d'une ligne (objet, montant de la demande), signe a l'approbation. */
+	private PurchaseOrder issuePurchaseOrder(AuthenticatedUser user, Expense expense) {
+		Supplier supplier = expense.getSupplier();
+		if (supplier == null) throw new ValidationException("supplierId", "fournisseur manquant : rejetez pour le faire compléter");
+		if (!supplier.isActive()) throw new ValidationException("supplierId", "fournisseur inactif");
+		BigDecimal amount = expense.effectiveAmount();
+		String linesJson = objectMapper.writeValueAsString(List.of(Map.of("designation", expense.getObject(),
+				"quantity", BigDecimal.ONE, "unitPrice", amount, "amount", amount)));
+
+		PurchaseOrder order = purchaseOrderRepository.findByExpenseId(expense.getId()).orElse(null);
+		if (order == null) {
+			order = new PurchaseOrder(expense.getId(), numbering.next(expense.getOrganizationId(), "BC", LocalDate.now().getYear()),
+					supplier, amount, expense.getCurrency(), linesJson, user.userId());
+		} else if (!order.isSigned()) {
+			order.replace(supplier, amount, linesJson, user.userId());
+		}
+		if (!order.isSigned()) order.sign(user.userId());
+		purchaseOrderRepository.save(order);
+		expense.setAmount(order.getAmount());
+		return order;
 	}
 
-	/** Paiement du fournisseur (R1, R3, R4, R8) : ecriture de tresorerie. */
+	/**
+	 * Paiement du fournisseur (R1, R3) en une fois : imputation, facture rapprochee du bon de
+	 * commande (ecriture d'achat) puis reglement (ecriture de tresorerie).
+	 */
 	@Transactional
 	public ExpenseView pay(AuthenticatedUser user, UUID expenseId, PaymentRequest request, String ip, String ua) {
 		ExpenseRules.Actor actor = actor(user);
 		Expense expense = requireReadable(actor, user, expenseId);
 		require("pay", actor, expense);
 
-		Invoice invoice = invoiceRepository.findFirstByExpenseIdOrderByCreatedAtDesc(expense.getId())
-				.orElseThrow(() -> new ConflictException("Facture absente : on ne paie pas ce qui n'est pas liquidé (R8)."));
 		PurchaseOrder order = purchaseOrderRepository.findByExpenseId(expense.getId())
 				.orElseThrow(() -> new ConflictException("Bon de commande introuvable."));
+		impute(user, expense, request.accountNumber());
+
+		String number = required(request.supplierInvoiceNumber(), "supplierInvoiceNumber");
+		LocalDate invoiceDate = request.invoiceDate() == null ? LocalDate.now() : request.invoiceDate();
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(invoiceDate, "invoiceDate", "La facture");
+		BigDecimal amount = request.invoiceAmount() == null ? order.getAmount() : positive(request.invoiceAmount(), "invoiceAmount");
+		BigDecimal gap = amount.subtract(order.getAmount()).abs().multiply(BigDecimal.valueOf(100))
+				.divide(order.getAmount(), 2, RoundingMode.HALF_UP);
+		BigDecimal tolerance = settings(expense.getOrganizationId()).getInvoiceGapTolerancePercent();
+		if (gap.compareTo(tolerance) > 0) {
+			throw new ConflictException("Écart facture / bon de commande de " + gap.toPlainString() + " % (tolérance "
+					+ tolerance.toPlainString() + " %) : rejetez la dépense pour la refaire au bon montant.");
+		}
+		if (request.invoiceDocumentId() != null) evidenceGuard.requireUsable(request.invoiceDocumentId(), projectRef(expense));
+
 		String method = parseMethod(request.method());
 		LocalDate paidAt = request.paidAt() == null ? LocalDate.now() : request.paidAt();
 		requirePaymentDate(expense, paidAt);
+		if (paidAt.isBefore(invoiceDate)) throw new ValidationException("paidAt", "le paiement ne peut pas précéder la facture");
 		if (request.proofDocumentId() != null) evidenceGuard.requireUsable(request.proofDocumentId(), projectRef(expense));
 		TreasuryService.Treasury chosen = chosenTreasury(expense, request);
-		requireFunds(expense, method, chosen, invoice.getAmount());
+		requireFunds(expense, method, chosen, amount);
 
-		String label = "Paiement " + order.getNumber() + " / facture " + invoice.getNumber();
-		JournalEntry entry = entries.supplierPayment(expense, supplierAccount(expense, order.getSupplier()),
-				entries.treasury(expense, method, chosen), invoice.getAmount(), paidAt, label, user.userId());
-		Payment payment = new Payment(expense.getId(), entry.getJournal(), method, invoice.getAmount(), paidAt,
-				expense.getPaymentOrderedBy(), user.userId(), request.proofDocumentId());
+		FinAccount supplierAccount = supplierAccount(expense, order.getSupplier());
+		Invoice invoice = new Invoice(expense.getId(), order.getSupplier().getId(), number, invoiceDate, amount,
+				request.invoiceDocumentId(), gap, user.userId());
+		String invoiceLabel = "Facture " + number + " / " + order.getNumber();
+		JournalEntry purchase = entries.liquidation(expense, supplierAccount, amount, invoiceDate, invoiceLabel, user.userId());
+		invoice.setEntryId(purchase.getId());
+		invoiceRepository.save(invoice);
+
+		String label = "Paiement " + order.getNumber() + " / facture " + number;
+		JournalEntry entry = entries.supplierPayment(expense, supplierAccount, entries.treasury(expense, method, chosen), amount,
+				paidAt, label, user.userId());
+		Payment payment = new Payment(expense.getId(), entry.getJournal(), method, amount, paidAt, null, user.userId(),
+				request.proofDocumentId());
 		payment.setEntryId(entry.getId());
 		if (chosen != null) payment.setTreasuryAccountId(chosen.id());
 		paymentRepository.save(payment);
+		expense.setAmount(amount);
 		expense.setPaidBy(user.userId());
-		return transition(user, actor, expense, "PAID", Status.PAID, label + " -> " + entry.getNumber(),
-				request.proofDocumentId() == null ? List.of() : List.of(request.proofDocumentId()), ip, ua);
+
+		List<UUID> documents = new ArrayList<>();
+		if (request.invoiceDocumentId() != null) documents.add(request.invoiceDocumentId());
+		if (request.proofDocumentId() != null) documents.add(request.proofDocumentId());
+		return transition(user, actor, expense, "PAID", Status.PAID,
+				invoiceLabel + " -> " + purchase.getNumber() + ", " + entry.getNumber(), documents, ip, ua);
+	}
+
+	/** Compte de charge (classe 6) ou d'immobilisation (classe 2), choisi au paiement. */
+	private void impute(AuthenticatedUser user, Expense expense, String accountNumber) {
+		if (accountNumber == null || accountNumber.isBlank()) {
+			if (expense.getAccount() != null) return;
+			throw new ValidationException("accountNumber", "choisissez le compte de charge");
+		}
+		FinAccount account = resolveAccount(expense.getOrganizationId(), null, accountNumber);
+		if (account.getAccountClass() != 6 && account.getAccountClass() != 2) {
+			throw new ValidationException("accountNumber", "compte de charge (classe 6) ou d'immobilisation (classe 2) attendu");
+		}
+		expense.setImputation(account, expense.getComponentId(), expense.getSubcomponentId(), expense.getActivityId(),
+				expense.getDonorId(), expense.getZoneId());
+		expense.setImputedBy(user.userId());
 	}
 
 	// =========================================================================
@@ -558,6 +471,7 @@ public class ExpenseService {
 		Expense expense = requireReadable(actor, user, expenseId);
 		require("disburse", actor, expense);
 
+		if (expense.getKind() == Kind.PETTY) impute(user, expense, request.accountNumber());
 		String method = parseMethod(request.method());
 		LocalDate paidAt = request.paidAt() == null ? LocalDate.now() : request.paidAt();
 		requirePaymentDate(expense, paidAt);
@@ -577,12 +491,14 @@ public class ExpenseService {
 		if (chosen != null) payment.setTreasuryAccountId(chosen.id());
 		paymentRepository.save(payment);
 
-		FinanceSettings settings = settings(expense.getOrganizationId());
-		int days = expense.getKind() == Kind.ADVANCE ? settings.getAdvanceJustificationDays() : settings.getPettyJustificationDays();
-		expense.setDueJustificationAt(paidAt.plusDays(days));
 		expense.setPaidBy(user.userId());
-		return transition(user, actor, expense, "DISBURSED", Status.DISBURSED, label + " -> " + entry.getNumber(),
-				request.proofDocumentId() == null ? List.of() : List.of(request.proofDocumentId()), ip, ua);
+		List<UUID> proof = request.proofDocumentId() == null ? List.of() : List.of(request.proofDocumentId());
+		// Petite depense : payee contre sa piece, elle est close. Avance : a justifier.
+		if (expense.getKind() == Kind.PETTY) {
+			return transition(user, actor, expense, "PAID", Status.CLOSED, label + " -> " + entry.getNumber(), proof, ip, ua);
+		}
+		expense.setDueJustificationAt(paidAt.plusDays(settings(expense.getOrganizationId()).getAdvanceJustificationDays()));
+		return transition(user, actor, expense, "DISBURSED", Status.DISBURSED, label + " -> " + entry.getNumber(), proof, ip, ua);
 	}
 
 	/** Pieces du demandeur : leur total plus le reliquat rendu egale le montant decaisse. */
@@ -672,7 +588,9 @@ public class ExpenseService {
 
 		justification.check(user.userId());
 		justificationRepository.save(justification);
-		Status next = expense.getKind() == Kind.ADVANCE ? Status.CHECKED_JUSTIFICATION : Status.CLOSED;
+		// Avance : soldee des que son compte 421 revient a zero.
+		Status next = expense.getKind() != Kind.ADVANCE ? Status.CLOSED
+				: entries.advanceBalance(expense).signum() == 0 ? Status.SETTLED : Status.CHECKED_JUSTIFICATION;
 		String comment = commentOf(request);
 		String detail = numbers.isEmpty() ? comment : String.join(", ", numbers) + (comment == null ? "" : " - " + comment);
 		return transition(user, actor, expense, "JUSTIFICATION_CHECKED", next, detail, List.of(), ip, ua);
@@ -712,13 +630,6 @@ public class ExpenseService {
 			return transition(user, actor, expense, "JUSTIFICATION_REJECTED", Status.DISBURSED, reason, List.of(), ip, ua);
 		}
 
-		if (expense.getStatus() == Status.LIQUIDATED || expense.getStatus() == Status.PAYMENT_ORDERED) {
-			invoiceRepository.findFirstByExpenseIdOrderByCreatedAtDesc(expense.getId())
-					.filter(invoice -> invoice.getEntryId() != null)
-					.ifPresent(invoice -> accounting.reverseEntry(user, invoice.getEntryId(),
-							new com.ong.se.finance.api.dto.AccountingDtos.ReverseRequest(LocalDate.now(),
-									"Extourne (rejet) " + expense.getReference()), ip, ua));
-		}
 		purchaseOrderRepository.findByExpenseId(expense.getId()).filter(PurchaseOrder::isSigned).ifPresent(order -> {
 			order.unsign();
 			purchaseOrderRepository.save(order);
@@ -780,9 +691,7 @@ public class ExpenseService {
 	}
 
 	private ExpenseRules.Facts facts(Expense expense) {
-		boolean endorsement = settings(expense.getOrganizationId()).isCpEndorsementRequired();
-		boolean poReady = expense.getKind() == Kind.PURCHASE_ORDER && purchaseOrderRepository.findByExpenseId(expense.getId()).isPresent();
-		return new ExpenseRules.Facts(endorsement, poReady, requestedByCoordinator(expense));
+		return new ExpenseRules.Facts(requestedByCoordinator(expense));
 	}
 
 	/** R2 : demande faite par un coordinateur (le directeur la valide alors). */
@@ -892,8 +801,7 @@ public class ExpenseService {
 
 		boolean overdue = (e.getStatus() == Status.DISBURSED) && e.getDueJustificationAt() != null
 				&& LocalDate.now().isAfter(e.getDueJustificationAt());
-		ExpenseRules.Facts facts = new ExpenseRules.Facts(settings(e.getOrganizationId()).isCpEndorsementRequired(),
-				order != null, requestedByCoordinator(e));
+		ExpenseRules.Facts facts = new ExpenseRules.Facts(requestedByCoordinator(e));
 
 		return new ExpenseView(e.getId(), e.getReference(), e.getKind().name(), e.getProjectId(), e.getBudgetLineId(),
 				line == null ? null : line.getCode(), e.getObject(), e.getJustification(), e.getEstimatedAmount(), e.getAmount(),

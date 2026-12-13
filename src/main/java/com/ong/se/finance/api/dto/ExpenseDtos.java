@@ -33,31 +33,14 @@ public final class ExpenseDtos {
 	public record CommentRequest(@Size(max = 5000) String comment) {
 	}
 
-	public record ImputeRequest(UUID accountId, @Size(max = 20) String accountNumber, UUID componentId,
-			UUID subcomponentId, UUID activityId, UUID donorId, UUID zoneId, UUID supplierId, BigDecimal amount) {
-	}
-
-	public record CheckRequest(@Size(max = 5000) String comment, Boolean eligible) {
-	}
-
-	public record PurchaseOrderLineInput(@NotBlank @Size(max = 255) String designation, @NotNull BigDecimal quantity,
-			@NotNull BigDecimal unitPrice) {
-	}
-
-	public record PurchaseOrderRequest(@NotNull UUID supplierId,
-			@NotEmpty @Size(max = 100) List<@Valid PurchaseOrderLineInput> lines) {
-	}
-
-	public record DeliveryRequest(LocalDate receivedAt, @Size(max = 5000) String note,
-			@NotEmpty List<UUID> documentIds) {
-	}
-
-	public record InvoiceRequest(@NotBlank @Size(max = 60) String supplierInvoiceNumber, @NotNull LocalDate invoiceDate,
-			@NotNull BigDecimal amount, UUID documentId) {
-	}
-
-	/** Paiement ou decaissement : TRANSFER, CHEQUE, CASH (MOBILE_MONEY desactive par defaut). */
-	public record PaymentRequest(@NotBlank String method, LocalDate paidAt, UUID proofDocumentId, UUID treasuryAccountId) {
+	/**
+	 * Paiement ou decaissement : TRANSFER, CHEQUE, CASH (MOBILE_MONEY desactive par defaut).
+	 * Le compte de charge (classe 6 ou 2) est choisi ici. Bon de commande : la facture du
+	 * fournisseur (numero, date, montant, piece) est saisie avec le paiement.
+	 */
+	public record PaymentRequest(@NotBlank String method, LocalDate paidAt, UUID proofDocumentId, UUID treasuryAccountId,
+			@Size(max = 20) String accountNumber, @Size(max = 60) String supplierInvoiceNumber, LocalDate invoiceDate,
+			BigDecimal invoiceAmount, UUID invoiceDocumentId) {
 	}
 
 	public record JustificationLineInput(@NotBlank @Size(max = 255) String label, @NotNull BigDecimal amount,

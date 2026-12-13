@@ -32,15 +32,8 @@ class ExpenseNotifications {
 
 	private static final Map<Status, String> STEP_LABELS = Map.ofEntries(
 			Map.entry(Status.DRAFT, "à corriger puis soumettre"),
-			Map.entry(Status.SUBMITTED, "à imputer"),
-			Map.entry(Status.IMPUTED, "à contrôler ou valider"),
-			Map.entry(Status.CHECKED, "bon de commande ou validation"),
-			Map.entry(Status.COMMITTED, "à viser ou valider"),
-			Map.entry(Status.ENDORSED, "à valider"),
-			Map.entry(Status.VALIDATED, "à décaisser ou réceptionner"),
-			Map.entry(Status.DELIVERED, "facture à enregistrer"),
-			Map.entry(Status.LIQUIDATED, "paiement à ordonnancer"),
-			Map.entry(Status.PAYMENT_ORDERED, "à payer"),
+			Map.entry(Status.SUBMITTED, "à approuver"),
+			Map.entry(Status.VALIDATED, "à payer"),
 			Map.entry(Status.DISBURSED, "à justifier"),
 			Map.entry(Status.JUSTIFIED, "justification à contrôler"),
 			Map.entry(Status.CHECKED_JUSTIFICATION, "avance à solder"));
@@ -85,7 +78,7 @@ class ExpenseNotifications {
 		String title = switch (action) {
 			case "REJECTED" -> "Votre dépense " + expense.getReference() + " a été rejetée";
 			case "JUSTIFICATION_REJECTED" -> "Justification de " + expense.getReference() + " à reprendre";
-			case "VALIDATED" -> "Votre dépense " + expense.getReference() + " est validée";
+			case "VALIDATED" -> "Votre dépense " + expense.getReference() + " est approuvée";
 			case "PAID" -> "Votre dépense " + expense.getReference() + " est payée";
 			case "DISBURSED" -> "Fonds décaissés pour " + expense.getReference() + " : à justifier";
 			case "SETTLED", "JUSTIFICATION_CHECKED" -> "Dépense " + expense.getReference() + " soldée";
