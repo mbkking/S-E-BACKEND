@@ -516,6 +516,9 @@ public class ExpenseService {
 			BigDecimal value = positive(input.amount(), "lines.amount");
 			spent = spent.add(value);
 			if (input.documentId() != null) documents.add(input.documentId());
+			if ((input.accountNumber() == null || input.accountNumber().isBlank()) && expense.getAccount() == null) {
+				throw new ValidationException("lines.accountNumber", "choisissez le compte de charge de chaque pièce");
+			}
 			if (input.accountNumber() != null && !input.accountNumber().isBlank()) {
 				FinAccount account = resolveAccount(expense.getOrganizationId(), null, input.accountNumber());
 				if (account.getAccountClass() != 6 && account.getAccountClass() != 2) {
