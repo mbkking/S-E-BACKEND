@@ -96,4 +96,43 @@ public class DonorAgreementController {
 			@AuthenticationPrincipal AuthenticatedUser user) {
 		return ResponseEntity.ok(responses.ok(service.financialReport(user, id, from, to)));
 	}
+
+	@org.springframework.web.bind.annotation.PutMapping("/donor-agreements/{id}/documents")
+	@PreAuthorize("hasAuthority('budget:revise')")
+	@Operation(summary = "Pièces de la convention", description = "Convention signée, budget annexé, avenants (financier).")
+	public ResponseEntity<ApiResponse<AgreementView>> documents(@PathVariable UUID id,
+			@Valid @RequestBody com.ong.se.finance.api.dto.DonorDtos.DocumentsRequest request,
+			@AuthenticationPrincipal AuthenticatedUser user, HttpServletRequest http) {
+		return ResponseEntity.ok(responses.ok(service.setDocuments(user, id, request, ClientInfo.ip(http), ClientInfo.userAgent(http))));
+	}
+
+	@PostMapping("/donor-agreements/{id}/tranches/{trancheId}/request")
+	@PreAuthorize("hasAuthority('budget:revise')")
+	@Operation(summary = "Préparer la demande d'une tranche (financier)",
+			description = "Période justifiée, note et pièces ; les tranches précédentes doivent être reçues.")
+	public ResponseEntity<ApiResponse<AgreementView>> prepareRequest(@PathVariable UUID id, @PathVariable UUID trancheId,
+			@Valid @RequestBody com.ong.se.finance.api.dto.DonorDtos.FundRequestInput request,
+			@AuthenticationPrincipal AuthenticatedUser user, HttpServletRequest http) {
+		return ResponseEntity.ok(responses.ok(service.prepareRequest(user, id, trancheId, request, ClientInfo.ip(http),
+				ClientInfo.userAgent(http))));
+	}
+
+	@PostMapping("/donor-agreements/{id}/tranches/{trancheId}/send")
+	@PreAuthorize("hasAuthority('donor_report:read')")
+	@Operation(summary = "Envoyer la demande au bailleur", description = "Par une autre personne que celle qui a monté le dossier.")
+	public ResponseEntity<ApiResponse<AgreementView>> sendRequest(@PathVariable UUID id, @PathVariable UUID trancheId,
+			@RequestBody(required = false) com.ong.se.finance.api.dto.DonorDtos.SendRequest request,
+			@AuthenticationPrincipal AuthenticatedUser user, HttpServletRequest http) {
+		return ResponseEntity.ok(responses.ok(service.sendRequest(user, id, trancheId, request, ClientInfo.ip(http),
+				ClientInfo.userAgent(http))));
+	}
+
+	@GetMapping("/donor-agreements/{id}/tranches/{trancheId}/dossier")
+	@PreAuthorize("hasAuthority('donor_report:read')")
+	@Operation(summary = "Dossier de la demande de tranche",
+			description = "Rapport financier de la période, dépenses payées et leurs pièces, avancement des activités.")
+	public ResponseEntity<ApiResponse<com.ong.se.finance.api.dto.DonorDtos.TrancheDossier>> dossier(@PathVariable UUID id,
+			@PathVariable UUID trancheId, @AuthenticationPrincipal AuthenticatedUser user) {
+		return ResponseEntity.ok(responses.ok(service.dossier(user, id, trancheId)));
+	}
 }

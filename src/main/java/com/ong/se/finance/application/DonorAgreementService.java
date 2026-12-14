@@ -22,7 +22,14 @@ import com.ong.se.common.error.NotFoundException;
 import com.ong.se.common.error.ValidationException;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.security.ScopeGuard;
+import com.ong.se.document.application.EvidenceGuard;
 import com.ong.se.finance.api.dto.DonorDtos.AgreementRequest;
+import com.ong.se.finance.api.dto.DonorDtos.DocumentsRequest;
+import com.ong.se.finance.api.dto.DonorDtos.DossierActivity;
+import com.ong.se.finance.api.dto.DonorDtos.DossierExpense;
+import com.ong.se.finance.api.dto.DonorDtos.FundRequestInput;
+import com.ong.se.finance.api.dto.DonorDtos.SendRequest;
+import com.ong.se.finance.api.dto.DonorDtos.TrancheDossier;
 import com.ong.se.finance.api.dto.DonorDtos.AgreementView;
 import com.ong.se.finance.api.dto.DonorDtos.FinancialReport;
 import com.ong.se.finance.api.dto.DonorDtos.FundsStatement;
@@ -65,6 +72,16 @@ public class DonorAgreementService {
 	private final PostingService posting;
 	private final ScopeGuard scopeGuard;
 	private final AuditService auditService;
+	private EvidenceGuard evidenceGuard;
+	private com.ong.se.project.infrastructure.ProjectRefRepository projects;
+	private final tools.jackson.databind.ObjectMapper json = tools.jackson.databind.json.JsonMapper.builder().build();
+
+	/** Pieces jointes : meme projet, finalisees. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setEvidence(EvidenceGuard evidenceGuard, com.ong.se.project.infrastructure.ProjectRefRepository projects) {
+		this.evidenceGuard = evidenceGuard;
+		this.projects = projects;
+	}
 
 	public DonorAgreementService(JdbcTemplate jdbcTemplate, TreasuryService treasury, PostingService posting,
 			ScopeGuard scopeGuard, AuditService auditService) {
@@ -130,15 +147,17 @@ public class DonorAgreementService {
 				new MapSqlParameterSource().addValue("org", org).addValue("r", request.reference().trim()), Integer.class);
 		if (duplicate != null && duplicate > 0) throw new ConflictException("La convention " + request.reference().trim() + " existe déjà.");
 
+		requireDocuments(request.documentIds(), request.projectId());
 		UUID id = UUID.randomUUID();
 		String currency = request.currency() == null || request.currency().isBlank() ? "XOF" : request.currency().trim().toUpperCase(Locale.ROOT);
 		jdbc.update("""
-				insert into fin_donor_agreements (id, organization_id, project_id, donor_id, reference, amount, currency, start_date, end_date, eligibility_rules, created_by)
-				values (:id, :org, :p, :d, :r, :amount, :currency, :start, :end, :rules, :user)
+				insert into fin_donor_agreements (id, organization_id, project_id, donor_id, reference, amount, currency, start_date, end_date, eligibility_rules, created_by, document_ids)
+				values (:id, :org, :p, :d, :r, :amount, :currency, :start, :end, :rules, :user, :docs)
 				""", new MapSqlParameterSource().addValue("id", id).addValue("org", org).addValue("p", request.projectId())
 				.addValue("d", request.donorId()).addValue("r", request.reference().trim()).addValue("amount", request.amount())
 				.addValue("currency", currency).addValue("start", Date.valueOf(request.startDate()))
-				.addValue("end", Date.valueOf(request.endDate())).addValue("rules", request.eligibilityRules()).addValue("user", user.userId()));
+				.addValue("end", Date.valueOf(request.endDate())).addValue("rules", request.eligibilityRules()).addValue("user", user.userId())
+				.addValue("docs", writeIds(request.documentIds())));
 		short order = 0;
 		for (TrancheInput tranche : request.tranches()) {
 			if (tranche.expectedAmount().signum() <= 0) throw new ValidationException("tranches", "montant de tranche strictement positif");
@@ -220,6 +239,154 @@ public class DonorAgreementService {
 	}
 
 	// -------------------------------------------------------------------------
+	// Pieces de la convention et demande de tranche
+	// -------------------------------------------------------------------------
+
+	/** Remplace les pieces de la convention (convention signee, budget annexe, avenants). */
+	@Transactional
+	public AgreementView setDocuments(AuthenticatedUser user, UUID agreementId, DocumentsRequest request, String ip, String ua) {
+		AgreementView agreement = get(user, agreementId);
+		requireDocuments(request.documentIds(), agreement.projectId());
+		jdbc.update("update fin_donor_agreements set document_ids = :docs where id = :id",
+				new MapSqlParameterSource().addValue("docs", writeIds(request.documentIds())).addValue("id", agreementId));
+		audit(user, "DONOR_AGREEMENT_DOCUMENTS_UPDATED", agreementId, ip, ua);
+		return view(treasury.organizationOf(user), agreementId);
+	}
+
+	/**
+	 * Monte (ou remonte, tant qu'elle n'est pas envoyee) la demande d'une tranche : periode
+	 * justifiee, note, pieces. Les tranches precedentes doivent etre recues.
+	 */
+	@Transactional
+	public AgreementView prepareRequest(AuthenticatedUser user, UUID agreementId, UUID trancheId, FundRequestInput request,
+			String ip, String ua) {
+		AgreementView agreement = get(user, agreementId);
+		TrancheView tranche = tranche(agreement, trancheId);
+		if (tranche.receivedAt() != null) throw new ConflictException("Cette tranche est déjà reçue.");
+		if ("SENT".equals(tranche.requestStatus())) throw new ConflictException("La demande est déjà envoyée au bailleur.");
+		for (TrancheView earlier : agreement.tranches()) {
+			if (earlier.id().equals(trancheId)) break;
+			if (earlier.receivedAt() == null) {
+				throw new ConflictException("« " + earlier.label() + " » n'est pas encore reçue : demandez les tranches dans l'ordre.");
+			}
+		}
+		if (request.to().isBefore(request.from())) throw new ValidationException("to", "la fin de période suit son début");
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(request.to(), "to", "La fin de la période justifiée");
+		requireDocuments(request.documentIds(), agreement.projectId());
+
+		jdbc.update("""
+				update fin_donor_tranches set request_status = 'PREPARED', request_from = :from, request_to = :to,
+				       request_note = :note, request_document_ids = :docs, requested_at = now(), requested_by = :user,
+				       sent_at = null, sent_by = null
+				where id = :t
+				""", new MapSqlParameterSource().addValue("from", Date.valueOf(request.from())).addValue("to", Date.valueOf(request.to()))
+				.addValue("note", request.note() == null || request.note().isBlank() ? null : request.note().trim())
+				.addValue("docs", writeIds(request.documentIds())).addValue("user", user.userId()).addValue("t", trancheId));
+		audit(user, "DONOR_TRANCHE_REQUEST_PREPARED", agreementId, ip, ua);
+		return view(treasury.organizationOf(user), agreementId);
+	}
+
+	/** Envoi au bailleur : par une autre personne que celle qui a monte le dossier. */
+	@Transactional
+	public AgreementView sendRequest(AuthenticatedUser user, UUID agreementId, UUID trancheId, SendRequest request,
+			String ip, String ua) {
+		AgreementView agreement = get(user, agreementId);
+		TrancheView tranche = tranche(agreement, trancheId);
+		if (!"PREPARED".equals(tranche.requestStatus())) throw new ConflictException("Aucun dossier prêt pour cette tranche.");
+		if (user.userId().equals(tranche.requestedBy())) {
+			throw new com.ong.se.common.error.ApiException(com.ong.se.common.error.ErrorCode.ACCESS_DENIED,
+					"Vous avez monté ce dossier : une autre personne (coordinateur, directeur) l'envoie au bailleur.");
+		}
+		LocalDate sentAt = request == null || request.sentAt() == null ? LocalDate.now() : request.sentAt();
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(sentAt, "sentAt", "L'envoi");
+		jdbc.update("update fin_donor_tranches set request_status = 'SENT', sent_at = :at, sent_by = :user where id = :t",
+				new MapSqlParameterSource().addValue("at", Date.valueOf(sentAt)).addValue("user", user.userId()).addValue("t", trancheId));
+		audit(user, "DONOR_TRANCHE_REQUEST_SENT", agreementId, ip, ua);
+		return view(treasury.organizationOf(user), agreementId);
+	}
+
+	/** Dossier de la demande : rapport financier de la periode, depenses payees et leurs pieces, activites. */
+	@Transactional(readOnly = true)
+	public TrancheDossier dossier(AuthenticatedUser user, UUID agreementId, UUID trancheId) {
+		AgreementView agreement = get(user, agreementId);
+		TrancheView tranche = tranche(agreement, trancheId);
+		if (tranche.requestStatus() == null) throw new ConflictException("Préparez d'abord la demande de cette tranche.");
+		FinancialReport report = financialReport(user, agreementId, tranche.requestFrom(), tranche.requestTo());
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("p", agreement.projectId())
+				.addValue("from", Date.valueOf(tranche.requestFrom())).addValue("to", Date.valueOf(tranche.requestTo()))
+				.addValue("c", agreement.currency());
+
+		List<DossierExpense> expenses = jdbc.query("""
+				select e.id, e.reference, e.object, e.quote_document_ids, a.code as activity_code, a.name as activity_name,
+				       b.code as line_code, acc.number as account_number, s.name as supplier_name,
+				       i.number as invoice_number, i.document_id as invoice_document, p.paid_at, p.amount, p.proof_document_id
+				from fin_expenses e
+				join fin_payments p on p.expense_id = e.id
+				left join fin_invoices i on i.expense_id = e.id
+				left join project_activities a on a.id = e.activity_id
+				left join budget_lines b on b.id = e.budget_line_id
+				left join fin_accounts acc on acc.id = e.account_id
+				left join fin_suppliers s on s.id = e.supplier_id
+				where e.project_id = :p and e.currency = :c and e.status in ('PAID', 'CLOSED', 'SETTLED')
+				  and p.paid_at between :from and :to
+				order by a.code nulls last, p.paid_at, e.reference
+				""", params, (r, i) -> {
+			List<UUID> documents = new java.util.ArrayList<>(readIds(r.getString("quote_document_ids")));
+			UUID invoice = r.getObject("invoice_document", UUID.class);
+			UUID proof = r.getObject("proof_document_id", UUID.class);
+			if (invoice != null) documents.add(invoice);
+			if (proof != null) documents.add(proof);
+			return new DossierExpense(r.getObject("id", UUID.class), r.getString("reference"), r.getString("object"),
+					r.getString("activity_code"), r.getString("activity_name"), r.getString("line_code"),
+					r.getString("account_number"), r.getString("supplier_name"), r.getString("invoice_number"),
+					r.getDate("paid_at").toLocalDate(), r.getBigDecimal("amount"), documents);
+		});
+		BigDecimal expensesTotal = expenses.stream().map(DossierExpense::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+		// Depense par activite : celle des depenses payees rattachees a l'activite, jusqu'a la fin de periode.
+		List<DossierActivity> activities = jdbc.query("""
+				select a.id, a.code, a.name, a.status, a.planned_budget_amount, a.quantity, a.unit,
+				       coalesce((select sum(p.amount) from fin_expenses e join fin_payments p on p.expense_id = e.id
+				                 where e.activity_id = a.id and e.status in ('PAID', 'CLOSED', 'SETTLED')
+				                   and p.paid_at <= :to), 0) as spent,
+				       coalesce((select sum(g.quantity_completed) from activity_progress g
+				                 where g.activity_id = a.id and g.status = 'VALIDATED' and g.reported_at <= :to), 0) as achieved
+				from project_activities a where a.project_id = :p order by a.code
+				""", params, (r, i) -> new DossierActivity(r.getObject("id", UUID.class), r.getString("code"), r.getString("name"),
+				r.getString("status"), r.getBigDecimal("planned_budget_amount"), r.getBigDecimal("spent"),
+				r.getBigDecimal("quantity"), r.getBigDecimal("achieved"), r.getString("unit")));
+
+		return new TrancheDossier(agreement, tranche, report, expenses, expensesTotal, activities);
+	}
+
+	private static TrancheView tranche(AgreementView agreement, UUID trancheId) {
+		return agreement.tranches().stream().filter(item -> item.id().equals(trancheId)).findFirst()
+				.orElseThrow(() -> new NotFoundException(NOT_FOUND));
+	}
+
+	private void requireDocuments(List<UUID> documentIds, UUID projectId) {
+		if (documentIds == null || documentIds.isEmpty()) return;
+		evidenceGuard.requireUsable(documentIds, projects.findById(projectId).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
+	}
+
+	private String writeIds(List<UUID> ids) {
+		return json.writeValueAsString(ids == null ? List.of() : ids.stream().distinct().toList());
+	}
+
+	private List<UUID> readIds(String raw) {
+		try {
+			List<UUID> ids = json.readValue(raw == null ? "[]" : raw, new tools.jackson.core.type.TypeReference<List<UUID>>() { });
+			return ids == null ? List.of() : ids;
+		} catch (RuntimeException e) {
+			return List.of();
+		}
+	}
+
+	private static LocalDate localDate(java.sql.Date date) {
+		return date == null ? null : date.toLocalDate();
+	}
+
+	// -------------------------------------------------------------------------
 
 	private FundsStatement statement(AgreementView agreement, LocalDate asOf) {
 		MapSqlParameterSource params = new MapSqlParameterSource().addValue("a", agreement.id()).addValue("p", agreement.projectId())
@@ -264,13 +431,17 @@ public class DonorAgreementService {
 					return new TrancheView(r.getObject("id", UUID.class), r.getString("label"), r.getBigDecimal("expected_amount"), expected,
 							r.getBigDecimal("received_amount"), received == null ? null : received.toLocalDate(),
 							r.getObject("treasury_account_id", UUID.class), r.getObject("journal_entry_id", UUID.class),
-							received == null && today.isAfter(expected));
+							received == null && today.isAfter(expected), r.getString("request_status"),
+							localDate(r.getDate("request_from")), localDate(r.getDate("request_to")), r.getString("request_note"),
+							readIds(r.getString("request_document_ids")),
+							r.getTimestamp("requested_at") == null ? null : r.getTimestamp("requested_at").toInstant(),
+							r.getObject("requested_by", UUID.class), localDate(r.getDate("sent_at")), r.getObject("sent_by", UUID.class));
 				});
 		BigDecimal received = tranches.stream().map(TrancheView::receivedAmount).filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
 		return new AgreementView(id, (UUID) row.get("project_id"), (UUID) row.get("donor_id"), (String) row.get("donor_name"),
 				(String) row.get("reference"), (BigDecimal) row.get("amount"), (String) row.get("currency"),
 				((java.sql.Date) row.get("start_date")).toLocalDate(), ((java.sql.Date) row.get("end_date")).toLocalDate(),
-				(String) row.get("eligibility_rules"), received, tranches);
+				(String) row.get("eligibility_rules"), received, tranches, readIds((String) row.get("document_ids")));
 	}
 
 	private void audit(AuthenticatedUser user, String action, UUID id, String ip, String ua) {
