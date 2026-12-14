@@ -15,7 +15,7 @@ public class SubmissionController {
  private final SubmissionService service; private final AttachmentService attachmentService; private final PageRequestFactory pageRequestFactory; private final ApiResponseFactory responseFactory;
  public SubmissionController(SubmissionService service, AttachmentService attachmentService, PageRequestFactory pageRequestFactory, ApiResponseFactory responseFactory){ this.service=service; this.attachmentService=attachmentService; this.pageRequestFactory=pageRequestFactory; this.responseFactory=responseFactory; }
 
- @GetMapping @PreAuthorize("hasAuthority('submission:read')") @Operation(summary="Lister soumissions")
+ @GetMapping @PreAuthorize("hasAnyAuthority('submission:read','submission:read_own')") @Operation(summary="Lister soumissions")
  public ResponseEntity<ApiResponse<PageResponse<SubmissionListItem>>> list(@RequestParam(required=false) UUID projectId, @RequestParam(required=false) UUID formId, @RequestParam(required=false) String status, @RequestParam(required=false) Boolean assignedToMe, @RequestParam(required=false) String from, @RequestParam(required=false) String to, @RequestParam(required=false) Integer page, @RequestParam(required=false) Integer size, @RequestParam(required=false) String sort, @AuthenticationPrincipal AuthenticatedUser principal){
   Pageable pageable = pageRequestFactory.create(page,size,sort==null?List.of():List.of(sort), SubmissionService.SORT_WHITELIST);
   java.time.Instant fromAt = (from==null||from.isBlank())?null:java.time.Instant.parse(from);
@@ -34,10 +34,10 @@ public class SubmissionController {
   return ResponseEntity.created(URI.create("/api/v1/submissions/" + created.id())).body(responseFactory.ok(created));
  }
 
- @GetMapping("/{submissionId}") @PreAuthorize("hasAuthority('submission:read')") @Operation(summary="Détail soumission")
+ @GetMapping("/{submissionId}") @PreAuthorize("hasAnyAuthority('submission:read','submission:read_own')") @Operation(summary="Détail soumission")
  public ResponseEntity<ApiResponse<SubmissionView>> get(@PathVariable UUID submissionId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.get(principal, submissionId))); }
 
- @GetMapping("/{submissionId}/attachments") @PreAuthorize("hasAuthority('submission:read')") @Operation(summary="Pièces jointes d'une soumission")
+ @GetMapping("/{submissionId}/attachments") @PreAuthorize("hasAnyAuthority('submission:read','submission:read_own')") @Operation(summary="Pièces jointes d'une soumission")
  public ResponseEntity<ApiResponse<List<AttachmentView>>> attachments(@PathVariable UUID submissionId, @AuthenticationPrincipal AuthenticatedUser principal){
   return ResponseEntity.ok(responseFactory.ok(attachmentService.listForSubmission(principal, submissionId)));
  }
@@ -63,7 +63,7 @@ public class SubmissionController {
  @PostMapping("/{submissionId}/corrections") @PreAuthorize("hasAuthority('submission:correct')") @Operation(summary="Créer correction")
  public ResponseEntity<ApiResponse<SubmissionView>> correct(@PathVariable UUID submissionId, @Valid @RequestBody(required=false) UpdateDraftRequest request, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http){ return ResponseEntity.ok(responseFactory.ok(service.correct(principal, submissionId, request, ClientInfo.ip(http), ClientInfo.userAgent(http)))); }
 
- @GetMapping("/{submissionId}/history") @PreAuthorize("hasAuthority('submission:read')") @Operation(summary="Historique soumission")
+ @GetMapping("/{submissionId}/history") @PreAuthorize("hasAnyAuthority('submission:read','submission:read_own')") @Operation(summary="Historique soumission")
  public ResponseEntity<ApiResponse<List<SubmissionHistoryItem>>> history(@PathVariable UUID submissionId, @AuthenticationPrincipal AuthenticatedUser principal){ return ResponseEntity.ok(responseFactory.ok(service.history(principal, submissionId))); }
 
  private static String sortString(Pageable pageable){ return pageable.getSort().stream().map(o->o.getProperty()+","+o.getDirection().name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(",")); }

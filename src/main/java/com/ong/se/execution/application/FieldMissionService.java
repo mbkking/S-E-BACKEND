@@ -44,9 +44,16 @@ public class FieldMissionService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+    private final com.ong.se.common.security.PermissionEvaluator permissionEvaluator;
+
     public FieldMissionService(FieldMissionRepository repository, ProjectRefRepository projectRepository,
             ProjectZoneRepository zoneRepository, UserRepository userRepository, ScopeGuard scopeGuard,
-            AuditService auditService, ObjectMapper objectMapper) {
+            AuditService auditService, ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard,
+            com.ong.se.common.security.PermissionEvaluator permissionEvaluator) {
+        this.evidenceGuard = evidenceGuard;
+        this.permissionEvaluator = permissionEvaluator;
         this.repository = repository;
         this.projectRepository = projectRepository;
         this.zoneRepository = zoneRepository;
@@ -99,9 +106,11 @@ public class FieldMissionService {
     public FieldMissionView updateStatus(AuthenticatedUser actor, UUID id, FieldMissionStatusRequest req, String ip, String ua) {
         FieldMission m = requireMission(actor, id);
         if (req == null) throw new ValidationException("status", "requis");
+        requireStatusUpdater(actor, m, req);
         if (req.status() != null && !req.status().isBlank()) applyStatusTransition(m, normalizeStatus(req.status()));
         if (req.report() != null) m.setReport(req.report());
         if (req.findings() != null) m.setFindings(req.findings());
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), m.getProject());
         if (req.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.actualStart() != null) m.setActualStart(req.actualStart());
         if (req.actualEnd() != null) m.setActualEnd(req.actualEnd());
@@ -123,6 +132,7 @@ public class FieldMissionService {
         m.setValidatedBy(userRepository.findById(actor.userId()).orElse(null));
         m.setValidatedAt(Instant.now());
         m.setValidationComment(req == null ? null : trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req == null ? null : req.evidenceDocumentIds(), m.getProject());
         if (req != null && req.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         repository.save(m);
         audit(actor, "FIELD_MISSION_VALIDATED", m.getId().toString(), ip, ua);
@@ -130,6 +140,7 @@ public class FieldMissionService {
     }
 
     private void apply(FieldMission m, FieldMissionRequest req, ProjectRef project) {
+        clearFields(m, req.clearFields());
         if (req.agentUserId() != null) m.setAgent(requireUserInProject(req.agentUserId(), project, "agentUserId"));
         if (req.responsibleUserId() != null) m.setResponsible(requireUserInProject(req.responsibleUserId(), project, "responsibleUserId"));
         if (req.zoneId() != null) m.setZone(requireZoneInProject(req.zoneId(), project));
@@ -141,11 +152,54 @@ public class FieldMissionService {
         if (req.report() != null) m.setReport(req.report());
         if (req.findings() != null) m.setFindings(req.findings());
         if (req.teamUserIds() != null) m.setTeamUserIds(toJson(validateTeam(req.teamUserIds(), project)));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), project);
         if (req.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.actualStart() != null) m.setActualStart(req.actualStart());
         if (req.actualEnd() != null) m.setActualEnd(req.actualEnd());
         validateDates(m.getPlannedStart(), m.getPlannedEnd());
         validateDates(m.getActualStart(), m.getActualEnd());
+    }
+
+    /**
+     * B31 : sans field_mission:update, le chef de mission (agent) fait avancer sa propre
+     * mission (depart IN_PROGRESS, retour DONE) et depose son rapport ; rien d'autre.
+     */
+    private void requireStatusUpdater(AuthenticatedUser actor, FieldMission m, FieldMissionStatusRequest req) {
+        if (permissionEvaluator.hasPermission(actor.userId(), "field_mission:update")) return;
+
+        boolean isAgent = m.getAgent() != null && m.getAgent().getId().equals(actor.userId());
+        if (!isAgent) throw new ApiException(ErrorCode.ACCESS_DENIED, "Seul le chef de mission peut mettre à jour sa mission.");
+
+        if (req.status() != null && !req.status().isBlank()) {
+            String target = normalizeStatus(req.status());
+            if (!"IN_PROGRESS".equals(target) && !"DONE".equals(target)) {
+                throw new ApiException(ErrorCode.ACCESS_DENIED, "Le chef de mission déclare seulement son départ ou son retour.");
+            }
+        }
+    }
+
+    /**
+     * B32 : un PATCH ignore les champs absents ou null ; {@code clearFields} nomme ceux a vider.
+     */
+    private static void clearFields(FieldMission m, List<String> fields) {
+        if (fields == null) return;
+        for (String field : fields) {
+            switch (field) {
+                case "agentUserId" -> m.setAgent(null);
+                case "responsibleUserId" -> m.setResponsible(null);
+                case "zoneId" -> m.setZone(null);
+                case "objective" -> m.setObjective(null);
+                case "location" -> m.setLocation(null);
+                case "program" -> m.setProgram(null);
+                case "plannedStart" -> m.setPlannedStart(null);
+                case "plannedEnd" -> m.setPlannedEnd(null);
+                case "report" -> m.setReport(null);
+                case "findings" -> m.setFindings(null);
+                case "actualStart" -> m.setActualStart(null);
+                case "actualEnd" -> m.setActualEnd(null);
+                default -> throw new ValidationException("clearFields", "champ non effaçable : " + field);
+            }
+        }
     }
 
     private FieldMission requireMission(AuthenticatedUser actor, UUID id) {

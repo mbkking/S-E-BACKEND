@@ -128,6 +128,8 @@ public class TransversalService {
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationInboxService notificationInboxService;
+    private final ReportDataBuilder reportDataBuilder;
+    private final com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository roleAssignmentRepository;
 
     public TransversalService(OrganizationSettingRepository settingRepository, NotificationPreferenceRepository notificationRepository, ReportJobRepository reportRepository, ReportTemplateRepository reportTemplateRepository, ImportJobRepository importRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, ObjectStorageService storageService, ObjectMapper objectMapper,
             RegionRepository regionRepository, DepartmentRepository departmentRepository, CommuneRepository communeRepository, VillageRepository villageRepository,
@@ -136,10 +138,14 @@ public class TransversalService {
             com.ong.se.indicator.infrastructure.IndicatorRepository indicatorRepository,
             com.ong.se.transversal.infrastructure.ReportShareRepository reportShareRepository,
             com.ong.se.transversal.infrastructure.ReportShareAuditRepository reportShareAuditRepository,
-            org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+            org.springframework.jdbc.core.JdbcTemplate jdbcTemplate,
+            ReportDataBuilder reportDataBuilder,
+            com.ong.se.identity.infrastructure.persistence.UserRoleAssignmentRepository roleAssignmentRepository) {
         this.settingRepository = settingRepository; this.notificationRepository = notificationRepository; this.reportRepository = reportRepository; this.reportTemplateRepository = reportTemplateRepository; this.importRepository = importRepository; this.projectRepository = projectRepository; this.userRepository = userRepository; this.scopeGuard = scopeGuard; this.permissionEvaluator = permissionEvaluator; this.auditService = auditService; this.storageService = storageService; this.objectMapper = objectMapper;
         this.regionRepository = regionRepository; this.departmentRepository = departmentRepository; this.communeRepository = communeRepository; this.villageRepository = villageRepository;
         this.beneficiaryRepository = beneficiaryRepository; this.indicatorRepository = indicatorRepository; this.reportShareRepository = reportShareRepository; this.reportShareAuditRepository = reportShareAuditRepository; this.jdbcTemplate = jdbcTemplate;
+        this.reportDataBuilder = reportDataBuilder;
+        this.roleAssignmentRepository = roleAssignmentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -313,6 +319,7 @@ public class TransversalService {
         ReportJob job = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
         if (!"IN_REVIEW".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non en revue");
+        requireOtherReviewer(actor, job);
         job.setWorkflowStatus("APPROVED"); job.setApprovedAt(Instant.now()); job.setRejectedAt(null);
         job.setReviewedBy(userRepository.findById(actor.userId()).orElse(null)); job.setReviewComment(comment);
         reportRepository.save(job);
@@ -325,6 +332,7 @@ public class TransversalService {
         ReportJob job = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
         if (!"IN_REVIEW".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non en revue");
+        requireOtherReviewer(actor, job);
         job.setWorkflowStatus("REJECTED"); job.setRejectedAt(Instant.now());
         job.setReviewedBy(userRepository.findById(actor.userId()).orElse(null)); job.setReviewComment(comment);
         reportRepository.save(job);
@@ -337,7 +345,8 @@ public class TransversalService {
         ReportJob job = reportRepository.findById(reportId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (job.getProject() != null) scopeGuard.requireProject(actor.userId(), job.getProject().getId());
         if (job.getStatus() != JobStatus.SUCCESS && job.getStatus() != JobStatus.PUBLISHED) throw new ApiException(ErrorCode.CONFLICT, "Rapport non publiable");
-        if ("REJECTED".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport rejete");
+        // B48 : seul un rapport approuve est publie (un brouillon ne court-circuite pas la revue).
+        if (!"APPROVED".equals(job.getWorkflowStatus())) throw new ApiException(ErrorCode.CONFLICT, "Rapport non approuvé");
         job.setStatus(JobStatus.PUBLISHED); job.setPublishedAt(Instant.now()); job.setWorkflowStatus("PUBLISHED");
         if (job.getExtractionDate() == null) job.setExtractionDate(Instant.now());
         reportRepository.save(job);
@@ -573,19 +582,34 @@ public class TransversalService {
         }
     }
 
+    /**
+     * Lecture d'un rapport (B46, B49) : son auteur ; un partage actif nominatif ou par role ;
+     * sinon, avec {@code report:read}, un membre de la meme organisation qui couvre le perimetre
+     * du rapport (le projet du rapport, ou l'organisation entiere pour un rapport sans projet).
+     */
     private boolean canReadReport(AuthenticatedUser actor, User user, ReportJob job) {
         if (job.getRequestedBy() != null && actor.userId().equals(job.getRequestedBy().getId())) return true;
-        if (job.getOrganization() != null && user.getOrganization() != null && !job.getOrganization().getId().equals(user.getOrganization().getId())) return false;
+        if (job.getOrganization() == null || user.getOrganization() == null
+                || !job.getOrganization().getId().equals(user.getOrganization().getId())) return false;
+
+        List<String> roles = roleAssignmentRepository.findRoleCodesByUserId(actor.userId());
+        List<String> roleCodes = roles.isEmpty() ? List.of("__NONE__") : roles;
+        if (!reportShareRepository.findActiveForUser(job.getId(), actor.userId(), roleCodes).isEmpty()) return true;
+
+        if (!permissionEvaluator.hasPermission(actor.userId(), "report:read")) return false;
         if (job.getProject() != null) {
             try { scopeGuard.requireProject(actor.userId(), job.getProject().getId()); return true; }
-            catch (RuntimeException e) { /* fallthrough */ }
+            catch (RuntimeException e) { return false; }
         }
-        List<String> roles = List.of();
-        List<com.ong.se.transversal.domain.ReportShare> shares = reportShareRepository.findActiveForUser(job.getId(), actor.userId(), roles == null ? List.of() : roles);
-        if (!shares.isEmpty()) return true;
-        return job.getOrganization() != null && user.getOrganization() != null
-                && job.getOrganization().getId().equals(user.getOrganization().getId())
-                && permissionEvaluator.hasPermission(actor.userId(), "report:read");
+        // Rapport sans projet : il couvre tout le perimetre de son auteur ; reserve aux portees organisation.
+        return scopeGuard.projectRestriction(actor.userId()).isEmpty();
+    }
+
+    /** Separation des taches (B48) : l'auteur d'un rapport ne l'approuve ni ne le rejette. */
+    private void requireOtherReviewer(AuthenticatedUser actor, ReportJob job) {
+        if (job.getRequestedBy() != null && actor.userId().equals(job.getRequestedBy().getId())) {
+            throw new ApiException(ErrorCode.CONFLICT, "L'auteur du rapport ne peut pas le relire");
+        }
     }
 
     private ReportJob requireReadableReport(AuthenticatedUser actor, UUID reportId) {
@@ -662,7 +686,9 @@ public class TransversalService {
 
     private ReportJobView toReportView(ReportJob j) {
         String url = (j.getStatus() == JobStatus.SUCCESS || j.getStatus() == JobStatus.PUBLISHED) && j.getStorageKey() != null ? "/api/v1/reports/" + j.getId() + "/download" : null;
-        return new ReportJobView(j.getId(), j.getReportType(), j.getProject() == null ? null : j.getProject().getId(), j.getFormat(), j.getStatus().name(), j.getWorkflowStatus(), j.getFileName(), url, j.getPublishedAt(), j.getExtractionDate(), j.getCreatedAt(), j.getCompletedAt(), j.getErrorMessage(), j.getReviewComment(), j.getTemplateCode(), readStringList(j.getSections()));
+        return new ReportJobView(j.getId(), j.getReportType(), j.getProject() == null ? null : j.getProject().getId(), j.getFormat(), j.getStatus().name(), j.getWorkflowStatus(), j.getFileName(), url, j.getPublishedAt(), j.getExtractionDate(), j.getCreatedAt(), j.getCompletedAt(), j.getErrorMessage(), j.getReviewComment(), j.getTemplateCode(), readStringList(j.getSections()),
+                j.getRequestedBy() == null ? null : j.getRequestedBy().getId(),
+                j.getReviewedBy() == null ? null : j.getReviewedBy().getId());
     }
     private ImportJobView toImportView(ImportJob j) { return new ImportJobView(j.getId(), j.getImportType(), j.getStatus().name(), j.getFileName(), j.getTotalRows(), j.getAcceptedRows(), j.getRejectedRows(), j.getWarningRows(), j.getCreatedAt(), j.getCompletedAt()); }
     private boolean canReadImport(AuthenticatedUser actor, ImportJob job) {
@@ -703,48 +729,7 @@ public class TransversalService {
     }
 
     private String buildReportContentAs(String format, ReportJob job) {
-        String old = job.getFormat();
-        try {
-            // temporarily render in requested format
-            // we can't mutate format; just build accordingly
-            if ("CSV".equalsIgnoreCase(format)) {
-                // force CSV rendering by duplicating logic
-                String type = job.getReportType() == null ? "PROJECT" : job.getReportType().toUpperCase(Locale.ROOT);
-                // reuse buildReportContent but need CSV branch; easiest: call and if JSON parse not needed
-            }
-        } finally { /* no-op */ }
-        // Simple: generate CSV content regardless
-        String type = job.getReportType() == null ? "PROJECT" : job.getReportType().toUpperCase(Locale.ROOT);
-        UUID projectId = job.getProject() == null ? null : job.getProject().getId();
-        List<String> columns;
-        List<Map<String, Object>> rows = new ArrayList<>();
-        switch (type) {
-            case "PROJECT" -> { columns = List.of("id","code","name","status","start_date","end_date","budget_amount","currency");
-                rows.addAll(jdbcTemplate.queryForList("select id, code, name, status, start_date, end_date, budget_amount, currency from projects" + (projectId==null?"":" where id = '"+projectId+"'") + " order by code")); }
-            case "INDICATORS" -> { columns = List.of("id","project_id","code","name","direction","unit","baseline_value","target_value","status");
-                rows.addAll(jdbcTemplate.queryForList("select id, project_id, code, name, direction, unit, baseline_value, target_value, status from indicators" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by created_at desc limit 1000")); }
-            case "REALISATIONS" -> { columns = List.of("id","indicator_id","value","period_start","period_end","status","comment");
-                rows.addAll(jdbcTemplate.queryForList("select id, indicator_id, value, period_start, period_end, status, comment from indicator_realisations order by created_at desc limit 1000")); }
-            case "BENEFICIARIES" -> { columns = List.of("id","full_name","gender","status","vulnerability_category","organization_id");
-                String org = job.getOrganization() == null ? null : job.getOrganization().getId().toString();
-                rows.addAll(jdbcTemplate.queryForList("select id, full_name, gender, status, vulnerability_category, organization_id from beneficiaries" + (org==null?"":" where organization_id = '"+org+"'") + " order by created_at desc limit 1000")); }
-            case "RISKS" -> { columns = List.of("id","project_id","title","probability","impact","criticality","status");
-                rows.addAll(jdbcTemplate.queryForList("select id, project_id, title, probability, impact, criticality, status from risks" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by criticality desc nulls last, created_at desc limit 1000")); }
-            case "ACTIVITIES" -> { columns = List.of("id","project_id","title","status","planned_start","planned_end","progress_percent");
-                rows.addAll(jdbcTemplate.queryForList("select id, project_id, title, status, planned_start, planned_end, progress_percent from project_activities" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by planned_start desc nulls last limit 1000")); }
-            case "EVALUATIONS" -> { columns = List.of("id","project_id","type","status","title","start_date","end_date");
-                rows.addAll(jdbcTemplate.queryForList("select id, project_id, type, status, title, start_date, end_date from evaluations" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by created_at desc limit 1000")); }
-            default -> { columns = List.of("reportId","type","status","projectId","generatedAt");
-                Map<String,Object> row = new LinkedHashMap<>(); row.put("reportId", String.valueOf(job.getId())); row.put("type", type); row.put("status", job.getStatus().name()); row.put("projectId", projectId==null?"":projectId.toString()); row.put("generatedAt", Instant.now().toString()); rows.add(row); }
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(String.join(",", columns)).append("\n");
-        for (Map<String,Object> row : rows) {
-            List<String> vals = new ArrayList<>();
-            for (String c : columns) vals.add(csv(String.valueOf(row.getOrDefault(c, ""))));
-            sb.append(String.join(",", vals)).append("\n");
-        }
-        return sb.toString();
+        return toCsv(reportDataBuilder.build(job));
     }
 
     private byte[] simplePdf(String text) throws Exception {
@@ -807,76 +792,38 @@ public class TransversalService {
         return out.toByteArray();
     }
 
+    /** Contenu CSV ou JSON du rapport, construit dans le perimetre du demandeur (B46, B47). */
     private String buildReportContent(ReportJob job) {
-        String type = job.getReportType() == null ? "PROJECT" : job.getReportType().toUpperCase(Locale.ROOT);
-        UUID projectId = job.getProject() == null ? null : job.getProject().getId();
-        List<String> selectedSections = readStringList(job.getSections());
-        List<String> columns;
-        List<Map<String, Object>> rows = new ArrayList<>();
-        switch (type) {
-            case "PROJECT" -> {
-                columns = List.of("id","code","name","status","start_date","end_date","budget_amount","currency");
-                String sql = "select id, code, name, status, start_date, end_date, budget_amount, currency from projects" + (projectId==null?"":" where id = '"+projectId+"'") + " order by code";
-                rows.addAll(jdbcTemplate.queryForList(sql));
-            }
-            case "INDICATORS" -> {
-                columns = List.of("id","project_id","code","name","direction","unit","baseline_value","target_value","status");
-                String sql = "select id, project_id, code, name, direction, unit, baseline_value, target_value, status from indicators" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by created_at desc limit 1000";
-                rows.addAll(jdbcTemplate.queryForList(sql));
-            }
-            case "REALISATIONS" -> {
-                columns = List.of("id","indicator_id","value","period_start","period_end","status","comment");
-                rows.addAll(jdbcTemplate.queryForList("select id, indicator_id, value, period_start, period_end, status, comment from indicator_realisations order by created_at desc limit 1000"));
-            }
-            case "BENEFICIARIES" -> {
-                columns = List.of("id","full_name","gender","status","vulnerability_category","organization_id");
-                String org = job.getOrganization() == null ? null : job.getOrganization().getId().toString();
-                String sql = "select id, full_name, gender, status, vulnerability_category, organization_id from beneficiaries" + (org==null?"":" where organization_id = '"+org+"'") + " order by created_at desc limit 1000";
-                rows.addAll(jdbcTemplate.queryForList(sql));
-            }
-            case "RISKS" -> {
-                columns = List.of("id","project_id","title","probability","impact","criticality","status");
-                String sql = "select id, project_id, title, probability, impact, criticality, status from risks" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by criticality desc nulls last, created_at desc limit 1000";
-                rows.addAll(jdbcTemplate.queryForList(sql));
-            }
-            case "ACTIVITIES" -> {
-                columns = List.of("id","project_id","title","status","planned_start","planned_end","progress_percent");
-                String sql = "select id, project_id, title, status, planned_start, planned_end, progress_percent from project_activities" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by planned_start desc nulls last limit 1000";
-                rows.addAll(jdbcTemplate.queryForList(sql));
-            }
-            case "EVALUATIONS" -> {
-                columns = List.of("id","project_id","type","status","title","start_date","end_date");
-                String sql = "select id, project_id, type, status, title, start_date, end_date from evaluations" + (projectId==null?"":" where project_id = '"+projectId+"'") + " order by created_at desc limit 1000";
-                rows.addAll(jdbcTemplate.queryForList(sql));
-            }
-            default -> {
-                columns = List.of("reportId","type","status","projectId","generatedAt");
-                Map<String,Object> row = new LinkedHashMap<>();
-                row.put("reportId", String.valueOf(job.getId())); row.put("type", type); row.put("status", job.getStatus().name());
-                row.put("projectId", projectId==null?"":projectId.toString()); row.put("generatedAt", Instant.now().toString());
-                rows.add(row);
-            }
-        }
-        if ("CSV".equalsIgnoreCase(job.getFormat())) {
-            StringBuilder sb = new StringBuilder();
-            sb.append(String.join(",", columns)).append("\n");
-            for (Map<String,Object> row : rows) {
-                List<String> vals = new ArrayList<>();
-                for (String c : columns) vals.add(csv(String.valueOf(row.getOrDefault(c, ""))));
-                sb.append(String.join(",", vals)).append("\n");
-            }
-            return sb.toString();
-        }
+        ReportDataBuilder.ReportData data = reportDataBuilder.build(job);
+        if ("CSV".equalsIgnoreCase(job.getFormat())) return toCsv(data);
+
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("reportId", job.getId()); payload.put("type", type); payload.put("status", job.getStatus().name());
-        payload.put("projectId", projectId); payload.put("filters", readMap(job.getFilters()));
+        payload.put("reportId", job.getId()); payload.put("type", data.type());
+        payload.put("projectId", job.getProject() == null ? null : job.getProject().getId());
+        payload.put("filters", readMap(job.getFilters()));
         payload.put("templateCode", job.getTemplateCode());
-        payload.put("sections", selectedSections);
+        payload.put("sections", readStringList(job.getSections()));
         payload.put("periodStart", job.getPeriodStart()); payload.put("periodEnd", job.getPeriodEnd());
-        payload.put("generatedAt", Instant.now().toString()); payload.put("calculationVersion", "M11-V2");
-        payload.put("columns", columns); payload.put("rowCount", rows.size()); payload.put("rows", rows);
+        payload.put("period", ReportDataBuilder.periodLabel(job.getPeriodStart(), job.getPeriodEnd()));
+        payload.put("generatedAt", Instant.now().toString()); payload.put("calculationVersion", "M11-V3");
+        payload.put("columns", data.columns()); payload.put("rowCount", data.rows().size()); payload.put("rows", data.rows());
         return writeJson(payload);
     }
+
+    private static String toCsv(ReportDataBuilder.ReportData data) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.join(",", data.columns())).append("\n");
+        for (Map<String, Object> row : data.rows()) {
+            List<String> vals = new ArrayList<>();
+            for (String c : data.columns()) {
+                Object value = row.get(c);
+                vals.add(csv(value == null ? "" : String.valueOf(value)));
+            }
+            sb.append(String.join(",", vals)).append("\n");
+        }
+        return sb.toString();
+    }
+
     private static String csv(String v) { return v == null ? "" : v.replace(",", " "); }
     private static String validateImportHeader(String importType, String header) {
         if (header == null || header.isBlank()) return "En-tete CSV manquant";

@@ -1269,3 +1269,136 @@ Règles : `ddl-auto=validate` (jamais `update`/`create`), aucune migration appli
 | 2026-12-06 | M5-FINAL | Finalisation M5 Suivi de l'exécution et actions correctives (migration additive **V57** `V57__finalize_m5_execution_actions_correctives.sql`, sans réécrire V24/V25) : **suivi activités** (zone, dates réelles, justificatifs, blocage, responsable, quantités planifiée/validée) ; **avancement** workflow `DRAFT→SUBMITTED→VALIDATED/REJECTED`, rejet motivé, version corrective, calcul quantité validée/planifiée, agrégation pondérée, `ACHEVEE` automatique et réouverture ; **écarts/retards** (`/activities/overdue`, variance) ; **actions correctives** (cause, responsable, échéance, priorité, avancement, preuves, vérification, clôture/annulation, historique typé, liens activité/projet/risque/recommandation) ; **missions terrain** (zone, équipe, programme, constats, preuves, dates réelles, workflow `PLANNED→IN_PROGRESS→DONE→VALIDATED`/`CANCELLED`, validation) ; **RBAC** `field_mission:*` + `corrective_action:verify` (V57, jamais ADMIN). Tests : `ExecutionIntegrationTest` **16/16 PASS** ; `mvnw.cmd -B verify` **340 tests verts**, BUILD SUCCESS ; Flyway V56→**V57** ; OpenAPI régénéré (**291 paths, 432 schémas**) ; ADR-0019 **Accepté**, cadrage/recette/SUIVI alignés. Écarts assumés : pondération par unité non implémentée, références M7/M9/M10 souples, export/tableau de bord M5 hors périmètre. | Agent |
 | 2026-12-06 | M6-FINAL | Finalisation M6 Tableaux de bord et analyses (migrations additives **V58** `V58__finalize_m6_dashboards_analytics.sql` + **V59** `V59__complete_m6_dashboard_role_mappings.sql`, sans réécrire V26/V27) : **agrégats réels** M1/M3/M5/M7/M8/M9 (projets/statuts/zones, activité/avancement/retards/blocages/actions correctives, indicateurs recalculés, bénéficiaires/ménages/interventions, risques/criticité/mitigations, évaluations/recommandations) ; **budget** prévu/engagé/dépensé/disponible/taux par devise avec `NOT_AVAILABLE` ciblé ; **vues** `overview/portfolio/project/indicators/activities/beneficiaries/risks/evaluations/geography/zones/periods/series/breakdown/filters/me/budget/trends` ; **profils** DIRECTION/COORDINATION/CHEF_PROJET/SUIVI_EVALUATION/FINANCE/SUPERVISION/AGENT/ADMINISTRATION/BAIL/LECTEUR ; **périmètre** projet>village>commune>département>région>organisation + partages actifs ; **RBAC** V58 (`dashboard:overview:read`, `dashboard:filter:read`, `dashboard:evaluation:read`, `dashboard:profile:read`, jamais ADMIN) + V59 (complément des profils opérationnels) ; **exports** CSV/JSON par `section` avec contrôle de la permission de section. Tests : `DashboardIntegrationTest` **9/9 PASS**, `RbacSeedInvariantsTest` **4/4 PASS** ; `mvnw.cmd -B verify` **347 tests verts**, BUILD SUCCESS ; Flyway V57→**V58**→**V59** ; OpenAPI régénéré (**299 paths, 447 schémas**) ; ADR-0020 **Accepté**, cadrage/recette/SUIVI alignés. Écarts assumés : financement obtenu non modélisé, PDF/XLSX hors scope, pas de snapshot/cache. | Agent |
 | 2026-12-06 | M8-FINAL | Finalisation M8 Bénéficiaires, ménages et interventions (migrations additives **V62** `V62__finalize_m8_beneficiaries_households_interventions.sql` + **V63** `V63__complete_m8_beneficiary_permissions.sql`, sans réécrire V30/V31) : **individus** (statut `ACTIVE/INACTIVE/MERGED`, âge de repli, vulnérabilité encadrée, fusion `merged_into_id`, recherche, chronologie, historique) ; **ménages** (chef relié à un individu, statut `ACTIVE/INACTIVE/DISSOLVED`, membres actifs, relations encadrées, scission/transfert avec lignage) ; **inscriptions projet** (multi-projets, type, catégorie, zone, statut `ACTIVE/EXITED/MERGED`, dates d’entrée/sortie) ; **interventions** (zone, responsable, workflow `DRAFT -> SUBMITTED -> VALIDATED` + `REJECTED` motivé, horodatages, justificatifs UUID) ; **doublons** (score heuristique nom/date/âge/sexe/téléphone/pièce/village, seuils 30/40, cas persistés, signalement manuel, résolution `KEEP_SEPARATE`/`MERGE`, fusion non destructive) ; **historique append-only** `beneficiary_history` (5 types de sujets, triggers anti-`UPDATE`/`DELETE`) ; **comptages uniques** par `DISTINCT` sur inscriptions actives + interventions validées + membres de ménages, règles documentées, exclusion des `MERGED` ; **confidentialité** masquage backend `***`/null sans `read_nominative`/`read_sensitive`, audit des consultations sensibles, exports CSV masqués/plafonnés à 5 000 lignes/audités, restrictions interprojets/interorganisations ; **RBAC V63** 12 permissions complémentaires et mappings DIR/COORD/CP/SE/SUP/AGENT, ADMIN exclu. Tests : `BeneficiaryIntegrationTest` **7/7 PASS** (cycle complet/comptage, doublons+fusion, signalement/fusion directe, workflow, permissions/périmètre/masquage, exports, scission/transfert) ; `mvnw.cmd -B verify` **BUILD SUCCESS, 354 tests verts** ; Flyway V61→**V63** ; OpenAPI régénéré (**329 paths, 484 schémas**) ; cadrage M8, ADR-0022, recette M8 et ce suivi alignés. Écarts assumés : matching heuristique sans ML/biométrie, chiffrement applicatif champ à champ hors scope, preuves UUID souples M10, notifications/PDF/XLSX hors périmètre. | Agent |
+
+
+---
+
+## Retours d'integration du front BINOV — branche `binov/retours-integration` (2026-12-11)
+
+Corrections issues de `suivie_front/docs/integration/BACKEND_TOPO.md` (B31 a B54).
+Statut : `LIVRE` — compile (`mvnw compile` et `test-compile`), demarrage reel verifie
+(V69 a V77 appliquees, `ddl-auto=validate`, health UP). Tests d'integration **non lances**
+(Docker absent) : certains tests existants attendent l'ancien comportement (publication de
+rapport sans approbation, login MFA en INVALID_CREDENTIALS) et devront etre ajustes.
+
+| Commit | Objet |
+|---|---|
+| `b4cecd1` | B53 regression M3 (nature d'indicateur) |
+| `75c4417` | B46-B49 rapports (ReportDataBuilder, perimetre, revue) |
+| `9e7e120` | B33, B34, B38, B40, B45 (separation des taches, EvidenceGuard) |
+| `045a192` | B36, B37, B41, B42, B44 (V76) |
+| `830aa4e` | B31, B32, B39, B50 |
+| `4efa271` | B35 (V77), B51, B52, B54 |
+
+| (B43) | Connecteurs KoboToolbox / ODK Central (V78) |
+
+### B43 — connecteurs KoboToolbox / ODK Central (V78)
+- Table `collection_connectors` ; secret (jeton Kobo, mot de passe ODK) chiffre par `SecretCipher`,
+  jamais renvoye (`hasSecret`).
+- API : `GET|POST /projects/{id}/connectors`, `GET|PATCH|DELETE /connectors/{id}`,
+  `GET /connectors/{id}/source-fields` (test + champs), `POST /connectors/{id}/sync`.
+  Droits : `import:read` (lecture), `import:collections` (gestion, synchronisation).
+- Synchronisation : soumissions posterieures au curseur (date de soumission), 2000 au plus par
+  passage, `clientUuid` = UUID source (ou derive) pour le dedoublonnage, une transaction par
+  soumission, collectes creees soumises au nom de l'auteur du connecteur.
+- Periodique : `ConnectorScheduler`, `app.connectors.sync-interval-ms` (30 min), seulement si
+  l'auteur a encore `import:collections` sur le projet.
+- Securite reseau (`ConnectorHttp`) : HTTPS et adresse publique obligatoires, pas de redirection,
+  pagination limitee a l'hote, reponse plafonnee a 30 Mo ; assouplissements
+  `app.connectors.allow-http` et `app.connectors.allow-private-hosts` (serveur ODK interne).
+- Non teste contre un vrai serveur Kobo / ODK (pas d'acces depuis l'environnement de dev).
+
+Hors lot : module M11 selon `M11_SPEC_BACKEND.md`.
+
+
+## M11 Gestion financiere — lot 1 « socle comptable » (V79, 2026-12-11)
+
+Specification : `suivie_front/docs/cadrage/M11_SPEC_BACKEND.md` (sections 2, 3.1, 3.6, 11).
+Statut : `LIVRE` — compile ; V79 appliquee et validee (`ddl-auto=validate`) ; declencheurs R5
+verifies en base (modification, modification de ligne et suppression d'une ecriture POSTED
+refusees). Scenario HTTP de bout en bout execute sur le backend local le 2026-12-11 :
+14/14 controles OK (comptable sans droit de validation, numero attribue, R5 modification et
+suppression refusees, R6 422, extourne et numerotation continue, double extourne refusee,
+balance equilibree, grand livre solde, cloture de novembre, R7 409). Comptes de test
+`compta.test@binov.local` et `fin.test@binov.local` en base locale. Tests d'integration
+JUnit non ecrits (consigne utilisateur).
+
+- Role `COMPTA` ; droits `finance:read`, `finance:settings`, `journal:write`,
+  `journal:approve`, `period:close` (repartition de la specification, section 2).
+- Tables `fin_accounts`, `fin_journals`, `fin_fiscal_periods`, `fin_journal_entries`,
+  `fin_journal_lines` (prefixe `fin_` : distinctes de la chaine V72, hors cadrage).
+- R5 : numero continu par journal attribue a la validation sous verrou pessimiste ; aucune
+  modification ni suppression d'une ecriture validee (API + declencheurs) ; extourne.
+- R6 : debit = credit et non nul avant validation (422 `UNBALANCED_ENTRY`).
+- R7 : periode creee ouverte a la premiere ecriture ; cloture dans l'ordre, sans brouillon
+  restant ; aucune ecriture dans une periode cloturee (409 `PERIOD_CLOSED`).
+- R3 applique aux ecritures manuelles : l'auteur ne valide pas sa propre ecriture.
+- R9 : une devise par ecriture ; grand livre et balance ventiles par devise.
+- Plan de comptes par defaut (SYCEBNL, base SYSCOHADA) et journaux ACH, BQ1, CA1, OD,
+  installes par `POST /finance/accounts/initialize` : **a valider par l'expert-comptable**.
+- Hors lot : licence M11 (`MODULE_NOT_LICENSED`, pas de gestion de licence au backend),
+  lien des journaux BANK/CASH aux comptes de tresorerie (lot 3).
+
+
+## M11 Gestion financiere — lot 2 « chaine de la depense » (V80, 2026-12-11)
+
+Statut : `LIVRE` — compile ; V80 appliquee ; scenario de bout en bout execute le 2026-12-11 sur
+le backend local : **67/67 controles OK** (script `scratchpad/m11/lot2_check.py`) : projet et
+lignes budgetaires, bon de commande complet (engagement, visa, validation COORD, service fait,
+ecart de facture refuse, liquidation, ordre, paiement), petite depense (plafond, reliquat),
+avance (blocage d'une seconde avance, justification, solde), demande d'un coordinateur
+validee par le directeur, rejet motive, balance equilibree, 401 et 421 soldes, banque
+24 500 000, caisse 190 000, execution budgetaire par ligne. Comptes de test CP, COORD, DIR,
+COMPTA, FIN en base locale. R4 (ordonnateur ayant aussi le droit d'executer) verifie par le
+code, pas en conditions reelles (aucun compte de test ne cumule les deux droits). Tests JUnit
+non ecrits (consigne).
+
+- Droits du lot 2 (specification section 2) et repartition par role.
+- Tables `fin_settings`, `fin_sequences`, `fin_suppliers`, `fin_expenses`, `fin_purchase_orders`,
+  `fin_deliveries`, `fin_invoices`, `fin_payments`, `fin_justifications`, `fin_expense_events`
+  (trace immuable, declencheur) ; `budget_lines.account_id`.
+- Circuits PURCHASE_ORDER, PETTY, ADVANCE avec leurs etats (specification 4.1 a 4.3).
+- `ExpenseRules` : une seule source pour refuser une action et calculer `availableActions`
+  (critere 11). R1 validation avant tout decaissement ; R2 DIR seulement pour une demande de
+  coordinateur ; R3 le demandeur ne traite pas sa demande, le valideur ne paie ni ne decaisse ;
+  R4 l'ordonnateur n'execute pas (403 `PAYMENT_SEPARATION_REQUIRED`) ; R8 pas de paiement sans
+  service fait ni facture ; R10 rejet motive (5 caracteres), engagement libere, facture
+  liquidee extournee ; R11 trace de chaque etape.
+- Controles : devis (1 au moins, 3 au-dela de 3 000 000), plafond petite depense (422),
+  fractionnement (alerte), avance non soldee (409), disponible de la ligne (409), ecart
+  facture / bon (409 au-dela de 5 %), tresorerie suffisante, pieces + reliquat = decaisse.
+- Ecritures generees et validees dans la transaction de l'etape : liquidation (ACH),
+  paiement (BQ1/CA1), petite depense, avance (421), justification (OD), reliquat.
+- Disponible calcule a la demande (`BudgetAvailability`) ;
+  `GET /projects/{id}/budget-execution`.
+- Parametres (`/finance/settings`) et fournisseurs (`/finance/suppliers`).
+- Ecarts assumes pour ce lot : tresorerie par comptes 521/571 et journaux BQ1/CA1 (comptes
+  de tresorerie au lot 3) ; preuve de paiement facultative ; validation des petites depenses
+  une par une (mode « etat de caisse » non livre).
+
+## M11 Gestion financiere — lots 3 a 5 « tresorerie, bailleurs, cloture » (V83-V85, 2026-12-11)
+
+Statut : `LIVRE` — compile ; V83 a V85 appliquees ; scenario execute le 2026-12-11 :
+**58/58 controles OK** (`scratchpad/m11/lot345_check.py`) sur la base locale, et cloture
+annuelle **14/14 OK** (`lot5_closing_check.py`) sur une copie de la base (`se_lot5`, supprimee
+ensuite) pour ne pas verrouiller 2026. Tests JUnit non ecrits (consigne).
+
+- Lot 3 (V83) : `fin_treasury_accounts` (sous-compte 521x/571x et journal BQn/CAn par compte),
+  virements internes `fin_cash_transfers` (COMPTA prepare, FIN valide, deux ecritures via 585,
+  solde verifie a la validation, rejet motive), arretes de caisse `fin_cash_counts` (ecart
+  explique, valideur distinct), rapprochements `fin_bank_reconciliations` (ecart nul, valideur
+  distinct, ligne pointee une seule fois). Paiement et decaissement depuis un compte choisi
+  (`treasuryAccountId`, meme devise, caisse pour les especes). IBAN conserve masque.
+- Lot 4 (V84) : conventions `fin_donor_agreements` et tranches `fin_donor_tranches`
+  (`budget:revise`), reception D 52x / C 458 (`cash:manage`), situation des fonds (recu,
+  justifie hors dotations, solde, tresorerie du projet, coherence), rapport financier par ligne
+  budgetaire (`donor_report:read`).
+- Lot 5 (V85) : immobilisations `fin_assets`, dotations lineaires au prorata (D 681 / C 28x,
+  une fois par an), cloture annuelle `fin_fiscal_years` (`period:close` : aucun mois de janvier
+  a novembre ouvert, aucun brouillon, resultat vers 130 par devise, decembre clos), bilan et
+  compte de resultat simplifies, export CSV `;` des ecritures.
+- Choix : pas d'ecriture d'a-nouveaux (la balance et le grand livre recalculent l'ouverture sur
+  tout l'historique) ; un mois jamais ouvert anterieur a un mois clos est refuse
+  (`FiscalPeriodRepository.existsClosedAfter`).
+- A valider par l'expert-comptable : comptes 458 et 585, presentation des etats, gabarit
+  TOM²PRO.

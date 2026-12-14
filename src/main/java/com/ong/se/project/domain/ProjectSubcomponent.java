@@ -15,6 +15,8 @@ public class ProjectSubcomponent {
  @Column(name = "updated_at", nullable = false) private Instant updatedAt;
  @Version @Column(nullable = false) private long version;
  protected ProjectSubcomponent() {}
+ /** B52 : deplacement vers une autre composante du meme projet (controle par le service). */
+ public void setComponent(ProjectComponent component) { this.component = component; }
  public ProjectSubcomponent(ProjectComponent component, String name) { this.component = component; this.name = name; }
  @PrePersist void prePersist() { if (id == null) id = UUID.randomUUID(); Instant now = Instant.now(); if (createdAt == null) createdAt = now; if (updatedAt == null) updatedAt = createdAt; }
  @PreUpdate void preUpdate() { updatedAt = Instant.now(); }

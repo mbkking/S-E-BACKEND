@@ -83,6 +83,14 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class DashboardService {
 
+	private com.ong.se.indicator.application.IndicatorSourceCalculator sourceCalculator;
+
+	/** Indicateurs automatiques : même calcul que la fiche de l'indicateur. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setSourceCalculator(com.ong.se.indicator.application.IndicatorSourceCalculator sourceCalculator) {
+		this.sourceCalculator = sourceCalculator;
+	}
+
 	private static final String AVAILABLE = "AVAILABLE";
 	private static final String NOT_AVAILABLE = "NOT_AVAILABLE";
 	private static final String NOT_FOUND = "Ressource introuvable.";
@@ -202,7 +210,14 @@ public class DashboardService {
 					"projects.budget_amount", AVAILABLE));
 			if (budget.hasLines()) {
 				metrics.add(metric("BUDGET_SPENT", scope.period(), "currency", budget.actual(), null, null,
-						"budget_lines.actual_amount", AVAILABLE));
+						"fin_journal_lines", AVAILABLE));
+				metrics.add(metric("BUDGET_COMMITTED", scope.period(), "currency", budget.committed(), null, null,
+						"fin_expenses", AVAILABLE));
+				BigDecimal allocated = budget.currencies().values().stream()
+						.map(values -> values.getOrDefault("linePlanned", BigDecimal.ZERO))
+						.reduce(BigDecimal.ZERO, BigDecimal::add);
+				metrics.add(metric("BUDGET_ALLOCATED", scope.period(), "currency", allocated, null, null,
+						"budget_lines.planned_amount", AVAILABLE));
 			} else {
 				metrics.add(metric("BUDGET_SPENT", scope.period(), "currency", null, null, null, "budget_lines",
 						NOT_AVAILABLE));
@@ -481,56 +496,93 @@ public class DashboardService {
 				Instant.now());
 	}
 
+	/**
+	 * Series budgetaires cumulees par mois (prevu, engage, depense valide), une serie par devise
+	 * (B54) : deux devises ne sont jamais additionnees. L'unite de chaque serie est le code de
+	 * devise (XOF, EUR...). Sans projet, les trois series vides gardent l'unite "currency".
+	 */
 	private List<DashboardSeriesView.DashboardSeries> budgetSeries(ResolvedScope scope, String granularity) {
 		List<UUID> ids = scope.projectIds();
 		if (ids.isEmpty()) {
-		return List.of(
-				seriesPoints("BUDGET_PLANNED", "currency", "budget_lines", AVAILABLE, List.of()),
-				seriesPoints("BUDGET_COMMITTED", "currency", "finance_commitments", AVAILABLE, List.of()),
-				seriesPoints("BUDGET_SPENT", "currency", "finance_expenses", AVAILABLE, List.of()));
+			return List.of(
+					seriesPoints("BUDGET_PLANNED", "currency", "budget_lines", AVAILABLE, List.of()),
+					seriesPoints("BUDGET_COMMITTED", "currency", "finance_commitments", AVAILABLE, List.of()),
+					seriesPoints("BUDGET_SPENT", "currency", "finance_expenses", AVAILABLE, List.of()));
 		}
-		java.math.BigDecimal plannedTotal = java.math.BigDecimal.ZERO;
+
+		java.util.Map<String, java.math.BigDecimal> plannedByCurrency = new java.util.TreeMap<>();
 		List<FinanceCommitment> commitments = new ArrayList<>();
 		List<FinanceExpense> expenses = new ArrayList<>();
 		for (UUID projectId : ids) {
 			for (BudgetLine line : budgetLineRepository.findByProjectIdOrderByCodeAsc(projectId)) {
-				if (line.getPlannedAmount() != null) plannedTotal = plannedTotal.add(line.getPlannedAmount());
+				if (line.getPlannedAmount() != null) {
+					plannedByCurrency.merge(currencyOf(line.getCurrency()), line.getPlannedAmount(), java.math.BigDecimal::add);
+				}
 			}
 			commitments.addAll(financeCommitmentRepository.findByProjectIdOrderByDateDesc(projectId));
 			expenses.addAll(financeExpenseRepository.findByProjectIdOrderByDateDesc(projectId));
 		}
-		List<DashboardSeriesView.SeriesPoint> planned = new ArrayList<>();
-		List<DashboardSeriesView.SeriesPoint> committed = new ArrayList<>();
-		List<DashboardSeriesView.SeriesPoint> spent = new ArrayList<>();
+
+		java.util.Set<String> currencies = new java.util.TreeSet<>(plannedByCurrency.keySet());
+		commitments.forEach(c -> currencies.add(currencyOf(c.getLine() == null ? null : c.getLine().getCurrency())));
+		expenses.forEach(e -> currencies.add(expenseCurrency(e)));
+
 		LocalDate start = scope.from() != null ? scope.from() : LocalDate.now().withDayOfMonth(1).minusMonths(11);
 		LocalDate end = scope.to() != null ? scope.to() : LocalDate.now();
-		LocalDate cursor = start.withDayOfMonth(1);
-		LocalDate limit = end.withDayOfMonth(1);
-		java.math.BigDecimal committedCum = java.math.BigDecimal.ZERO;
-		java.math.BigDecimal spentCum = java.math.BigDecimal.ZERO;
-		while (!cursor.isAfter(limit)) {
-			LocalDate periodStart = cursor;
-			LocalDate periodEnd = cursor.withDayOfMonth(cursor.lengthOfMonth());
-			String label = cursor.getYear() + "-" + String.format("%02d", cursor.getMonthValue());
-			for (FinanceCommitment c : commitments) {
-				if (c.getDate() != null && !c.getDate().isBefore(periodStart) && !c.getDate().isAfter(periodEnd) && !"CANCELLED".equalsIgnoreCase(c.getStatus())) {
-					committedCum = committedCum.add(c.getAmount() != null ? c.getAmount() : java.math.BigDecimal.ZERO);
+
+		List<DashboardSeriesView.DashboardSeries> result = new ArrayList<>();
+		for (String currency : currencies) {
+			java.math.BigDecimal plannedTotal = plannedByCurrency.getOrDefault(currency, java.math.BigDecimal.ZERO);
+			List<FinanceCommitment> currencyCommitments = commitments.stream()
+					.filter(c -> currency.equals(currencyOf(c.getLine() == null ? null : c.getLine().getCurrency())))
+					.filter(c -> !"CANCELLED".equalsIgnoreCase(c.getStatus()))
+					.toList();
+			List<FinanceExpense> currencyExpenses = expenses.stream()
+					.filter(e -> currency.equals(expenseCurrency(e)))
+					.filter(e -> "VALIDATED".equalsIgnoreCase(e.getStatus()))
+					.toList();
+
+			List<DashboardSeriesView.SeriesPoint> planned = new ArrayList<>();
+			List<DashboardSeriesView.SeriesPoint> committed = new ArrayList<>();
+			List<DashboardSeriesView.SeriesPoint> spent = new ArrayList<>();
+			java.math.BigDecimal committedCum = java.math.BigDecimal.ZERO;
+			java.math.BigDecimal spentCum = java.math.BigDecimal.ZERO;
+
+			for (LocalDate cursor = start.withDayOfMonth(1); !cursor.isAfter(end.withDayOfMonth(1)); cursor = cursor.plusMonths(1)) {
+				LocalDate periodStart = cursor;
+				LocalDate periodEnd = cursor.withDayOfMonth(cursor.lengthOfMonth());
+				String label = cursor.getYear() + "-" + String.format("%02d", cursor.getMonthValue());
+
+				for (FinanceCommitment c : currencyCommitments) {
+					if (within(c.getDate(), periodStart, periodEnd) && c.getAmount() != null) committedCum = committedCum.add(c.getAmount());
 				}
-			}
-			for (FinanceExpense e : expenses) {
-				if (e.getDate() != null && !e.getDate().isBefore(periodStart) && !e.getDate().isAfter(periodEnd) && "VALIDATED".equalsIgnoreCase(e.getStatus())) {
-					spentCum = spentCum.add(e.getAmount() != null ? e.getAmount() : java.math.BigDecimal.ZERO);
+				for (FinanceExpense e : currencyExpenses) {
+					if (within(e.getDate(), periodStart, periodEnd) && e.getAmount() != null) spentCum = spentCum.add(e.getAmount());
 				}
+
+				planned.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, plannedTotal, null, null));
+				committed.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, committedCum, null, null));
+				spent.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, spentCum, null, null));
 			}
-			planned.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, plannedTotal, null, null));
-			committed.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, committedCum, null, null));
-			spent.add(new DashboardSeriesView.SeriesPoint(label, periodStart, periodEnd, spentCum, null, null));
-			cursor = cursor.plusMonths(1);
+
+			result.add(seriesPoints("BUDGET_PLANNED", currency, "budget_lines", AVAILABLE, planned));
+			result.add(seriesPoints("BUDGET_COMMITTED", currency, "finance_commitments", AVAILABLE, committed));
+			result.add(seriesPoints("BUDGET_SPENT", currency, "finance_expenses", AVAILABLE, spent));
 		}
-		return List.of(
-				seriesPoints("BUDGET_PLANNED", "currency", "budget_lines", AVAILABLE, planned),
-				seriesPoints("BUDGET_COMMITTED", "currency", "finance_commitments", AVAILABLE, committed),
-				seriesPoints("BUDGET_SPENT", "currency", "finance_expenses", AVAILABLE, spent));
+		return result;
+	}
+
+	private static String currencyOf(String currency) {
+		return currency == null || currency.isBlank() ? "XOF" : currency.trim().toUpperCase(java.util.Locale.ROOT);
+	}
+
+	private static String expenseCurrency(FinanceExpense expense) {
+		if (expense.getCurrency() != null && !expense.getCurrency().isBlank()) return currencyOf(expense.getCurrency());
+		return currencyOf(expense.getLine() == null ? null : expense.getLine().getCurrency());
+	}
+
+	private static boolean within(LocalDate date, LocalDate from, LocalDate to) {
+		return date != null && !date.isBefore(from) && !date.isAfter(to);
 	}
 
 	@Transactional(readOnly = true)
@@ -1061,9 +1113,19 @@ public class DashboardService {
 			IndicatorTarget target = selectTarget(targets.getOrDefault(indicator.getId(), List.of()), from, to);
 			BigDecimal realised = aggregate(realisations.getOrDefault(indicator.getId(), List.of()),
 					indicator.getCalculationMethod(), from, to);
+			com.ong.se.indicator.application.IndicatorSourceCalculator.Computed computed = indicator.isAutomatic()
+					? sourceCalculator.compute(indicator, from, to)
+					: null;
+			if (computed != null) {
+				realised = computed.value();
+			}
 			BigDecimal targetValue = target == null ? null : target.getTargetValue();
 			BigDecimal rate = achievementRate(indicator.getDirection(), realised, targetValue);
-			snapshots.add(new IndicatorSnapshot(indicator, target, realised, targetValue, rate));
+			long validatedCount = computed != null ? computed.records()
+					: realisations.getOrDefault(indicator.getId(), List.of()).stream()
+							.filter(realisation -> matchesPeriod(realisation, from, to))
+							.count();
+			snapshots.add(new IndicatorSnapshot(indicator, target, realised, targetValue, rate, validatedCount));
 		}
 		return snapshots;
 	}
@@ -1430,6 +1492,7 @@ public class DashboardService {
 			details.put("target", snapshot.target());
 			details.put("realised", snapshot.realised());
 			details.put("achievementRate", snapshot.rate());
+			details.put("validatedCount", snapshot.validatedCount());
 			details.put("targetPeriodStart", snapshot.targetPeriod() == null ? null : snapshot.targetPeriod().getPeriodStart());
 			details.put("targetPeriodEnd", snapshot.targetPeriod() == null ? null : snapshot.targetPeriod().getPeriodEnd());
 			return details;
@@ -1539,8 +1602,9 @@ public class DashboardService {
 		}
 	}
 
+	/** {@code validatedCount} : mesures validées retenues ; 0 signifie « pas encore mesuré ». */
 	private record IndicatorSnapshot(Indicator indicator, IndicatorTarget targetPeriod, BigDecimal realised,
-			BigDecimal target, BigDecimal rate) {
+			BigDecimal target, BigDecimal rate, long validatedCount) {
 		String unit() {
 			return indicator.getUnit();
 		}

@@ -6,7 +6,9 @@ public record AuthResult(Status status, TokenBundle tokens) {
 	public enum Status {
 		 SUCCESS,
 		 REJECTED,
-		 RATE_LIMITED
+		 RATE_LIMITED,
+		 /** Mot de passe correct, code de double authentification absent ou faux (B50). */
+		 MFA_REQUIRED
 	}
 
 	public record TokenBundle(String accessToken, String refreshToken, long expiresIn, java.util.UUID userId,
@@ -19,6 +21,10 @@ public record AuthResult(Status status, TokenBundle tokens) {
 
 	public static AuthResult rejected() {
 		return new AuthResult(Status.REJECTED, null);
+	}
+
+	public static AuthResult mfaRequired() {
+		return new AuthResult(Status.MFA_REQUIRED, null);
 	}
 
 	public static AuthResult rateLimited() {

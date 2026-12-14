@@ -111,6 +111,14 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class BeneficiaryService {
 
+    private com.ong.se.project.application.ProjectPeriod period;
+
+    /** Cohérence des dates avec la période du projet. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+        this.period = period;
+    }
+
     private static final String NOT_FOUND = "Ressource introuvable.";
     private static final String MASKED_NAME = "***";
     private static final int MIN_DUPLICATE_SCORE = 30;
@@ -147,6 +155,8 @@ public class BeneficiaryService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
     public BeneficiaryService(BeneficiaryRepository beneficiaryRepository, HouseholdRepository householdRepository,
             HouseholdMemberRepository memberRepository, HouseholdLineageRepository lineageRepository,
             BeneficiaryProjectRepository beneficiaryProjectRepository, InterventionRepository interventionRepository,
@@ -154,7 +164,9 @@ public class BeneficiaryService {
             ProjectRefRepository projectRepository, ProjectActivityRepository activityRepository,
             ProjectZoneRepository zoneRepository, VillageRepository villageRepository, UserRepository userRepository,
             ScopeGuard scopeGuard, PermissionEvaluator permissionEvaluator, AuditService auditService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
         this.beneficiaryRepository = beneficiaryRepository;
         this.householdRepository = householdRepository;
         this.memberRepository = memberRepository;
@@ -674,6 +686,10 @@ public class BeneficiaryService {
         } else if (req.exitDate() != null) {
             enrollment.setExitDate(req.exitDate());
         }
+        if (enrollment.getExitDate() != null) {
+            period.requireObserved(enrollment.getProject().getId(), enrollment.getExitDate(), "exitDate",
+                    "La sortie du projet");
+        }
         beneficiaryProjectRepository.save(enrollment);
         recordHistory(beneficiary.getOrganization(), actor.userId(),
                 BeneficiaryHistorySubjectType.BENEFICIARY_PROJECT, enrollment.getId(), "UPDATED",
@@ -715,6 +731,7 @@ public class BeneficiaryService {
         if (req.beneficiaryId() == null && req.householdId() == null) {
             throw new ValidationException("beneficiaryId", "beneficiaire ou menage requis");
         }
+        period.requireObserved(project.getId(), req.occurredAt(), "occurredAt", "L'intervention");
         Intervention intervention = new Intervention(project, req.type().trim(),
                 parseDirectIndirect(req.directIndirect()), req.occurredAt());
         if (req.beneficiaryId() != null) {
@@ -739,6 +756,7 @@ public class BeneficiaryService {
         intervention.setZone(resolveZone(project, req.zoneId()));
         intervention.setQuantity(req.quantity());
         intervention.setUnit(trimToNull(req.unit()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), project);
         intervention.setEvidenceDocumentIds(toJson(
                 req.evidenceDocumentIds() == null ? List.of() : req.evidenceDocumentIds()));
         User user = currentUser(actor);
@@ -826,6 +844,8 @@ public class BeneficiaryService {
             intervention.setDirectIndirect(parseDirectIndirect(req.directIndirect()));
         }
         if (req.occurredAt() != null) {
+            period.requireObserved(intervention.getProject().getId(), req.occurredAt(), "occurredAt",
+                    "L'intervention");
             intervention.setOccurredAt(req.occurredAt());
         }
         if (req.zoneId() != null) {
@@ -838,6 +858,7 @@ public class BeneficiaryService {
             intervention.setUnit(trimToNull(req.unit()));
         }
         if (req.evidenceDocumentIds() != null) {
+            evidenceGuard.requireUsable(req.evidenceDocumentIds(), intervention.getProject());
             intervention.setEvidenceDocumentIds(toJson(
                 req.evidenceDocumentIds() == null ? List.of() : req.evidenceDocumentIds()));
         }
@@ -880,6 +901,7 @@ public class BeneficiaryService {
         if (intervention.getStatus() != InterventionStatus.SUBMITTED) {
             throw new ApiException(ErrorCode.CONFLICT, "Seule une intervention soumise peut etre validee.");
         }
+        requireOtherDecider(actor, intervention);
         intervention.setStatus(InterventionStatus.VALIDATED);
         intervention.setValidatedAt(Instant.now());
         intervention.setValidatedBy(currentUser(actor));
@@ -899,6 +921,7 @@ public class BeneficiaryService {
         if (intervention.getStatus() != InterventionStatus.SUBMITTED) {
             throw new ApiException(ErrorCode.CONFLICT, "Seule une intervention soumise peut etre rejetee.");
         }
+        requireOtherDecider(actor, intervention);
         intervention.setStatus(InterventionStatus.REJECTED);
         intervention.setRejectionReason(req.reason().trim());
         interventionRepository.save(intervention);
@@ -908,6 +931,15 @@ public class BeneficiaryService {
                         "reason", req.reason().trim()));
         audit(actor, "INTERVENTION_REJECTED", "Intervention", intervention.getId().toString(), ip, ua);
         return toInterventionView(actor, intervention);
+    }
+
+    /** Separation des taches (B40) : l'auteur d'une intervention ne la valide ni ne la rejette. */
+    private static void requireOtherDecider(AuthenticatedUser actor, Intervention intervention) {
+        User author = intervention.getCreatedBy();
+        if (author != null && author.getId().equals(actor.userId())) {
+            throw new ApiException(ErrorCode.CONFLICT,
+                    "L'auteur d'une intervention ne peut pas la valider ni la rejeter.");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -1708,7 +1740,7 @@ public class BeneficiaryService {
                 || (vulnerabilityNotes != null && !vulnerabilityNotes.isBlank());
         if (hasSensitive && !canReadBeneficiarySensitive(actor)) {
             throw new ApiException(ErrorCode.ACCESS_DENIED,
-                    "La saisie de donnees de vulnerabilite requiert beneficiary:read_sensitive.");
+                    "Votre profil ne peut pas saisir la vulnérabilité (donnée sensible) : laissez ce champ vide, le SE la complétera.");
         }
         if (vulnerabilityCategory != null) {
             beneficiary.setVulnerabilityCategory(parseVulnerabilityCategory(vulnerabilityCategory));

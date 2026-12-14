@@ -61,14 +61,29 @@ public class DashboardQueryRepository {
 			return List.of();
 		}
 		String sql = """
-				select coalesce(currency, 'N/A') as currency,
+				-- Engagé et payé lus dans les dépenses et la comptabilité (mêmes règles que
+				-- l'exécution budgétaire M11) : engagé = engagements en cours + déjà payé.
+				select coalesce(b.currency, 'N/A') as currency,
 				       count(*) as line_count,
-				       coalesce(sum(planned_amount), 0) as planned,
-				       coalesce(sum(committed_amount), 0) as committed,
-				       coalesce(sum(actual_amount), 0) as actual
-				from budget_lines
-				where project_id in (:ids)
-				group by coalesce(currency, 'N/A')
+				       coalesce(sum(b.planned_amount), 0) as planned,
+				       coalesce(sum(x.committed + x.paid), 0) as committed,
+				       coalesce(sum(x.paid), 0) as actual
+				from budget_lines b
+				cross join lateral (
+				    select
+				        coalesce((select sum(coalesce(e.amount, e.estimated_amount)) from fin_expenses e
+				                  where e.budget_line_id = b.id
+				                    and ((e.kind = 'PURCHASE_ORDER' and e.status in ('COMMITTED', 'ENDORSED', 'VALIDATED', 'DELIVERED'))
+				                      or (e.kind = 'PETTY' and e.status = 'VALIDATED')
+				                      or (e.kind = 'ADVANCE' and e.status in ('VALIDATED', 'DISBURSED', 'JUSTIFIED')))), 0) as committed,
+				        coalesce((select sum(l.debit - l.credit) from fin_journal_lines l
+				                  join fin_journal_entries je on je.id = l.entry_id
+				                  join fin_accounts a on a.id = l.account_id
+				                  where l.budget_line_id = b.id and je.status = 'POSTED'
+				                    and a.account_class in (2, 6)), 0) as paid
+				) x
+				where b.project_id in (:ids)
+				group by coalesce(b.currency, 'N/A')
 				""";
 		return jdbc.query(sql, ids(projectIds), (rs, i) -> new BudgetLineRow(rs.getString("currency"),
 				rs.getLong("line_count"), rs.getBigDecimal("planned"), rs.getBigDecimal("committed"),

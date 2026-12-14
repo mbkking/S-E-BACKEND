@@ -172,7 +172,12 @@ public class ProjectService {
 	private final VillageRepository villageRepository;
 	private final ScopeGuard scopeGuard;
 	private final PermissionEvaluator permissionEvaluator;
+	private ProjectNotifications notifications;
+	private ProjectPeriod period;
+
 	private final AuditService auditService;
+
+	private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
 
 	public ProjectService(ProjectRefRepository projectRepository, OrganizationRepository organizationRepository,
 			DonorRepository donorRepository, UserRepository userRepository,
@@ -190,7 +195,9 @@ public class ProjectService {
 			SectorRepository sectorRepository,
 			RegionRepository regionRepository, DepartmentRepository departmentRepository,
 			CommuneRepository communeRepository, VillageRepository villageRepository, ScopeGuard scopeGuard,
-			PermissionEvaluator permissionEvaluator, AuditService auditService) {
+			PermissionEvaluator permissionEvaluator, AuditService auditService,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
 		this.projectRepository = projectRepository;
 		this.organizationRepository = organizationRepository;
 		this.donorRepository = donorRepository;
@@ -507,6 +514,9 @@ public class ProjectService {
 			replaceFundings(project, request.getFundings());
 		}
 		validateDates(project.getStartDate(), project.getEndDate());
+		if (provided.contains("startDate") || provided.contains("endDate")) {
+			period.requireContainsExisting(project.getId(), project.getStartDate(), project.getEndDate());
+		}
 		syncGeneralObjective(project);
 
 		projectRepository.save(project);
@@ -636,7 +646,20 @@ public class ProjectService {
 		User actorUser = requireActor(actor);
 		recordHistory(project, action, from.name(), target.name(), actorUser, comment);
 		audit(actor.userId(), action, "{\"status\":\"" + from.name() + "\"}", "{\"status\":\"" + target.name() + "\"}", project.getId().toString(), ip, userAgent);
+		notifications.afterTransition(project, actor.userId(), action, comment);
 		return toDetail(actor, project);
+	}
+
+	/** Notifications du cycle de vie ; injectees par setter pour ne pas alourdir le constructeur. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setNotifications(ProjectNotifications notifications) {
+		this.notifications = notifications;
+	}
+
+	/** Cohérence des dates avec la période du projet (voir {@link ProjectPeriod}). */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setPeriod(ProjectPeriod period) {
+		this.period = period;
 	}
 
 	private void requireSubmissionReady(ProjectRef project) {
@@ -1049,6 +1072,8 @@ public class ProjectService {
 			a.setZone(zone);
 		}
 		validateDates(a.getStartDate(), a.getEndDate());
+		period.requireRange(project.getId(), a.getStartDate(), a.getEndDate(), "startDate",
+				"L'affectation à l'équipe");
 		teamAssignmentRepository.save(a);
 		User actorUser = requireActor(actor);
 		recordHistory(project, "PROJECT_TEAM_ASSIGNED", project.getStatus().name(), project.getStatus().name(), actorUser, null);
@@ -1184,7 +1209,8 @@ public class ProjectService {
 	private ProjectTeamView toTeamView(ProjectTeamAssignment a) {
 		User user = a.getUser();
 		return new ProjectTeamView(a.getId(), user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
-				a.getRoleLabel(), a.getZone() == null ? null : a.getZone().getId(),
+				a.getRoleLabel() != null ? a.getRoleLabel() : period.roleName(user.getId()),
+				a.getZone() == null ? null : a.getZone().getId(),
 				a.getStartDate(), a.getEndDate(), a.isActive());
 	}
 
@@ -1278,6 +1304,7 @@ public class ProjectService {
 		if (request.sortOrder() != null) c.setSortOrder(request.sortOrder());
 		if (request.budget() != null) c.setBudget(requireBudget(request.budget(), "budget"));
 		if (request.axisId() != null) c.setAxis(requireAxisInProject(request.axisId(), project.getId()));
+		else if (Boolean.TRUE.equals(request.detachAxis())) c.setAxis(null);
 		componentRepository.save(c);
 		requireComponentBudgetCoversSubcomponents(c);
 		requireProjectBudgetCoversComponents(project);
@@ -1316,6 +1343,13 @@ public class ProjectService {
 		if (request.description() != null) s.setDescription(trimToNull(request.description()));
 		if (request.sortOrder() != null) s.setSortOrder(request.sortOrder());
 		if (request.budget() != null) s.setBudget(requireBudget(request.budget(), "budget"));
+		ProjectComponent previous = s.getComponent();
+		if (request.componentId() != null && !request.componentId().equals(previous.getId())) {
+			ProjectComponent target = componentRepository.findById(request.componentId())
+					.filter(component -> component.getProject().getId().equals(project.getId()))
+					.orElseThrow(() -> new ValidationException("componentId", "composante hors projet"));
+			s.setComponent(target);
+		}
 		subcomponentRepository.save(s);
 		requireComponentBudgetCoversSubcomponents(s.getComponent());
 		audit(actor.userId(), "PROJECT_SUBCOMPONENT_UPDATED", null, "{\"subcomponentId\":\""+s.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -1370,6 +1404,7 @@ public class ProjectService {
 		if (request.status() != null && !request.status().isBlank()) a.setStatus(request.status().trim());
 		a.setStartDate(request.startDate()); a.setEndDate(request.endDate());
 		validateDates(a.getStartDate(), a.getEndDate());
+		period.requireRange(project.getId(), a.getStartDate(), a.getEndDate(), "startDate", "L'activité");
 		if (request.quantity() != null && request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity", "doit être >= 0");
 		a.setQuantity(request.quantity()); a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
@@ -1402,6 +1437,7 @@ public class ProjectService {
 		if (request.startDate() != null) a.setStartDate(request.startDate());
 		if (request.endDate() != null) a.setEndDate(request.endDate());
 		validateDates(a.getStartDate(), a.getEndDate());
+		period.requireRange(project.getId(), a.getStartDate(), a.getEndDate(), "startDate", "L'activité");
 		if (request.quantity() != null) { if (request.quantity().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("quantity","doit être >= 0"); a.setQuantity(request.quantity()); }
 		if (request.unit() != null) a.setUnit(trimToNull(request.unit()));
 		if (request.responsibleId() != null) a.setResponsible(requireUserInOrganization(request.responsibleId(), project.getOrganization().getId(), "responsibleId"));
@@ -1468,6 +1504,8 @@ public class ProjectService {
 				ProjectCalendarItem item = new ProjectCalendarItem(project, requireNonBlank(in.label(), "label"));
 				item.setDescription(trimToNull(in.description())); item.setStartDate(in.startDate()); item.setEndDate(in.endDate());
 				validateDates(item.getStartDate(), item.getEndDate());
+				period.requireRange(project.getId(), item.getStartDate(), item.getEndDate(), "items",
+						"Le jalon « " + item.getLabel() + " »");
 				item.setMilestone(Boolean.TRUE.equals(in.milestone())); item.setSortOrder(in.sortOrder() == null ? i : in.sortOrder());
 				calendarItemRepository.save(item); i++;
 			}
@@ -1665,6 +1703,7 @@ public class ProjectService {
 		if (request.weight() != null && request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0");
 		m.setWeight(request.weight());
 		m.setDeliverable(trimToNull(request.deliverable()));
+		evidenceGuard.requireUsable(request.evidenceDocumentIds(), project);
 		m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
 		milestoneRepository.save(m);
 		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_CREATED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -1681,6 +1720,7 @@ public class ProjectService {
 		m.setPlannedDate(request.plannedDate());
 		if (request.weight() != null) { if (request.weight().compareTo(java.math.BigDecimal.ZERO) < 0) throw new ValidationException("weight","doit être >= 0"); m.setWeight(request.weight()); }
 		if (request.deliverable() != null) m.setDeliverable(trimToNull(request.deliverable()));
+		evidenceGuard.requireUsable(request.evidenceDocumentIds(), project);
 		if (request.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
 		milestoneRepository.save(m);
 		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_UPDATED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -1695,6 +1735,7 @@ public class ProjectService {
 		ActivityMilestone m = milestoneRepository.findByIdAndActivityId(milestoneId, activityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		m.setCompletedAt(Instant.now());
 		m.setCompletedComment(request == null ? null : trimToNull(request.comment()));
+		evidenceGuard.requireUsable(request == null ? null : request.evidenceDocumentIds(), project);
 		if (request != null && request.evidenceDocumentIds() != null) m.setEvidenceDocumentIds(toJsonIds(request.evidenceDocumentIds()));
 		milestoneRepository.save(m);
 		audit(actor.userId(), "PROJECT_ACTIVITY_MILESTONE_COMPLETED", null, "{\"milestoneId\":\""+m.getId()+"\"}", project.getId().toString(), ip, userAgent);
@@ -1747,6 +1788,7 @@ public class ProjectService {
 		if (actualEndDate != null) a.setActualEndDate(actualEndDate);
 		if (a.getActualStartDate() != null && a.getActualEndDate() != null && a.getActualEndDate().isBefore(a.getActualStartDate()))
 			throw new ValidationException("actualEndDate", "doit être >= date de début réelle");
+		evidenceGuard.requireUsable(evidenceDocumentIds, project);
 		if (evidenceDocumentIds != null) a.setEvidenceDocumentIds(toJsonIds(evidenceDocumentIds));
 		if (blocked != null) a.setBlocked(blocked);
 		if (blockedReason != null) a.setBlockedReason(trimToNull(blockedReason));

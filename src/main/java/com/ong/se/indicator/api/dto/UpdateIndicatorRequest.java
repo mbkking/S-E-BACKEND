@@ -23,5 +23,8 @@ public record UpdateIndicatorRequest(
 		@Size(max = 500) String meansOfVerification,
 		UUID managerId,
 		@Size(max = 20) String status,
-		Boolean active) {
+		Boolean active,
+		@Size(max = 30) String dataSource,
+		UUID sourceActivityId,
+		@Size(max = 100) String sourceInterventionType) {
 }

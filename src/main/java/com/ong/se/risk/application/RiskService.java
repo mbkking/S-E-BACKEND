@@ -65,6 +65,14 @@ import jakarta.persistence.criteria.Predicate;
 
 @Service
 public class RiskService {
+
+    private com.ong.se.project.application.ProjectPeriod period;
+
+    /** Cohérence des dates avec la période du projet. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+        this.period = period;
+    }
     private static final String NOT_FOUND = "Ressource introuvable.";
     private static final int SCALE_MAX = 5;
     private static final int CRITICALITY_LOW_MAX = 4;
@@ -84,7 +92,11 @@ public class RiskService {
     private final PermissionEvaluator permissionEvaluator;
     private final ObjectMapper objectMapper;
 
-    public RiskService(RiskRepository riskRepository, RiskAssessmentRepository assessmentRepository, RiskMitigationRepository mitigationRepository, RiskMitigationUpdateRepository mitigationUpdateRepository, RiskHistoryRepository historyRepository, CorrectiveActionRepository correctiveActionRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, PermissionEvaluator permissionEvaluator, ObjectMapper objectMapper) {
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
+    public RiskService(RiskRepository riskRepository, RiskAssessmentRepository assessmentRepository, RiskMitigationRepository mitigationRepository, RiskMitigationUpdateRepository mitigationUpdateRepository, RiskHistoryRepository historyRepository, CorrectiveActionRepository correctiveActionRepository, ProjectRefRepository projectRepository, UserRepository userRepository, ScopeGuard scopeGuard, AuditService auditService, PermissionEvaluator permissionEvaluator, ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
         this.riskRepository = riskRepository;
         this.assessmentRepository = assessmentRepository;
         this.mitigationRepository = mitigationRepository;
@@ -143,7 +155,7 @@ public class RiskService {
         r.setZoneId(req.zoneId());
         r.setDescription(req.description());
         r.setIdentifiedAt(req.identifiedAt() == null ? Instant.now() : req.identifiedAt());
-        if (req.ownerId() != null) r.setOwner(userRepository.findById(req.ownerId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
+        if (req.ownerId() != null) r.setOwner(requireOrganizationMember(req.ownerId(), r));
         if (req.status() != null && !req.status().isBlank()) r.setStatus(parseStatus(req.status()));
         r.setActivityId(req.activityId());
         r.setResultId(req.resultId());
@@ -167,8 +179,7 @@ public class RiskService {
         if (req.origin() != null) r.setOrigin(trimToNull(req.origin()));
         if (req.zoneId() != null) r.setZoneId(req.zoneId());
         if (req.identifiedAt() != null) r.setIdentifiedAt(req.identifiedAt());
-        if (req.ownerId() != null) r.setOwner(userRepository.findById(req.ownerId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
-        if (req.ownerId() != null) r.setOwner(userRepository.findById(req.ownerId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
+        if (req.ownerId() != null) r.setOwner(requireOrganizationMember(req.ownerId(), r));
         if (req.status() != null && !req.status().isBlank()) {
             RiskStatus target = parseStatus(req.status());
             validateTransition(r.getStatus(), target, "update");
@@ -317,14 +328,38 @@ public class RiskService {
         return assessmentRepository.findByRiskIdOrderByAssessedAtDesc(riskId).stream().map(this::toAssessmentView).toList();
     }
 
+    /**
+     * B33 : un responsable (risque ou mesure) appartient a l'organisation du projet.
+     * Un utilisateur d'une autre organisation est traite comme introuvable.
+     */
+    private com.ong.se.identity.domain.User requireOrganizationMember(UUID userId, Risk risk) {
+        com.ong.se.identity.domain.User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        UUID organizationId = risk.getProject() == null || risk.getProject().getOrganization() == null
+                ? null : risk.getProject().getOrganization().getId();
+        if (user.getOrganization() == null || organizationId == null
+                || !organizationId.equals(user.getOrganization().getId())) {
+            throw new NotFoundException(NOT_FOUND);
+        }
+        return user;
+    }
+
     // ------------------------------------------------------------------
     // Mesures d'attenuation, progression, verification.
     // ------------------------------------------------------------------
+    /** Échéance d'une mesure : dans la période du projet du risque. */
+    private void requireDueDate(Risk risk, java.time.LocalDate dueDate) {
+        if (risk.getProject() != null) {
+            period.requireDate(risk.getProject().getId(), dueDate, "dueDate", "L'échéance de la mesure");
+        }
+    }
+
     @Transactional
     public MitigationView addMitigation(AuthenticatedUser actor, UUID riskId, MitigationRequest req, String ip, String ua) {
         Risk r = requireRisk(actor, riskId);
         RiskMitigation m = new RiskMitigation(r, req.description().trim());
-        if (req.ownerId() != null) m.setOwner(userRepository.findById(req.ownerId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
+        if (req.ownerId() != null) m.setOwner(requireOrganizationMember(req.ownerId(), r));
+        requireDueDate(r, req.dueDate());
         m.setDueDate(req.dueDate());
         if (req.status() != null && !req.status().isBlank()) m.setStatus(parseMitigationStatus(req.status()));
         m.setBudgetAmount(req.budget());
@@ -347,8 +382,11 @@ public class RiskService {
         RiskMitigation m = mitigationRepository.findById(mitigationId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         Risk r = requireRisk(actor, m.getRisk().getId());
         if (req.description() != null && !req.description().isBlank()) m.setDescription(req.description().trim());
-        if (req.ownerId() != null) m.setOwner(userRepository.findById(req.ownerId()).orElseThrow(() -> new NotFoundException(NOT_FOUND)));
-        if (req.dueDate() != null) m.setDueDate(req.dueDate());
+        if (req.ownerId() != null) m.setOwner(requireOrganizationMember(req.ownerId(), r));
+        if (req.dueDate() != null) {
+            requireDueDate(r, req.dueDate());
+            m.setDueDate(req.dueDate());
+        }
         if (req.status() != null && !req.status().isBlank()) m.setStatus(parseMitigationStatus(req.status()));
         m.setBudgetAmount(req.budget());
         m.setOutcome(req.outcome());
@@ -370,6 +408,7 @@ public class RiskService {
         m.setStatus(validated);
         RiskMitigationUpdate u = new RiskMitigationUpdate(m);
         u.setProgressComment(req.progressComment());
+        evidenceGuard.requireUsable(req.evidenceDocumentId(), r.getProject());
         u.setEvidenceDocumentId(req.evidenceDocumentId());
         u.setProgress(progress);
         u.setStatus(validated);
@@ -381,6 +420,19 @@ public class RiskService {
         return toMitigationView(m);
     }
 
+    /** B39 : historique des avancements d'une mesure, du plus ancien au plus recent. */
+    @Transactional(readOnly = true)
+    public List<com.ong.se.risk.api.dto.MitigationUpdateView> listMitigationUpdates(AuthenticatedUser actor, UUID mitigationId) {
+        RiskMitigation m = mitigationRepository.findById(mitigationId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireRisk(actor, m.getRisk().getId());
+        return mitigationUpdateRepository.findByMitigationIdOrderByCreatedAtAsc(mitigationId).stream()
+                .map(u -> new com.ong.se.risk.api.dto.MitigationUpdateView(u.getId(), m.getId(), u.getProgress(),
+                        u.getStatus() == null ? null : u.getStatus().name(), u.getProgressComment(),
+                        u.getEvidenceDocumentId(), u.getCreatedBy() == null ? null : u.getCreatedBy().getId(),
+                        u.getCreatedAt()))
+                .toList();
+    }
+
     @Transactional
     public MitigationView verifyMitigation(AuthenticatedUser actor, UUID mitigationId, String ip, String ua) {
         if (!permissionEvaluator.hasPermission(actor.userId(), "risk:verify_mitigation")) {
@@ -388,6 +440,16 @@ public class RiskService {
         }
         RiskMitigation m = mitigationRepository.findById(mitigationId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         Risk r = requireRisk(actor, m.getRisk().getId());
+        // B34 : on verifie une mesure engagee, et jamais la sienne.
+        if (m.getStatus() != MitigationStatus.IN_PROGRESS && m.getStatus() != MitigationStatus.DONE) {
+            throw new ApiException(ErrorCode.CONFLICT, "Seule une mesure en cours ou réalisée peut être vérifiée.");
+        }
+        if (m.getVerifiedAt() != null) {
+            throw new ApiException(ErrorCode.CONFLICT, "Cette mesure est déjà vérifiée.");
+        }
+        if (m.getOwner() != null && m.getOwner().getId().equals(actor.userId())) {
+            throw new ApiException(ErrorCode.CONFLICT, "Le responsable d'une mesure ne peut pas la vérifier.");
+        }
         m.setStatus(MitigationStatus.DONE);
         m.setVerifiedAt(Instant.now());
         m.setVerifiedBy(userRepository.findById(actor.userId()).orElse(null));

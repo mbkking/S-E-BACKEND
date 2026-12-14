@@ -78,6 +78,14 @@ import com.ong.se.risk.infrastructure.RiskRepository;
 
 @Service
 public class ExecutionService {
+
+    private com.ong.se.project.application.ProjectPeriod period;
+
+    /** Cohérence des dates avec la période du projet. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+        this.period = period;
+    }
     private static final String NOT_FOUND = "Ressource introuvable.";
     private static final Set<String> TERMINAL_ACTIVITY_STATUSES = Set.of("ACHEVEE", "ANNULEE");
 
@@ -97,6 +105,8 @@ public class ExecutionService {
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
+    private final com.ong.se.document.application.EvidenceGuard evidenceGuard;
+
     public ExecutionService(ActivityProgressRepository progressRepository,
             CorrectiveActionRepository correctiveActionRepository,
             CorrectiveActionUpdateRepository correctiveActionUpdateRepository,
@@ -105,7 +115,9 @@ public class ExecutionService {
             UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository,
             RiskRepository riskRepository, RecommendationRepository recommendationRepository,
             ScopeGuard scopeGuard, PermissionEvaluator permissionEvaluator, AuditService auditService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            com.ong.se.document.application.EvidenceGuard evidenceGuard) {
+        this.evidenceGuard = evidenceGuard;
         this.progressRepository = progressRepository;
         this.correctiveActionRepository = correctiveActionRepository;
         this.correctiveActionUpdateRepository = correctiveActionUpdateRepository;
@@ -186,10 +198,12 @@ public class ExecutionService {
         if (req.quantityCompleted() == null) throw new ValidationException("quantityCompleted", "requis");
         if (req.quantityCompleted().compareTo(BigDecimal.ZERO) < 0) throw new ValidationException("quantityCompleted", "doit être >= 0");
         if (req.reportedAt() == null) throw new ValidationException("reportedAt", "requis");
+        period.requireObserved(activity.getProject().getId(), req.reportedAt(), "reportedAt", "La déclaration d'avancement");
         ActivityProgress p = new ActivityProgress(activity.getProject(), activity, req.reportedAt());
         p.setQuantityCompleted(req.quantityCompleted());
         p.setUnit(resolveUnit(req.unit(), activity));
         p.setComment(trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), activity.getProject());
         p.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         p.setReportedBy(userRepository.findById(actor.userId()).orElse(null));
         p.setStatus(ProgressStatus.DRAFT);
@@ -210,9 +224,13 @@ public class ExecutionService {
             if (req.quantityCompleted().compareTo(BigDecimal.ZERO) < 0) throw new ValidationException("quantityCompleted", "doit être >= 0");
             p.setQuantityCompleted(req.quantityCompleted());
         }
-        if (req.unit() != null) p.setUnit(trimToNull(req.unit()));
-        if (req.reportedAt() != null) p.setReportedAt(req.reportedAt());
+        if (req.unit() != null) p.setUnit(resolveUnit(req.unit(), p.getActivity()));
+        if (req.reportedAt() != null) {
+            period.requireObserved(p.getProject().getId(), req.reportedAt(), "reportedAt", "La déclaration d'avancement");
+            p.setReportedAt(req.reportedAt());
+        }
         if (req.comment() != null) p.setComment(trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), p.getProject());
         if (req.evidenceDocumentIds() != null) p.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         progressRepository.save(p);
         ProjectActivity activity = p.getActivity();
@@ -278,10 +296,12 @@ public class ExecutionService {
         if (req.quantityCompleted().compareTo(BigDecimal.ZERO) < 0) throw new ValidationException("quantityCompleted", "doit être >= 0");
         if (req.reportedAt() == null) throw new ValidationException("reportedAt", "requis");
         ProjectActivity activity = source.getActivity();
+        period.requireObserved(activity.getProject().getId(), req.reportedAt(), "reportedAt", "La déclaration d'avancement");
         ActivityProgress p = new ActivityProgress(activity.getProject(), activity, req.reportedAt());
         p.setQuantityCompleted(req.quantityCompleted());
         p.setUnit(resolveUnit(req.unit(), activity));
         p.setComment(trimToNull(req.comment()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), activity.getProject());
         p.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         p.setReportedBy(userRepository.findById(actor.userId()).orElse(null));
         p.setStatus(ProgressStatus.DRAFT);
@@ -371,8 +391,10 @@ public class ExecutionService {
         ca.setRiskId(validateRisk(req.riskId(), project));
         ca.setRecommendationId(validateRecommendation(req.recommendationId(), project));
         if (req.ownerId() != null) ca.setOwner(requireUserInProject(req.ownerId(), project));
+        period.requireDate(project.getId(), req.dueDate(), "dueDate", "L'échéance de l'action corrective");
         ca.setDueDate(req.dueDate());
         ca.setPriority(parsePriority(req.priority()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), project);
         ca.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         ca.setCreatedBy(userRepository.findById(actor.userId()).orElse(null));
         correctiveActionRepository.save(ca);
@@ -419,10 +441,14 @@ public class ExecutionService {
         if (req.cause() != null) ca.setCause(trimToNull(req.cause()));
         if (req.actionDescription() != null) ca.setActionDescription(requireNonBlank(req.actionDescription(), "actionDescription"));
         if (req.ownerId() != null) ca.setOwner(requireUserInProject(req.ownerId(), ca.getProject()));
-        if (req.dueDate() != null) ca.setDueDate(req.dueDate());
+        if (req.dueDate() != null) {
+            period.requireDate(ca.getProject().getId(), req.dueDate(), "dueDate", "L'échéance de l'action corrective");
+            ca.setDueDate(req.dueDate());
+        }
         if (req.priority() != null) ca.setPriority(parsePriority(req.priority()));
         if (req.riskId() != null) ca.setRiskId(validateRisk(req.riskId(), ca.getProject()));
         if (req.recommendationId() != null) ca.setRecommendationId(validateRecommendation(req.recommendationId(), ca.getProject()));
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), ca.getProject());
         if (req.evidenceDocumentIds() != null) ca.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.status() != null) applyStatusTransition(ca, parseCaStatus(req.status()));
         correctiveActionRepository.save(ca);
@@ -453,6 +479,7 @@ public class ExecutionService {
                 throw new ValidationException("progressPercent", "doit être entre 0 et 100");
             ca.setProgressPercent(req.progressPercent());
         }
+        evidenceGuard.requireUsable(req.evidenceDocumentIds(), ca.getProject());
         if (req.evidenceDocumentIds() != null) ca.setEvidenceDocumentIds(toJson(req.evidenceDocumentIds()));
         if (req.status() != null) {
             CorrectiveActionStatus target = parseCaStatus(req.status());
@@ -624,6 +651,7 @@ public class ExecutionService {
         update.setProgressComment(comment);
         update.setProgressPercent(percent);
         update.setStatus(status);
+        evidenceGuard.requireUsable(evidence, ca.getProject());
         update.setEvidenceDocumentIds(toJson(evidence));
         update.setCreatedBy(userRepository.findById(actor.userId()).orElse(null));
         correctiveActionUpdateRepository.save(update);
@@ -803,9 +831,18 @@ public class ExecutionService {
         catch (Exception e) { throw new ValidationException("status", "valeur invalide"); }
     }
 
+    /**
+     * L'avancement s'additionne dans l'unité de l'activité : une autre unité (des « kg » pour une
+     * activité comptée en « producteurs ») rendrait le cumul et le taux faux.
+     */
     private String resolveUnit(String requested, ProjectActivity activity) {
         String unit = trimToNull(requested);
-        return unit != null ? unit : trimToNull(activity.getUnit());
+        String expected = trimToNull(activity.getUnit());
+        if (unit != null && expected != null && !unit.equalsIgnoreCase(expected)) {
+            throw new ValidationException("unit", "L'activité se mesure en « " + expected
+                    + " » : déclarez l'avancement dans cette unité, pas en « " + unit + " ».");
+        }
+        return unit != null ? unit : expected;
     }
 
     private static String trimToNull(String v) { return v == null || v.isBlank() ? null : v.trim(); }

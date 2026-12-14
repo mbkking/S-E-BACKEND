@@ -74,6 +74,20 @@ import jakarta.persistence.criteria.Predicate;
 @Service
 public class IndicatorService {
 
+	private com.ong.se.project.application.ProjectPeriod period;
+	private IndicatorSourceCalculator sourceCalculator;
+
+	@org.springframework.beans.factory.annotation.Autowired
+	void setSourceCalculator(IndicatorSourceCalculator sourceCalculator) {
+		this.sourceCalculator = sourceCalculator;
+	}
+
+	/** Cohérence des dates avec la période du projet. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setPeriod(com.ong.se.project.application.ProjectPeriod period) {
+		this.period = period;
+	}
+
 	public static final SortWhitelist SORT_WHITELIST = SortWhitelist.of("code", "title", "createdAt", "level", "status")
 			.withDefault("createdAt", org.springframework.data.domain.Sort.Direction.DESC);
 
@@ -202,6 +216,8 @@ public class IndicatorService {
 		indicator.setSource(trimToNull(request.source()));
 		indicator.setMeansOfVerification(trimToNull(request.meansOfVerification()));
 		indicator.setManager(resolveManager(project, request.managerId(), "managerId"));
+		applySource(indicator, request.dataSource() == null ? "MANUAL" : request.dataSource(),
+				request.sourceActivityId(), request.sourceInterventionType());
 		IndicatorStatus status = request.status() == null || request.status().isBlank()
 				? IndicatorStatus.ACTIVE
 				: parseStatus(request.status());
@@ -279,8 +295,17 @@ public class IndicatorService {
 		} else if (request.active() != null) {
 			indicator.setActive(request.active());
 		}
+		String oldSource = indicator.getDataSource() + "|" + indicator.getSourceActivityId() + "|"
+				+ indicator.getSourceInterventionType();
+		// La source est envoyée en entier (source, activité, type) : une valeur absente l'efface.
+		if (request.dataSource() != null) {
+			applySource(indicator, request.dataSource(), request.sourceActivityId(),
+					request.sourceInterventionType());
+		}
+		String newSource = indicator.getDataSource() + "|" + indicator.getSourceActivityId() + "|"
+				+ indicator.getSourceInterventionType();
 		boolean formulaChanged = !Objects.equals(oldMethod, indicator.getCalculationMethod())
-				|| oldDirection != indicator.getDirection();
+				|| oldDirection != indicator.getDirection() || !oldSource.equals(newSource);
 		if (formulaChanged) {
 			indicator.setCalculationVersion(indicator.getCalculationVersion() + 1);
 		}
@@ -309,6 +334,8 @@ public class IndicatorService {
 			String ip, String userAgent) {
 		Indicator indicator = requireIndicator(actor, indicatorId);
 		validatePeriod(request.periodStart(), request.periodEnd(), "periodStart", "periodEnd");
+		period.requireRange(indicator.getProject().getId(), request.periodStart(), request.periodEnd(),
+				"periodStart", "La cible");
 		if (request.targetValue() == null) {
 			throw new ValidationException("targetValue", "requis");
 		}
@@ -336,6 +363,8 @@ public class IndicatorService {
 				.orElseThrow(() -> new NotFoundException(NOT_FOUND));
 		Indicator indicator = requireIndicator(actor, target.getIndicator().getId());
 		validatePeriod(request.periodStart(), request.periodEnd(), "periodStart", "periodEnd");
+		period.requireRange(indicator.getProject().getId(), request.periodStart(), request.periodEnd(),
+				"periodStart", "La cible");
 		if (request.targetValue() == null) {
 			throw new ValidationException("targetValue", "requis");
 		}
@@ -442,12 +471,27 @@ public class IndicatorService {
 	// -------------------------------------------------------------------------
 
 	@Transactional
+	/**
+	 * Une mesure porte sur une période du projet déjà commencée : on ne mesure pas l'avenir.
+	 */
+	private void requireMeasurablePeriod(Indicator indicator, LocalDate start, LocalDate end) {
+		if (indicator.isAutomatic()) {
+			throw new ConflictException("Cet indicateur se calcule automatiquement depuis les "
+					+ IndicatorSourceCalculator.describe(indicator.getDataSource())
+					+ " : aucune mesure n'est à saisir.");
+		}
+		com.ong.se.project.application.ProjectPeriod.requireNotFuture(start, "periodStart",
+				"La période mesurée");
+		period.requireRange(indicator.getProject().getId(), start, end, "periodStart", "La période mesurée");
+	}
+
 	public RealisationView createRealisation(AuthenticatedUser actor, UUID indicatorId,
 			CreateRealisationRequest request, String ip, String userAgent) {
 		Indicator indicator = requireIndicator(actor, indicatorId);
 		ResolvedRealisationValue resolved = resolveRealisationValue(indicator, request.value(), request.numerator(),
 				request.denominator(), request.textValue());
 		validatePeriod(request.periodStart(), request.periodEnd(), "periodStart", "periodEnd");
+		requireMeasurablePeriod(indicator, request.periodStart(), request.periodEnd());
 		IndicatorDisaggregation disaggregation = resolveDisaggregation(indicator, request.disaggregationId(),
 				request.disaggregationValue(), "disaggregation");
 		String zone = trimToNull(request.zoneLabel());
@@ -536,6 +580,7 @@ public class IndicatorService {
 		LocalDate newStart = request.periodStart() == null ? realisation.getPeriodStart() : request.periodStart();
 		LocalDate newEnd = request.periodEnd() == null ? realisation.getPeriodEnd() : request.periodEnd();
 		validatePeriod(newStart, newEnd, "periodStart", "periodEnd");
+		requireMeasurablePeriod(indicator, newStart, newEnd);
 		IndicatorDisaggregation newDisaggregation = realisation.getDisaggregation();
 		String newDisaggregationValue = realisation.getDisaggregationValue();
 		if (request.disaggregationId() != null || request.disaggregationValue() != null) {
@@ -774,6 +819,13 @@ public class IndicatorService {
 					.toList();
 		}
 		BigDecimal realised = aggregate(validated, indicator.getCalculationMethod());
+		long validatedCount = validated.size();
+		if (indicator.isAutomatic()) {
+			// Valeur calculée depuis sa source : les mesures saisies ne comptent pas.
+			IndicatorSourceCalculator.Computed computed = sourceCalculator.compute(indicator, periodStart, periodEnd);
+			realised = computed.value();
+			validatedCount = computed.records();
+		}
 		BigDecimal targetValue = target == null ? null : target.getTargetValue();
 		BigDecimal rate = achievementRate(indicator, realised, targetValue);
 		BigDecimal gap = targetValue == null ? null : realised.subtract(targetValue);
@@ -788,7 +840,7 @@ public class IndicatorService {
 		return new PerformanceView(indicator.getId(), period, realised, targetValue, rate, gap, status, progression,
 				indicator.getBaseline(), indicator.getDirection().name(), indicator.getUnit(),
 				target == null ? periodStart : target.getPeriodStart(),
-				target == null ? periodEnd : target.getPeriodEnd(), validated.size(), favourable);
+				target == null ? periodEnd : target.getPeriodEnd(), validatedCount, favourable);
 	}
 
 	private BigDecimal aggregate(List<IndicatorRealisation> realisations, String calculationMethod) {
@@ -1020,9 +1072,13 @@ public class IndicatorService {
 			return null;
 		}
 		if (periodStart == null && periodEnd == null) {
+			// Sans période demandée : la cible qui finit le plus tard ; à fin égale, la plus large
+			// (cible du projet plutôt que cible annuelle de la dernière année).
 			return candidates.stream()
 					.max(Comparator.comparing(IndicatorTarget::getPeriodEnd,
-							Comparator.nullsFirst(Comparator.naturalOrder())))
+							Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()))
+							.thenComparing(IndicatorTarget::getPeriodStart,
+									Comparator.nullsFirst(Comparator.<LocalDate>reverseOrder())))
 					.orElse(null);
 		}
 		for (IndicatorTarget target : candidates) {
@@ -1072,7 +1128,7 @@ public class IndicatorService {
 			case "quantitative", "quantity", "quantitatif", "number" -> "QUANTITATIVE";
 			case "percentage", "percent", "pourcentage" -> "PERCENTAGE";
 			case "ratio", "rate", "taux" -> "RATIO";
-			case "qualitative", "QUALITATIF", "text", "texte" -> "QUALITATIVE";
+			case "qualitative", "qualitatif", "text", "texte" -> "QUALITATIVE";
 			default -> "QUANTITATIVE";
 		};
 	}
@@ -1084,7 +1140,7 @@ public class IndicatorService {
 			case "quantitative", "quantity", "quantitatif", "number" -> "QUANTITATIVE";
 			case "percentage", "percent", "pourcentage" -> "PERCENTAGE";
 			case "ratio", "rate", "taux" -> "RATIO";
-			case "qualitative", "QUALITATIF", "text", "texte" -> "QUALITATIVE";
+			case "qualitative", "qualitatif", "text", "texte" -> "QUALITATIVE";
 			default -> throw new ValidationException("type", "valeur invalide (QUANTITATIVE|PERCENTAGE|RATIO|QUALITATIVE)");
 		};
 	}
@@ -1119,18 +1175,18 @@ public class IndicatorService {
 			BigDecimal numerator, BigDecimal denominator, String textValue) {
 		String nature = indicatorNature(indicator.getType());
 		String normalizedText = trimToNull(textValue);
-		if ("qualitative".equals(nature)) {
+		if ("QUALITATIVE".equals(nature)) {
 			if (normalizedText == null) {
 				throw new ValidationException("textValue", "requis pour un indicateur qualitatif");
 			}
 			return new ResolvedRealisationValue(null, null, null, normalizedText);
 		}
-		if ("ratio".equals(nature) || "percentage".equals(nature)) {
+		if ("RATIO".equals(nature) || "PERCENTAGE".equals(nature)) {
 			if (numerator != null || denominator != null) {
 				if (numerator == null) throw new ValidationException("numerator", "requis");
 				if (denominator == null || denominator.compareTo(BigDecimal.ZERO) <= 0)
 					throw new ValidationException("denominator", "doit etre > 0");
-				BigDecimal factor = "percentage".equals(nature) ? BigDecimal.valueOf(100) : BigDecimal.ONE;
+				BigDecimal factor = "PERCENTAGE".equals(nature) ? BigDecimal.valueOf(100) : BigDecimal.ONE;
 				BigDecimal computed = numerator.multiply(factor).divide(denominator, 4, RoundingMode.HALF_UP);
 				return new ResolvedRealisationValue(computed, numerator, denominator, null);
 			}
@@ -1138,7 +1194,7 @@ public class IndicatorService {
 		if (value == null) {
 			throw new ValidationException("value", "requis");
 		}
-		if ("percentage".equals(nature) && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0)) {
+		if ("PERCENTAGE".equals(nature) && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0)) {
 			throw new ValidationException("value", "doit etre compris entre 0 et 100 pour un pourcentage");
 		}
 		return new ResolvedRealisationValue(value, numerator, denominator, null);
@@ -1272,7 +1328,53 @@ public class IndicatorService {
 				indicator.getCalculationVersion(), indicator.getSource(), indicator.getMeansOfVerification(),
 				indicator.getManager() == null ? null : indicator.getManager().getId(),
 				displayName(indicator.getManager()), indicator.getStatus().name(), indicator.isActive(),
-				indicator.getCreatedAt(), indicator.getUpdatedAt(), indicator.getVersion());
+				indicator.getCreatedAt(), indicator.getUpdatedAt(), indicator.getVersion(),
+				indicator.getDataSource(), indicator.getSourceActivityId(),
+				sourceCalculator.activity(indicator.getSourceActivityId())
+						.map(IndicatorSourceCalculator.ActivityInfo::name).orElse(null),
+				indicator.getSourceInterventionType(), indicator.isAutomatic());
+	}
+
+	private static final Set<String> DATA_SOURCES = Set.of("MANUAL", "BENEFICIARIES", "ACTIVITY_PROGRESS");
+
+	/**
+	 * Source des données : un indicateur automatique compte ce que le système connaît déjà, dans
+	 * une unité cohérente avec sa source.
+	 */
+	private void applySource(Indicator indicator, String rawSource, UUID activityId, String rawType) {
+		String source = rawSource == null ? "MANUAL" : rawSource.trim().toUpperCase(java.util.Locale.ROOT);
+		if (!DATA_SOURCES.contains(source)) {
+			throw new ValidationException("dataSource", "Source inconnue : saisie manuelle, bénéficiaires ou avancement.");
+		}
+		String type = trimToNull(rawType);
+		UUID activity = activityId;
+		if ("MANUAL".equals(source)) {
+			activity = null;
+			type = null;
+		} else if (!"QUANTITATIVE".equals(indicator.getType())) {
+			throw new ValidationException("dataSource",
+					"Seul un indicateur quantitatif peut être calculé automatiquement.");
+		}
+		if (activity != null) {
+			IndicatorSourceCalculator.ActivityInfo info = sourceCalculator.activity(activity)
+					.filter(item -> item.projectId().equals(indicator.getProject().getId()))
+					.orElseThrow(() -> new ValidationException("sourceActivityId", "Activité introuvable dans ce projet."));
+			if ("ACTIVITY_PROGRESS".equals(source) && info.unit() != null && indicator.getUnit() != null
+					&& !info.unit().equalsIgnoreCase(indicator.getUnit())) {
+				throw new ValidationException("sourceActivityId", "L'activité « " + info.name() + " » se mesure en « "
+						+ info.unit() + " » : l'indicateur doit avoir la même unité (actuellement « "
+						+ indicator.getUnit() + " »).");
+			}
+		}
+		if ("ACTIVITY_PROGRESS".equals(source)) {
+			if (activity == null) {
+				throw new ValidationException("sourceActivityId", "Choisissez l'activité dont l'avancement est compté.");
+			}
+			type = null;
+		}
+		indicator.setDataSource(source);
+		indicator.setSourceActivityId(activity);
+		indicator.setSourceInterventionType(type);
 	}
 
 	private TargetView toTargetView(IndicatorTarget target) {

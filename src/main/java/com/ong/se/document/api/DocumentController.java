@@ -236,8 +236,9 @@ public class DocumentController {
     }
 
     @DeleteMapping("/documents/{documentId}")
-    @PreAuthorize("hasAuthority('document:delete')")
-    @Operation(summary = "Suppression logique document", description = "Marque le document comme supprime logiquement. Droit: document:delete.")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Suppression logique document", description = "Marque le document comme supprime logiquement. "
+            + "Droit: document:delete, ou auteur d'un document encore en brouillon (DRAFT, envoi inacheve). B37.")
     @ApiResponses({@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Supprime"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifie"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Acces refuse"), @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Non trouve")})
     public ResponseEntity<Void> delete(@PathVariable UUID documentId, @AuthenticationPrincipal AuthenticatedUser principal, HttpServletRequest http) {
         service.deleteLogical(principal, documentId, ClientInfo.ip(http), ClientInfo.userAgent(http));

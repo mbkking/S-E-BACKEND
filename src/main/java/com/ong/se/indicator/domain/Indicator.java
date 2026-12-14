@@ -76,6 +76,16 @@ public class Indicator {
 	@Column(name = "means_of_verification", length = 500)
 	private String meansOfVerification;
 
+	/** MANUAL, BENEFICIARIES ou ACTIVITY_PROGRESS : d'où vient la valeur réalisée. */
+	@Column(name = "data_source", nullable = false, length = 30)
+	private String dataSource = "MANUAL";
+
+	@Column(name = "source_activity_id")
+	private UUID sourceActivityId;
+
+	@Column(name = "source_intervention_type", length = 100)
+	private String sourceInterventionType;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "manager_id")
 	private User manager;
@@ -156,6 +166,14 @@ public class Indicator {
 	public void setCalculationVersion(int calculationVersion) { this.calculationVersion = calculationVersion; }
 	public String getSource() { return source; }
 	public void setSource(String source) { this.source = source; }
+	public String getDataSource() { return dataSource; }
+	public void setDataSource(String dataSource) { this.dataSource = dataSource; }
+	public UUID getSourceActivityId() { return sourceActivityId; }
+	public void setSourceActivityId(UUID sourceActivityId) { this.sourceActivityId = sourceActivityId; }
+	public String getSourceInterventionType() { return sourceInterventionType; }
+	public void setSourceInterventionType(String sourceInterventionType) { this.sourceInterventionType = sourceInterventionType; }
+	/** Valeur calculée par le système : aucune mesure saisie n'est acceptée. */
+	public boolean isAutomatic() { return !"MANUAL".equals(dataSource); }
 	public String getMeansOfVerification() { return meansOfVerification; }
 	public void setMeansOfVerification(String meansOfVerification) { this.meansOfVerification = meansOfVerification; }
 	public User getManager() { return manager; }
