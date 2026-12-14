@@ -1072,9 +1072,13 @@ public class IndicatorService {
 			return null;
 		}
 		if (periodStart == null && periodEnd == null) {
+			// Sans période demandée : la cible qui finit le plus tard ; à fin égale, la plus large
+			// (cible du projet plutôt que cible annuelle de la dernière année).
 			return candidates.stream()
 					.max(Comparator.comparing(IndicatorTarget::getPeriodEnd,
-							Comparator.nullsFirst(Comparator.naturalOrder())))
+							Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()))
+							.thenComparing(IndicatorTarget::getPeriodStart,
+									Comparator.nullsFirst(Comparator.<LocalDate>reverseOrder())))
 					.orElse(null);
 		}
 		for (IndicatorTarget target : candidates) {
