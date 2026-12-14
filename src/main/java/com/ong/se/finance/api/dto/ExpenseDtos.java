@@ -24,7 +24,7 @@ public final class ExpenseDtos {
 	/** Creation (DRAFT) et modification du brouillon. */
 	public record ExpenseRequest(String kind, UUID projectId, UUID budgetLineId, @Size(max = 255) String object,
 			@Size(max = 5000) String justification, BigDecimal estimatedAmount, @Size(max = 3) String currency,
-			List<UUID> quoteDocumentIds, UUID supplierId) {
+			List<UUID> quoteDocumentIds, UUID supplierId, UUID activityId) {
 	}
 
 	// Etapes ------------------------------------------------------------------------------------

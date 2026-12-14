@@ -109,6 +109,13 @@ public class ExpenseService {
 			Status.VALIDATED, Status.DISBURSED, Status.JUSTIFIED, Status.CHECKED_JUSTIFICATION);
 
 	private ExpenseNotifications notifications;
+	private com.ong.se.project.infrastructure.ProjectActivityRepository activityRepository;
+
+	/** Activites du projet, pour rattacher une depense. */
+	@org.springframework.beans.factory.annotation.Autowired
+	void setActivityRepository(com.ong.se.project.infrastructure.ProjectActivityRepository activityRepository) {
+		this.activityRepository = activityRepository;
+	}
 
 	private final ExpenseRepository expenseRepository;
 	private final PurchaseOrderRepository purchaseOrderRepository;
@@ -290,6 +297,17 @@ public class ExpenseService {
 			expense.setQuoteDocumentIds(writeIds(request.quoteDocumentIds()));
 		}
 		if (request.supplierId() != null) expense.setSupplier(requireSupplier(expense.getOrganizationId(), request.supplierId()));
+		if (request.activityId() != null) {
+			// L'activite du projet suit la depense jusque dans ses ecritures (suivi par activite).
+			var activity = activityRepository.findByIdAndProjectId(request.activityId(), expense.getProjectId())
+					.orElseThrow(() -> new ValidationException("activityId", "activité hors projet"));
+			var subcomponent = activity.getSubcomponent();
+			UUID subcomponentId = subcomponent == null ? null : subcomponent.getId();
+			UUID componentId = subcomponent == null || subcomponent.getComponent() == null ? expense.getComponentId()
+					: subcomponent.getComponent().getId();
+			expense.setImputation(expense.getAccount(), componentId, subcomponentId, activity.getId(),
+					expense.getDonorId(), expense.getZoneId());
+		}
 	}
 
 	@Transactional
