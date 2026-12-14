@@ -23,6 +23,7 @@ import com.ong.se.common.error.ValidationException;
 import com.ong.se.common.security.AuthenticatedUser;
 import com.ong.se.common.security.ScopeGuard;
 import com.ong.se.document.application.EvidenceGuard;
+import com.ong.se.finance.api.dto.DonorDtos.AgreementDefaults;
 import com.ong.se.finance.api.dto.DonorDtos.AgreementRequest;
 import com.ong.se.finance.api.dto.DonorDtos.DocumentsRequest;
 import com.ong.se.finance.api.dto.DonorDtos.DossierActivity;
@@ -150,6 +151,7 @@ public class DonorAgreementService {
 		requireDocuments(request.documentIds(), request.projectId());
 		UUID id = UUID.randomUUID();
 		String currency = request.currency() == null || request.currency().isBlank() ? "XOF" : request.currency().trim().toUpperCase(Locale.ROOT);
+		requireWithinProjectBudget(request.projectId(), currency, request.amount());
 		jdbc.update("""
 				insert into fin_donor_agreements (id, organization_id, project_id, donor_id, reference, amount, currency, start_date, end_date, eligibility_rules, created_by, document_ids)
 				values (:id, :org, :p, :d, :r, :amount, :currency, :start, :end, :rules, :user, :docs)
@@ -236,6 +238,89 @@ public class DonorAgreementService {
 		BigDecimal totalPeriod = lines.stream().map(ReportLine::spentInPeriod).reduce(BigDecimal.ZERO, BigDecimal::add);
 		BigDecimal totalToDate = lines.stream().map(ReportLine::spentToDate).reduce(BigDecimal.ZERO, BigDecimal::add);
 		return new FinancialReport(agreement, start, end, lines, totalBudget, totalPeriod, totalToDate, statement(agreement, end));
+	}
+
+	// -------------------------------------------------------------------------
+	// Plafond et pre-remplissage d'une nouvelle convention
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Ce qu'il faut pour saisir une convention : budget du projet (plafond des conventions),
+	 * deja conventionne, reste a couvrir, et des valeurs proposees (bailleur du projet pas
+	 * encore conventionne, periode du projet, regles d'eligibilite de la convention precedente).
+	 */
+	@Transactional(readOnly = true)
+	public AgreementDefaults defaults(AuthenticatedUser user, UUID projectId) {
+		scopeGuard.requireProject(user.userId(), projectId);
+		UUID org = treasury.organizationOf(user);
+		Map<String, Object> project = projectRow(projectId);
+		String currency = project.get("currency") == null ? "XOF" : (String) project.get("currency");
+		BigDecimal budget = (BigDecimal) project.get("budget_amount");
+		BigDecimal agreed = agreedAmount(projectId, currency, null);
+		List<AgreementView> existing = list(user, projectId);
+		AgreementView last = existing.isEmpty() ? null : existing.get(existing.size() - 1);
+
+		MapSqlParameterSource params = new MapSqlParameterSource().addValue("p", projectId).addValue("org", org);
+		// Bailleur propose : un financeur du projet sans convention, sinon le bailleur principal.
+		List<UUID> candidates = jdbc.queryForList("""
+				select f.donor_id from project_fundings f
+				where f.project_id = :p and f.donor_id is not null
+				  and not exists (select 1 from fin_donor_agreements g where g.project_id = :p and g.donor_id = f.donor_id)
+				order by f.created_at
+				""", params, UUID.class);
+		UUID mainDonor = (UUID) project.get("donor_id");
+		UUID donorId = !candidates.isEmpty() ? candidates.get(0) : mainDonor != null ? mainDonor : last == null ? null : last.donorId();
+
+		LocalDate projectStart = localDate((java.sql.Date) project.get("start_date"));
+		LocalDate projectEnd = localDate((java.sql.Date) project.get("end_date"));
+		LocalDate start = last == null ? projectStart : LocalDate.now();
+		if (start != null && projectEnd != null && start.isAfter(projectEnd)) start = projectEnd;
+
+		Integer count = jdbc.queryForObject("select count(*) from fin_donor_agreements where organization_id = :org", params, Integer.class);
+		String reference;
+		int next = (count == null ? 0 : count) + 1;
+		do {
+			reference = String.format(Locale.ROOT, "CONV-%02d-%03d", LocalDate.now().getYear() % 100, next++);
+		} while (Boolean.TRUE.equals(jdbc.queryForObject(
+				"select exists(select 1 from fin_donor_agreements where organization_id = :org and reference = :r)",
+				new MapSqlParameterSource().addValue("org", org).addValue("r", reference), Boolean.class)));
+
+		BigDecimal remaining = budget == null ? null : budget.subtract(agreed).max(BigDecimal.ZERO);
+		return new AgreementDefaults(projectId, currency, budget, agreed, remaining, projectStart, projectEnd,
+				existing.size(), donorId, reference, start, projectEnd, last == null ? null : last.eligibilityRules());
+	}
+
+	/**
+	 * Les conventions d'un projet ne depassent pas son budget : pour en signer davantage, on
+	 * augmente d'abord le budget du projet (financement supplementaire).
+	 */
+	private void requireWithinProjectBudget(UUID projectId, String currency, BigDecimal amount) {
+		Map<String, Object> project = projectRow(projectId);
+		BigDecimal budget = (BigDecimal) project.get("budget_amount");
+		String projectCurrency = project.get("currency") == null ? "XOF" : (String) project.get("currency");
+		if (budget == null || !projectCurrency.equalsIgnoreCase(currency)) return;
+		BigDecimal agreed = agreedAmount(projectId, currency, null);
+		BigDecimal remaining = budget.subtract(agreed);
+		if (amount.compareTo(remaining) > 0) {
+			java.text.NumberFormat format = java.text.NumberFormat.getIntegerInstance(Locale.FRANCE);
+			throw new ValidationException("amount", "Le projet est financé à " + format.format(budget) + " " + currency
+					+ ", dont " + format.format(agreed) + " déjà sous convention : il reste "
+					+ format.format(remaining.max(BigDecimal.ZERO)) + ". Pour un financement supplémentaire, augmentez "
+					+ "d'abord le budget du projet.");
+		}
+	}
+
+	private Map<String, Object> projectRow(UUID projectId) {
+		return jdbc.queryForList("select budget_amount, currency, start_date, end_date, donor_id from projects where id = :p",
+				new MapSqlParameterSource("p", projectId)).stream().findFirst().orElseThrow(() -> new NotFoundException(NOT_FOUND));
+	}
+
+	private BigDecimal agreedAmount(UUID projectId, String currency, UUID except) {
+		return jdbc.queryForObject("""
+				select coalesce(sum(amount), 0) from fin_donor_agreements
+				where project_id = :p and currency = :c and (cast(:except as uuid) is null or id <> :except)
+				""", new MapSqlParameterSource().addValue("p", projectId).addValue("c", currency).addValue("except", except),
+				BigDecimal.class);
 	}
 
 	// -------------------------------------------------------------------------

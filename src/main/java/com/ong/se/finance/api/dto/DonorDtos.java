@@ -27,6 +27,15 @@ public final class DonorDtos {
 			@Size(max = 20) List<UUID> documentIds) {
 	}
 
+	/**
+	 * Saisie d'une convention : {@code budget} du projet (plafond), {@code agreed} deja sous
+	 * convention, {@code remaining} disponible ; le reste, des valeurs proposees.
+	 */
+	public record AgreementDefaults(UUID projectId, String currency, BigDecimal budget, BigDecimal agreed,
+			BigDecimal remaining, LocalDate projectStart, LocalDate projectEnd, int existingAgreements,
+			UUID donorId, String reference, LocalDate startDate, LocalDate endDate, String eligibilityRules) {
+	}
+
 	/** Pieces de la convention : convention signee, budget annexe, avenants. */
 	public record DocumentsRequest(@NotNull @Size(max = 20) List<UUID> documentIds) {
 	}

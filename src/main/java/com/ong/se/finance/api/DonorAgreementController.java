@@ -55,6 +55,15 @@ public class DonorAgreementController {
 		return ResponseEntity.ok(responses.ok(service.list(user, projectId)));
 	}
 
+	@GetMapping("/projects/{projectId}/donor-agreements/defaults")
+	@PreAuthorize("hasAuthority('budget:revise')")
+	@Operation(summary = "Préparer une nouvelle convention",
+			description = "Budget du projet, déjà conventionné, reste à couvrir, valeurs proposées.")
+	public ResponseEntity<ApiResponse<com.ong.se.finance.api.dto.DonorDtos.AgreementDefaults>> defaults(
+			@PathVariable UUID projectId, @AuthenticationPrincipal AuthenticatedUser user) {
+		return ResponseEntity.ok(responses.ok(service.defaults(user, projectId)));
+	}
+
 	@PostMapping("/donor-agreements")
 	@PreAuthorize("hasAuthority('budget:revise')")
 	@Operation(summary = "Créer une convention et ses tranches (financier)")
