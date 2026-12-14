@@ -39,12 +39,15 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
     @Autowired private UserRoleAssignmentRepository assignmentRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     private String token;
+    private String reviewerToken;
     private AuthTestSupport support;
 
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository, assignmentRepository, passwordEncoder);
-        token = login(support.newUserWithRoles("ADMIN", "DIR", "COORD", "CP", "SE", "SUP", "AGENT", "FIN").getEmail());
+        var user = support.newUserWithRoles("ADMIN", "DIR", "COORD", "CP", "SE", "SUP", "AGENT", "FIN");
+        token = login(user.getEmail());
+        reviewerToken = login(support.newOperationalUserInOrganization(user.getOrganization()).getEmail());
     }
 
     @Test
@@ -73,6 +76,11 @@ class TransversalIntegrationTest extends PostgresIntegrationTest {
         mockMvc.perform(get("/api/v1/reports/" + reportId + "/download").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
+        mockMvc.perform(post("/api/v1/reports/" + reportId + "/submit").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/reports/" + reportId + "/approve").header("Authorization", "Bearer " + reviewerToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"ok\"}"))
+                .andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/reports/" + reportId + "/publish").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("PUBLISHED"));
 

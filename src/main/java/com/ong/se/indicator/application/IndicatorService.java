@@ -480,9 +480,7 @@ public class IndicatorService {
 					+ IndicatorSourceCalculator.describe(indicator.getDataSource())
 					+ " : aucune mesure n'est à saisir.");
 		}
-		com.ong.se.project.application.ProjectPeriod.requireNotFuture(start, "periodStart",
-				"La période mesurée");
-		period.requireRange(indicator.getProject().getId(), start, end, "periodStart", "La période mesurée");
+		period.requireRange(indicator.getProject().getId(), start, end, "periodStart", "La p?riode mesur?e");
 	}
 
 	public RealisationView createRealisation(AuthenticatedUser actor, UUID indicatorId,

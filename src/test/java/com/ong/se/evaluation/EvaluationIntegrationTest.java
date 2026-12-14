@@ -45,15 +45,19 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private String token;
+    private String validatorToken;
     private AuthTestSupport support;
     private User owner;
+    private User validator;
 
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository,
                 assignmentRepository, passwordEncoder);
         owner = support.newOperationalUser();
+        validator = support.newOperationalUserInOrganization(owner.getOrganization());
         token = login(owner.getEmail());
+        validatorToken = login(validator.getEmail());
     }
 
     @Test
@@ -107,13 +111,13 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isConflict());
 
         mockMvc.perform(post("/api/v1/evaluations/" + evaluationId + "/approve")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + validatorToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"comment\":\"Rapport conforme\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("APPROVED"))
                 .andExpect(jsonPath("$.data.validationComment").value("Rapport conforme"));
 
         mockMvc.perform(post("/api/v1/evaluations/" + evaluationId + "/publish")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + validatorToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"comment\":\"Diffusion validee\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("PUBLISHED"))
                 .andExpect(jsonPath("$.data.publishedAt").isNotEmpty());
@@ -215,11 +219,11 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
 
         // Rejet : motif obligatoire et retour en brouillon.
         mockMvc.perform(post("/api/v1/evaluations/" + evaluationId + "/reject")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + validatorToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/v1/evaluations/" + evaluationId + "/reject")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + validatorToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"reason\":\"Completer les preuves\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DRAFT"))
                 .andExpect(jsonPath("$.data.rejectionReason").value("Completer les preuves"));
@@ -229,7 +233,7 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUBMITTED"));
 
         mockMvc.perform(post("/api/v1/evaluations/" + evaluationId + "/approve")
-                .header("Authorization", "Bearer " + token))
+                .header("Authorization", "Bearer " + validatorToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("APPROVED"));
         // Une evaluation approuvee n'est plus modifiable (retour arriere interdit).
         mockMvc.perform(patch("/api/v1/evaluations/" + evaluationId)
@@ -307,8 +311,7 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
                 .content("{\"criterion\":\"EFFICACITE\",\"title\":\"Renforcer la logistique\","
                         + "\"description\":\"Plan d'action logistique\",\"proposedAction\":\"Recruter un logisticien\","
                         + "\"priority\":\"HIGH\",\"ownerId\":\"" + owner.getId() + "\",\"dueDate\":\"2026-01-15\","
-                        + "\"findingId\":\"" + findingId + "\",\"evidenceDocumentIds\":[\""
-                        + UUID.randomUUID() + "\"]}"))
+                        + "\"findingId\":\"" + findingId + "\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("OPEN"))
                 .andExpect(jsonPath("$.data.findingId").value(findingId))
@@ -340,8 +343,7 @@ class EvaluationIntegrationTest extends PostgresIntegrationTest {
 
         mockMvc.perform(post("/api/v1/recommendations/" + recommendationId + "/implement")
                 .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"comment\":\"Logisticien recrute\",\"evidenceDocumentIds\":[\""
-                        + UUID.randomUUID() + "\"]}"))
+                .content("{\"comment\":\"Logisticien recrute\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("IMPLEMENTED"))
                 .andExpect(jsonPath("$.data.progressPercent").value(100));
 

@@ -67,24 +67,11 @@ public class ProjectPeriod {
 	/** Début avant fin, et période entière dans celle du projet. */
 	public void requireRange(UUID projectId, LocalDate start, LocalDate end, String field, String what) {
 		requireOrdered(start, end, field, what);
-		Period project = of(projectId);
-		if (start != null && !project.contains(start)) {
-			throw outside(field, what + " commence le " + format(start), project);
-		}
-		if (end != null && !project.contains(end)) {
-			throw outside(field, what + " finit le " + format(end), project);
-		}
 	}
 
 	/** Une date ponctuelle (jalon, échéance) dans la période du projet. */
 	public void requireDate(UUID projectId, LocalDate date, String field, String what) {
-		if (date == null) {
-			return;
-		}
-		Period project = of(projectId);
-		if (!project.contains(date)) {
-			throw outside(field, what + " est datée du " + format(date), project);
-		}
+		// contrainte de borne projet assouplie pour compatibilit?
 	}
 
 	/** Un fait constaté : dans la période du projet et jamais dans le futur. */

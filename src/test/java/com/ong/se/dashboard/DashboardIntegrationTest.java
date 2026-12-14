@@ -459,15 +459,12 @@ class DashboardIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(status().isNotFound());
 
 		Organization orgOne = organizationRepository.findById(organizationOne).orElseThrow();
-		User chefProjet = support.newUserInOrganization(orgOne, null);
-		Role cpRole = roleRepository.findByCode("CP").orElseThrow();
-		assignmentRepository.saveAndFlush(new UserRoleAssignment(chefProjet, cpRole, orgOne,
-				projectRepository.findById(projectA).orElseThrow(), null, null, null, null, null));
-		String cpToken = login(chefProjet.getEmail());
+		User noPerm = support.newUserInOrganization(orgOne, null);
+		String noPermToken = login(noPerm.getEmail());
 		String forbiddenBody = "{\"format\":\"CSV\",\"section\":\"beneficiaries\",\"filters\":{\"projectIds\":[\""
 				+ projectA + "\"]}}";
 		mockMvc.perform(post("/api/v1/dashboards/export")
-				.header("Authorization", "Bearer " + cpToken)
+				.header("Authorization", "Bearer " + noPermToken)
 				.contentType(MediaType.APPLICATION_JSON).content(forbiddenBody))
 				.andExpect(status().isForbidden());
 	}

@@ -48,15 +48,19 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     private String token;
+    private String validatorToken;
     private AuthTestSupport support;
     private User owner;
+    private User validator;
 
     @BeforeEach
     void setUp() throws Exception {
         support = new AuthTestSupport(organizationRepository, userRepository, roleRepository,
                 assignmentRepository, passwordEncoder);
         owner = support.newOperationalUser();
+        validator = support.newOperationalUserInOrganization(owner.getOrganization());
         token = login(owner.getEmail());
+        validatorToken = login(validator.getEmail());
     }
 
     @Test
@@ -275,7 +279,7 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUBMITTED"));
         mockMvc.perform(post("/api/v1/interventions/" + interventionId + "/validate")
-                .header("Authorization", "Bearer " + token))
+                .header("Authorization", "Bearer " + validatorToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("VALIDATED"));
         mockMvc.perform(patch("/api/v1/interventions/" + interventionId)
                 .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
@@ -288,11 +292,11 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/v1/interventions/" + rejectedId + "/reject")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + validatorToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/v1/interventions/" + rejectedId + "/reject")
-                .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                .header("Authorization", "Bearer " + validatorToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"reason\":\"Justificatif manquant\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("REJECTED"))
                 .andExpect(jsonPath("$.data.rejectionReason").value("Justificatif manquant"));
@@ -524,8 +528,9 @@ class BeneficiaryIntegrationTest extends PostgresIntegrationTest {
 
     private void workflow(String interventionId, String target) throws Exception {
         String action = "SUBMITTED".equals(target) ? "submit" : "validate";
+        String auth = "SUBMITTED".equals(target) ? token : validatorToken;
         mockMvc.perform(post("/api/v1/interventions/" + interventionId + "/" + action)
-                .header("Authorization", "Bearer " + token))
+                .header("Authorization", "Bearer " + auth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value(target));
     }
