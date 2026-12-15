@@ -317,6 +317,11 @@ public class ExpenseService {
 		require("submit", actor, expense);
 		FinanceSettings settings = settings(expense.getOrganizationId());
 
+		// Achat et avance servent une activite precise : on la rattache pour le cout par activite.
+		// La petite depense (carburant, photocopies...) peut rester sur la seule ligne budgetaire.
+		if (expense.getKind() != Kind.PETTY && expense.getActivityId() == null) {
+			throw new ValidationException("activityId", "choisissez l'activité que finance cette dépense");
+		}
 		switch (expense.getKind()) {
 			case PURCHASE_ORDER -> {
 				if (readIds(expense.getQuoteDocumentIds()).isEmpty()) {
