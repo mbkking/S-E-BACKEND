@@ -52,9 +52,18 @@ public class ProjectSynthesisService {
 	public record SpendingPoint(LocalDate date, BigDecimal spent, BigDecimal received) {
 	}
 
+	/**
+	 * Un document rattaché à une activité, et par elle à sa sous-composante et sa composante.
+	 * {@code source} dit d'où vient le lien : ACTIVITE (rattaché directement), DEPENSE (devis
+	 * d'une dépense de l'activité) ou REALISATION (pièce d'une déclaration d'avancement).
+	 */
+	public record DocumentLink(UUID id, String title, String category, java.time.Instant createdAt, UUID activityId,
+			UUID subcomponentId, UUID componentId, String source) {
+	}
+
 	public record Synthesis(UUID projectId, String currency, BigDecimal budget, BigDecimal spent, BigDecimal received,
 			BigDecimal financialRate, BigDecimal physicalRate, List<Node> axes, List<Node> components,
-			List<SpendingPoint> timeline) {
+			List<SpendingPoint> timeline, List<DocumentLink> documents) {
 	}
 
 	@Transactional(readOnly = true)
@@ -134,7 +143,41 @@ public class ProjectSynthesisService {
 		BigDecimal physical = weighted(components);
 
 		return new Synthesis(projectId, currency, budget, spent, received, rate(spent, budget), physical, axes, components,
-				timeline(projectId));
+				timeline(projectId), documents(p));
+	}
+
+	/**
+	 * Documents du projet reliés à une activité. Seuls les documents de niveau projet
+	 * (PROJECT, PUBLIC_PROJECT) sont listés : les pièces confidentielles restent dans le module Documents,
+	 * qui applique les droits de lecture sensibles.
+	 */
+	private List<DocumentLink> documents(MapSqlParameterSource p) {
+		return jdbc.query("""
+				with links as (
+				  select d.id as doc_id, d.related_entity_id as activity_id, 'ACTIVITE' as source
+				  from documents d where d.project_id = :p and d.related_entity_id is not null
+				  union
+				  select q.v::uuid, e.activity_id, 'DEPENSE'
+				  from fin_expenses e cross join lateral jsonb_array_elements_text(e.quote_document_ids::jsonb) q(v)
+				  where e.project_id = :p and e.activity_id is not null
+				  union
+				  select q.v::uuid, r.activity_id, 'REALISATION'
+				  from activity_progress r
+				  cross join lateral jsonb_array_elements_text(coalesce(r.evidence_document_ids, '[]'::jsonb)) q(v)
+				  where r.project_id = :p
+				)
+				select distinct on (d.id, a.id) d.id, d.title, d.category, d.created_at, a.id as activity_id,
+				       a.subcomponent_id, s.component_id, l.source
+				from links l
+				join documents d on d.id = l.doc_id
+				join project_activities a on a.id = l.activity_id and a.project_id = :p
+				join project_subcomponents s on s.id = a.subcomponent_id
+				where d.project_id = :p and d.status = 'ACTIVE' and d.confidentiality in ('PROJECT', 'PUBLIC_PROJECT')
+				order by d.id, a.id
+				""", p, (rs, i) -> new DocumentLink(rs.getObject("id", UUID.class), rs.getString("title"),
+				rs.getString("category"), rs.getTimestamp("created_at").toInstant(),
+				rs.getObject("activity_id", UUID.class), rs.getObject("subcomponent_id", UUID.class),
+				rs.getObject("component_id", UUID.class), rs.getString("source")));
 	}
 
 	/** Depenses payees et fonds recus, cumules jour par jour. */
