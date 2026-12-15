@@ -485,6 +485,7 @@ public class IndicatorService {
 		period.requireRange(indicator.getProject().getId(), start, end, "periodStart", "La période mesurée");
 	}
 
+	@Transactional
 	public RealisationView createRealisation(AuthenticatedUser actor, UUID indicatorId,
 			CreateRealisationRequest request, String ip, String userAgent) {
 		Indicator indicator = requireIndicator(actor, indicatorId);

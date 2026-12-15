@@ -131,6 +131,7 @@ public class DonorAgreementService {
 		}
 	}
 
+	@Transactional
 	public AgreementView create(AuthenticatedUser user, AgreementRequest request, String ip, String ua) {
 		UUID org = treasury.organizationOf(user);
 		scopeGuard.requireProject(user.userId(), request.projectId());

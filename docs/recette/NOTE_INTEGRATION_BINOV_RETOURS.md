@@ -175,13 +175,16 @@ Les numéros B renvoient à la fiche des retours BINOV.
 
 ---
 
-## 3. Bugs connus, non corrigés
+## 3. Bugs connus
 
-1. **Enregistrer une mesure d'indicateur renvoie 500 alors qu'elle est bien enregistrée.** C'est
-   `POST /indicators/{id}/realisations`. Pendant la recette, le client a donc renvoyé la requête, ce
-   qui a créé un doublon, supprimé à la main. L'erreur se produit probablement après la sauvegarde :
-   historique, notification ou recalcul. Les journaux n'ont pas pu être lus. **À corriger en
-   priorité**, avec un test qui vérifie la réponse 201 et l'absence de doublon.
+1. **Corrigé : enregistrer une mesure d'indicateur renvoyait 500 alors qu'elle était bien
+   enregistrée** (`POST /indicators/{id}/realisations`). Cause : `IndicatorService.createRealisation`
+   n'avait pas `@Transactional`. La mesure et l'historique étaient donc validés tout de suite, puis
+   `AuditService.record` (`Propagation.MANDATORY`) levait `IllegalTransactionStateException`.
+   Correction : `@Transactional` sur la méthode, qui devient atomique. Même défaut corrigé sur
+   `DonorAgreementService.create` (création d'une convention bailleur). Vérifié : 201 et ligne
+   d'audit écrite. **À vérifier aussi sur main** : toute méthode publique qui appelle
+   `auditService.record` sans transaction ouverte a le même problème.
 2. La route `DELETE /projects/{id}` n'accepte qu'un projet en préparation jamais soumis. C'est
    voulu. Un projet de test clôturé (« faim », PROJE-MBK) a été **supprimé logiquement en SQL**
    (`deleted_at`) dans la base locale uniquement. Une fonction « Archiver un projet clôturé »
