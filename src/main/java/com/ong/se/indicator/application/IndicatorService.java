@@ -106,13 +106,14 @@ public class IndicatorService {
 	private final UserRoleAssignmentRepository assignmentRepository;
 	private final ScopeGuard scopeGuard;
 	private final AuditService auditService;
+	private final IndicatorNotifications notifications;
 
 	public IndicatorService(IndicatorRepository indicatorRepository, IndicatorTargetRepository targetRepository,
 			IndicatorDisaggregationRepository disaggregationRepository,
 			IndicatorRealisationRepository realisationRepository, IndicatorHistoryRepository historyRepository,
 			IndicatorResultLinkRepository resultLinkRepository, ProjectRefRepository projectRepository,
 			UserRepository userRepository, UserRoleAssignmentRepository assignmentRepository, ScopeGuard scopeGuard,
-			AuditService auditService) {
+			AuditService auditService, IndicatorNotifications notifications) {
 		this.indicatorRepository = indicatorRepository;
 		this.targetRepository = targetRepository;
 		this.disaggregationRepository = disaggregationRepository;
@@ -124,6 +125,7 @@ public class IndicatorService {
 		this.assignmentRepository = assignmentRepository;
 		this.scopeGuard = scopeGuard;
 		this.auditService = auditService;
+		this.notifications = notifications;
 	}
 
 	// -------------------------------------------------------------------------
@@ -516,7 +518,38 @@ public class IndicatorService {
 		recordHistory(indicator, realisation.getId(), null, "INDICATOR_REALISATION_SUBMITTED", requireActor(actor),
 				"value=" + resolved.value() + "; period=" + request.periodStart() + "/" + request.periodEnd());
 		audit(actor, "INDICATOR_REALISATION_CREATED", indicator.getId(), ip, userAgent);
+		notifications.submitted(realisation, actor.userId(), false);
 		return toRealisationView(realisation);
+	}
+
+	/**
+	 * Mesures en attente que l'utilisateur peut valider : soumises, sur les indicateurs de son
+	 * périmètre, et saisies par quelqu'un d'autre (on ne valide pas sa propre saisie).
+	 */
+	@Transactional(readOnly = true)
+	public List<com.ong.se.indicator.api.dto.PendingRealisationView> pendingForValidation(AuthenticatedUser actor,
+			UUID projectId) {
+		List<UUID> ids = list(actor, null, null, projectId, null, null, null, null,
+				org.springframework.data.domain.Pageable.unpaged()).map(IndicatorListItem::id).getContent();
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		return realisationRepository.findByIndicatorIdInAndStatus(ids, IndicatorRealisationStatus.SUBMITTED).stream()
+				.filter(r -> r.getSubmittedBy() == null || !r.getSubmittedBy().getId().equals(actor.userId()))
+				.sorted(java.util.Comparator.comparing(IndicatorRealisation::getSubmittedAt,
+						java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+				.map(r -> {
+					Indicator i = r.getIndicator();
+					User by = r.getSubmittedBy();
+					String name = by == null ? null
+							: ((by.getFirstName() == null ? "" : by.getFirstName()) + " "
+									+ (by.getLastName() == null ? "" : by.getLastName())).trim();
+					return new com.ong.se.indicator.api.dto.PendingRealisationView(r.getId(), i.getId(), i.getCode(),
+							i.getTitle(), i.getUnit(), i.getProject().getId(), i.getProject().getCode(),
+							i.getProject().getName(), r.getValue(), r.getTextValue(), r.getPeriodStart(),
+							r.getPeriodEnd(), name == null || name.isBlank() ? (by == null ? null : by.getEmail()) : name,
+							r.getSubmittedAt());
+				}).toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -623,6 +656,7 @@ public class IndicatorService {
 		recordHistory(indicator, realisation.getId(), null, "INDICATOR_REALISATION_CORRECTED", requireActor(actor),
 				oldDetails + " -> value=" + resolved.value() + "; period=" + newStart + "/" + newEnd);
 		audit(actor, "INDICATOR_REALISATION_CORRECTED", indicator.getId(), ip, userAgent);
+		notifications.submitted(realisation, actor.userId(), true);
 		return toRealisationView(realisation);
 	}
 
@@ -645,6 +679,7 @@ public class IndicatorService {
 		realisationRepository.save(realisation);
 		recordHistory(indicator, realisation.getId(), null, "INDICATOR_REALISATION_VALIDATED", actorUser, null);
 		audit(actor, "INDICATOR_REALISATION_VALIDATED", indicator.getId(), ip, userAgent);
+		notifications.validated(realisation, actor.userId());
 		return toRealisationView(realisation);
 	}
 
@@ -671,6 +706,7 @@ public class IndicatorService {
 		recordHistory(indicator, realisation.getId(), null, "INDICATOR_REALISATION_REJECTED", actorUser,
 				request.reason().trim());
 		audit(actor, "INDICATOR_REALISATION_REJECTED", indicator.getId(), ip, userAgent);
+		notifications.rejected(realisation, actor.userId(), request.reason().trim());
 		return toRealisationView(realisation);
 	}
 

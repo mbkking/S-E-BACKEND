@@ -43,6 +43,15 @@ public class RealisationController {
 		this.responseFactory = responseFactory;
 	}
 
+	@GetMapping("/pending")
+	@PreAuthorize("hasAuthority('indicator:validate_realisation')")
+	@Operation(summary = "Mesures à valider par l'utilisateur")
+	public ResponseEntity<ApiResponse<java.util.List<com.ong.se.indicator.api.dto.PendingRealisationView>>> pending(
+			@org.springframework.web.bind.annotation.RequestParam(required = false) UUID projectId,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.ok(responseFactory.ok(service.pendingForValidation(principal, projectId)));
+	}
+
 	@GetMapping("/{realisationId}")
 	@PreAuthorize("hasAuthority('indicator:read')")
 	@Operation(summary = "Détail réalisation")
