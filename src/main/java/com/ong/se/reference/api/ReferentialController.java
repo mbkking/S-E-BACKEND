@@ -27,6 +27,8 @@ import com.ong.se.common.error.NotFoundException;
 import com.ong.se.common.api.PageRequestFactory;
 import com.ong.se.reference.api.dto.CommuneRequest;
 import com.ong.se.reference.api.dto.CommuneView;
+import com.ong.se.reference.api.dto.CountryRequest;
+import com.ong.se.reference.api.dto.CountryView;
 import com.ong.se.reference.api.dto.DepartmentRequest;
 import com.ong.se.reference.api.dto.DepartmentView;
 import com.ong.se.reference.api.dto.RegionRequest;
@@ -63,21 +65,49 @@ public class ReferentialController {
 		this.responseFactory = responseFactory;
 	}
 
+	@GetMapping("/countries")
+	@PreAuthorize("hasAuthority('reference:read')")
+	@Operation(summary = "Lister les pays", description = "Page des pays. Filtre optionnel `active`. Tri `code,name` (défaut `name,asc`). Droit requis : `reference:read`.")
+	public ResponseEntity<ApiResponse<PageResponse<CountryView>>> listCountries(
+			@Parameter(description = "Filtre actif/inactif") @RequestParam(value = "active", required = false) Boolean active,
+			@RequestParam(value = "page", required = false) Integer page,
+			@RequestParam(value = "size", required = false) Integer size,
+			@RequestParam(value = "sort", required = false) String sort) {
+		Pageable pageable = pageable(page, size, sort);
+		Page<CountryView> result = service.listCountries(active, pageable);
+		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
+	}
+
+	@PostMapping("/countries")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Créer un pays", description = "Crée un pays. Droit requis : `reference:manage`.")
+	public ResponseEntity<ApiResponse<CountryView>> createCountry(@Valid @RequestBody CountryRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.createCountry(request)));
+	}
+
+	@PatchMapping("/countries/{countryId}")
+	@PreAuthorize("hasAuthority('reference:manage')")
+	@Operation(summary = "Modifier un pays", description = "Renomme, active ou désactive un pays. Droit requis : `reference:manage`.")
+	public ResponseEntity<ApiResponse<CountryView>> updateCountry(@PathVariable UUID countryId, @RequestBody CountryRequest request) {
+		return ResponseEntity.ok(responseFactory.ok(commandService.updateCountry(countryId, request)));
+	}
+
 	@GetMapping("/regions")
 	@PreAuthorize("hasAuthority('reference:read')")
-	@Operation(summary = "Lister les régions", description = "Page des régions. Filtre optionnel `active`. Tri liste blanche `code,name` (défaut `name,asc`). Droit requis : `reference:read`.")
+	@Operation(summary = "Lister les régions", description = "Page des régions. Filtres optionnels `countryId`, `active`. Tri liste blanche `code,name` (défaut `name,asc`). Droit requis : `reference:read`.")
 	@ApiResponses({
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Page des régions"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Paramètre invalide (VALIDATION_ERROR)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Non authentifié (UNAUTHENTICATED)"),
 			@io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Droit reference:read absent (ACCESS_DENIED)") })
 	public ResponseEntity<ApiResponse<PageResponse<RegionView>>> listRegions(
+			@Parameter(description = "Filtre par pays") @RequestParam(value = "countryId", required = false) UUID countryId,
 			@Parameter(description = "Filtre actif/inactif") @RequestParam(value = "active", required = false) Boolean active,
 			@RequestParam(value = "page", required = false) Integer page,
 			@RequestParam(value = "size", required = false) Integer size,
 			@RequestParam(value = "sort", required = false) String sort) {
 		Pageable pageable = pageable(page, size, sort);
-		Page<RegionView> result = service.listRegions(active, pageable);
+		Page<RegionView> result = service.listRegions(countryId, active, pageable);
 		return ResponseEntity.ok(responseFactory.ok(PageResponse.of(result, sortString(pageable))));
 	}
 

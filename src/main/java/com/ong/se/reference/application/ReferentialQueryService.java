@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ong.se.common.error.NotFoundException;
 import com.ong.se.common.web.SortWhitelist;
 import com.ong.se.reference.api.dto.CommuneView;
+import com.ong.se.reference.api.dto.CountryView;
 import com.ong.se.reference.api.dto.DepartmentView;
 import com.ong.se.reference.api.dto.RegionView;
 import com.ong.se.reference.api.dto.VillageView;
@@ -19,6 +20,8 @@ import com.ong.se.reference.domain.Department;
 import com.ong.se.reference.domain.Region;
 import com.ong.se.reference.domain.Village;
 import com.ong.se.reference.infrastructure.persistence.CommuneRepository;
+import com.ong.se.reference.infrastructure.persistence.CountryRepository;
+import com.ong.se.reference.domain.Country;
 import com.ong.se.reference.infrastructure.persistence.DepartmentRepository;
 import com.ong.se.reference.infrastructure.persistence.RegionRepository;
 import com.ong.se.reference.infrastructure.persistence.VillageRepository;
@@ -30,6 +33,8 @@ public class ReferentialQueryService {
 	public static final SortWhitelist GEO_SORT_WHITELIST = SortWhitelist.of("code", "name")
 			.withDefault("name", org.springframework.data.domain.Sort.Direction.ASC);
 
+	private final CountryRepository countryRepository;
+
 	private final RegionRepository regionRepository;
 
 	private final DepartmentRepository departmentRepository;
@@ -38,17 +43,35 @@ public class ReferentialQueryService {
 
 	private final VillageRepository villageRepository;
 
-	public ReferentialQueryService(RegionRepository regionRepository, DepartmentRepository departmentRepository,
+	public ReferentialQueryService(CountryRepository countryRepository, RegionRepository regionRepository, DepartmentRepository departmentRepository,
 			CommuneRepository communeRepository, VillageRepository villageRepository) {
+		this.countryRepository = countryRepository;
 		this.regionRepository = regionRepository;
 		this.departmentRepository = departmentRepository;
 		this.communeRepository = communeRepository;
 		this.villageRepository = villageRepository;
 	}
 
-	public Page<RegionView> listRegions(Boolean active, Pageable pageable) {
-		Page<Region> page = active == null ? regionRepository.findAll(pageable)
-				: regionRepository.findByActive(active, pageable);
+	public Page<CountryView> listCountries(Boolean active, Pageable pageable) {
+		Page<Country> page = active == null ? countryRepository.findAll(pageable)
+				: countryRepository.findByActive(active, pageable);
+		return page.map(CountryView::from);
+	}
+
+	public Page<RegionView> listRegions(UUID countryId, Boolean active, Pageable pageable) {
+		Page<Region> page;
+		if (countryId != null && active != null) {
+			page = regionRepository.findByCountryIdAndActive(countryId, active, pageable);
+		}
+		else if (countryId != null) {
+			page = regionRepository.findByCountryId(countryId, pageable);
+		}
+		else if (active != null) {
+			page = regionRepository.findByActive(active, pageable);
+		}
+		else {
+			page = regionRepository.findAll(pageable);
+		}
 		return page.map(RegionView::from);
 	}
 

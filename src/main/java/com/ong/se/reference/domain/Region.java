@@ -5,7 +5,10 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -16,6 +19,11 @@ public class Region {
 
 	@Id
 	private UUID id;
+
+	/** Pays de rattachement ; null pour les régions créées hors API. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "country_id")
+	private Country country;
 
 	@Column(nullable = false, length = 50)
 	private String code;
@@ -47,6 +55,14 @@ public class Region {
 
 	public UUID getId() {
 		return id;
+	}
+
+	public Country getCountry() {
+		return country;
+	}
+
+	public void setCountry(Country country) {
+		this.country = country;
 	}
 
 	public String getCode() {

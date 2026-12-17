@@ -15,4 +15,8 @@ public interface RegionRepository extends JpaRepository<Region, UUID> {
 	Optional<Region> findByCode(String code);
 
 	Page<Region> findByActive(boolean active, Pageable pageable);
+
+	Page<Region> findByCountryId(UUID countryId, Pageable pageable);
+
+	Page<Region> findByCountryIdAndActive(UUID countryId, boolean active, Pageable pageable);
 }

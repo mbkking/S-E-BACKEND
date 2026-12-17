@@ -5,9 +5,10 @@ import java.util.UUID;
 
 import com.ong.se.reference.domain.Region;
 
-public record RegionView(UUID id, String code, String name, boolean active) {
+public record RegionView(UUID id, UUID countryId, String code, String name, boolean active) {
 
 	public static RegionView from(Region region) {
-		return new RegionView(region.getId(), region.getCode(), region.getName(), region.isActive());
+		UUID countryId = region.getCountry() == null ? null : region.getCountry().getId();
+		return new RegionView(region.getId(), countryId, region.getCode(), region.getName(), region.isActive());
 	}
 }
